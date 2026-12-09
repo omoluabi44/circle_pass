@@ -49,7 +49,8 @@ from .views_admin import (
     AdminOrganizerEditView, AdminEventDetailView2, AdminEventEditView,
     AdminOrganizerWalletView,
     AdminTicketTypeListCreateView, AdminTicketTypeDetailView,
-    AdminTicketListView, AdminTicketDetailView, AdminTicketExportView, AdminEventTransferView
+    AdminTicketListView, AdminTicketDetailView, AdminTicketExportView, AdminEventTransferView,
+    AdminRevenueView,
 )
 
 auth_router = DefaultRouter()
@@ -202,6 +203,7 @@ urlpatterns = [
     
     # Admin Views
     path('admin/overview/', AdminOverviewView.as_view(), name='admin_overview'),
+    path('admin/revenue/', AdminRevenueView.as_view(), name='admin_revenue'),
     path('admin/settings/payment-gateway/', AdminPaymentGatewayView.as_view(), name='admin_payment_gateway'),
     path('admin/', include(admin_router.urls)),
     

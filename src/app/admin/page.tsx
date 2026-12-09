@@ -7,6 +7,7 @@ import {
 import { useEffect, useState } from "react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import PlatformRevenueCard from "@/components/admin/PlatformRevenueCard";
 
 export default function AdminDashboardPage() {
   const { data: session } = useSession();
@@ -52,6 +53,7 @@ export default function AdminDashboardPage() {
     total_tickets_sold: 0,
     total_ticket_scans: 0,
     platform_revenue: 0,
+    total_event_visits: 0,
   };
 
   return (
@@ -126,8 +128,8 @@ export default function AdminDashboardPage() {
                 </div>
                 <ArrowRight className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
               </div>
-              <p className="text-3xl font-extrabold text-foreground mb-1">---</p>
-              <p className="text-sm font-medium text-muted-foreground">Total Event Visits (Coming Soon)</p>
+              <p className="text-3xl font-extrabold text-foreground mb-1">{data.total_event_visits.toLocaleString()}</p>
+              <p className="text-sm font-medium text-muted-foreground">Total Event Visits</p>
             </Link>
             
             <Link href="/admin/users" className="bg-card border border-border rounded-2xl p-5 hover:border-primary/50 transition-all hover:-translate-y-1 hover:shadow-md group">
@@ -171,18 +173,7 @@ export default function AdminDashboardPage() {
               <p className="text-sm font-medium text-muted-foreground">Tickets Sold</p>
             </Link>
             
-            <Link href="/admin/transactions" className="bg-card border border-border rounded-2xl p-5 hover:border-primary/50 transition-all hover:-translate-y-1 hover:shadow-md group">
-              <div className="flex justify-between items-start mb-4">
-                <div className="w-10 h-10 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center">
-                  <Banknote className="w-5 h-5" />
-                </div>
-                <ArrowRight className="w-5 h-5 text-muted-foreground opacity-0 group-hover:opacity-100 transition-opacity" />
-              </div>
-              <p className="text-3xl font-extrabold text-foreground mb-1">
-                {data.platform_revenue > 0 ? `₦${(data.platform_revenue / 100).toLocaleString()}` : "₦0"}
-              </p>
-              <p className="text-sm font-medium text-muted-foreground">Platform Revenue (Fees)</p>
-            </Link>
+            <PlatformRevenueCard initialTotal={data.platform_revenue} />
 
             <Link href="/admin/passcontrol" className="bg-card border border-border rounded-2xl p-5 hover:border-primary/50 transition-all hover:-translate-y-1 hover:shadow-md group col-span-2 flex justify-between items-center">
               <div>

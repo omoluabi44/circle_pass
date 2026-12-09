@@ -17,6 +17,43 @@ export async function getAdminOverview(token: string) {
   return res.json();
 }
 
+export interface AdminRevenue {
+  period: string;
+  label: string;
+  start: string | null;
+  end: string | null;
+  total_fees: number;
+  nomba_fees: number;
+  circlepass_fees: number;
+  gross_sales: number;
+  paid_orders: number;
+  fee_percent: number;
+  nomba_percent: number;
+  circlepass_percent: number;
+}
+
+export async function getAdminRevenue(
+  token: string,
+  period: string,
+  range?: { start?: string; end?: string },
+): Promise<AdminRevenue> {
+  const params = new URLSearchParams({ period });
+  if (range?.start) params.set('start', range.start);
+  if (range?.end) params.set('end', range.end);
+
+  const res = await fetchWithAuth(`${API_URL}/admin/revenue/?${params.toString()}`, {
+    headers: {
+      'Authorization': `Bearer ${token}`
+    },
+    cache: 'no-store'
+  });
+  if (!res.ok) {
+    const body = await res.text().catch(() => '');
+    throw new Error(`Failed to fetch admin revenue: ${res.status} ${res.statusText} — ${body}`);
+  }
+  return res.json();
+}
+
 export async function getAdminUsers(token: string) {
   const res = await fetchWithAuth(`${API_URL}/admin/users/`, {
     headers: {

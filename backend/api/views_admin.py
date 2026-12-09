@@ -5,6 +5,8 @@ from rest_framework.decorators import action
 from django.db import transaction
 from django.db.models import Sum, Count, Q
 from django.utils import timezone
+from datetime import datetime, time, timedelta, timezone as dt_timezone
+from zoneinfo import ZoneInfo
 from core.models import (
     User, OrganizerProfile, Event, Payout, Order, OrganizerVerification, Ticket,
     OrganizerWallet, WalletTransaction,
@@ -78,6 +80,121 @@ class AdminPayoutSerializer(serializers.ModelSerializer):
         fields = ('id', 'wallet', 'organizer_name', 'amount', 'status')
 
 # Views
+
+# CirclePass charges a 5% ticketing fee on paid tickets. Nomba keeps 1.4% of
+# the money it collects for processing; the remaining 3.6% is CirclePass's.
+CIRCLEPASS_FEE_PERCENT = 5
+NOMBA_FEE_PERCENT = 1.4
+CIRCLEPASS_NET_FEE_PERCENT = CIRCLEPASS_FEE_PERCENT - NOMBA_FEE_PERCENT
+
+# Reports are read in Nigerian time, even though timestamps are stored in UTC.
+REPORTING_TZ = ZoneInfo('Africa/Lagos')
+
+REVENUE_PERIODS = ('daily', 'weekly', 'monthly', 'yearly', 'custom', 'all')
+
+
+def _period_window(period, start_param=None, end_param=None):
+    """Return (start, end, label) UTC datetimes for a reporting period.
+
+    ``start`` is inclusive, ``end`` exclusive. Calendar periods follow Lagos
+    time; "all" returns (None, None) so callers skip the date filter.
+    Raises ValueError for an unparseable custom range.
+    """
+    if period in (None, '', 'all'):
+        return None, None, 'All time'
+
+    now = timezone.now().astimezone(REPORTING_TZ)
+
+    if period == 'daily':
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0)
+        label = 'Today'
+    elif period == 'weekly':
+        start = (now - timedelta(days=now.weekday())).replace(
+            hour=0, minute=0, second=0, microsecond=0,
+        )
+        label = 'This week'
+    elif period == 'monthly':
+        start = now.replace(day=1, hour=0, minute=0, second=0, microsecond=0)
+        label = 'This month'
+    elif period == 'yearly':
+        start = now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+        label = 'This year'
+    elif period == 'custom':
+        try:
+            start_date = datetime.strptime(start_param, '%Y-%m-%d').date()
+            end_date = datetime.strptime(end_param, '%Y-%m-%d').date()
+        except (TypeError, ValueError):
+            raise ValueError('A custom range needs start and end dates as YYYY-MM-DD.')
+        if end_date < start_date:
+            raise ValueError('The end date cannot be before the start date.')
+        start = datetime.combine(start_date, time.min, tzinfo=REPORTING_TZ)
+        end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=REPORTING_TZ)
+        return start.astimezone(dt_timezone.utc), end.astimezone(dt_timezone.utc), (
+            f"{start_date.strftime('%d %b %Y')} – {end_date.strftime('%d %b %Y')}"
+        )
+    else:
+        raise ValueError('Unknown reporting period.')
+
+    return start.astimezone(dt_timezone.utc), None, label
+
+
+def _revenue_in_window(start=None, end=None):
+    """Platform fees earned on completed paid orders, split with Nomba.
+
+    ``fee_amount`` is only set when the buyer pays the service fee. When the
+    organizer absorbs it, CirclePass still keeps 5% of what was collected but
+    nothing is recorded on the order, so it is derived from the gross amount.
+    Free tickets carry no fee and no Nomba charge.
+    """
+    orders = Order.objects.filter(status='COMPLETED')
+    if start is not None:
+        orders = orders.filter(created_at__gte=start)
+    if end is not None:
+        orders = orders.filter(created_at__lt=end)
+    rows = orders.values('fee_amount', 'total_amount', 'payment__amount')
+
+    platform_fees = 0
+    gross_sales = 0
+    paid_orders = 0
+
+    for row in rows:
+        gross = row['payment__amount'] or row['total_amount'] or 0
+        if gross <= 0:
+            continue
+        paid_orders += 1
+        gross_sales += gross
+        if row['fee_amount'] and row['fee_amount'] > 0:
+            platform_fees += row['fee_amount']
+        else:
+            platform_fees += int(gross * CIRCLEPASS_FEE_PERCENT / 100)
+
+    # The 5% fee splits 1.4 / 3.6 between Nomba and CirclePass.
+    nomba_fees = int(platform_fees * NOMBA_FEE_PERCENT / CIRCLEPASS_FEE_PERCENT)
+
+    return {
+        'total_fees': platform_fees,
+        'nomba_fees': nomba_fees,
+        'circlepass_fees': platform_fees - nomba_fees,
+        'gross_sales': gross_sales,
+        'paid_orders': paid_orders,
+    }
+
+
+def _revenue_payload(period, start_param=None, end_param=None):
+    start, end, label = _period_window(period, start_param, end_param)
+    data = _revenue_in_window(start, end)
+    data.update({
+        'period': period or 'all',
+        'label': label,
+        'start': start.isoformat() if start else None,
+        'end': end.isoformat() if end else None,
+        'fee_percent': CIRCLEPASS_FEE_PERCENT,
+        'nomba_percent': NOMBA_FEE_PERCENT,
+        'circlepass_percent': CIRCLEPASS_NET_FEE_PERCENT,
+    })
+    return data
+
+
 class AdminOverviewView(APIView):
     permission_classes = [IsAdmin]
 
@@ -92,7 +209,8 @@ class AdminOverviewView(APIView):
         total_tickets_sold = Ticket.objects.filter(status__in=['ISSUED', 'ACTIVE', 'USED']).count()
         total_ticket_scans = Ticket.objects.filter(status='USED').count()
         
-        platform_revenue = Order.objects.filter(status='COMPLETED').aggregate(total=Sum('fee_amount'))['total'] or 0
+        platform_revenue = _revenue_in_window()['total_fees']
+        total_event_visits = Event.objects.aggregate(total=Sum('page_views'))['total'] or 0
         
         return Response({
             'total_users': total_users,
@@ -103,7 +221,36 @@ class AdminOverviewView(APIView):
             'total_tickets_sold': total_tickets_sold,
             'total_ticket_scans': total_ticket_scans,
             'platform_revenue': platform_revenue,
+            'total_event_visits': total_event_visits,
         })
+
+
+class AdminRevenueView(APIView):
+    """GET /api/admin/revenue/?period=daily|weekly|monthly|yearly|custom|all
+
+    Custom ranges also need ``start`` and ``end`` (YYYY-MM-DD, inclusive).
+    Returns the fee total for the period plus the Nomba/CirclePass split.
+    """
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        period = request.query_params.get('period', 'all')
+        if period not in REVENUE_PERIODS:
+            return Response(
+                {'detail': 'period must be one of: ' + ', '.join(REVENUE_PERIODS)},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+        try:
+            payload = _revenue_payload(
+                period,
+                request.query_params.get('start'),
+                request.query_params.get('end'),
+            )
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=status.HTTP_400_BAD_REQUEST)
+        return Response(payload)
+
+
 
 class AdminUserViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
