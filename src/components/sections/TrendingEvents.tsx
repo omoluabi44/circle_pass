@@ -5,6 +5,7 @@ import Image from 'next/image';
 import Link from 'next/link';
 import { MapPin, Clock, Crown, ShoppingCart, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
+import { HorizontalCarousel } from '@/components/ui/HorizontalCarousel';
 
 export function TrendingEvents() {
   const { cartItems, addToCart } = useCart();
@@ -31,7 +32,9 @@ export function TrendingEvents() {
           return (b.id || 0) - (a.id || 0);
         });
         
-        const mapped = upcomingEvents.slice(0, 3).map((e: any) => {
+        // Keep the full trending ranking: most purchased first, then most
+        // viewed, then newest. The carousel lets people swipe past the top 3.
+        const mapped = upcomingEvents.map((e: any) => {
           const startDate = new Date(e.start_time);
           const month = startDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
           const day = startDate.toLocaleDateString('en-US', { day: '2-digit' });
@@ -95,10 +98,10 @@ export function TrendingEvents() {
           </Link>
         </div>
 
-        {/* Grid (Desktop) / Scroll (Mobile) */}
-        <div className="flex overflow-x-auto md:grid md:grid-cols-2 lg:grid-cols-3 gap-6 pb-6 snap-x snap-mandatory custom-scrollbar -mx-4 px-4 md:mx-0 md:px-0">
+        {/* Horizontal carousel — same navigation as the categories above */}
+        <HorizontalCarousel>
           {trendingEvents.map((event) => (
-            <Link href={`/events/${event.slug}`} key={event.id} className="shrink-0 snap-start w-[85vw] sm:w-[60vw] md:w-auto group flex flex-col bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-xl transition-all duration-300">
+            <Link href={`/events/${event.slug}`} key={event.id} className="shrink-0 snap-start w-[85vw] sm:w-[60vw] md:w-[340px] lg:w-[380px] group flex flex-col bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-xl transition-all duration-300">
               {/* Image Area */}
               <div className="relative w-full aspect-[4/3] bg-muted overflow-hidden">
                 {/* Blurred Background */}
@@ -197,7 +200,7 @@ export function TrendingEvents() {
               </div>
             </Link>
           ))}
-        </div>
+        </HorizontalCarousel>
       </div>
     </section>
   );
