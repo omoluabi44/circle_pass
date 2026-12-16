@@ -13,13 +13,14 @@ import { API_URL, getMediaBaseUrl } from "@/lib/api/config";
 import { getPublicEvents } from "@/lib/api/events";
 import toast from "react-hot-toast";
 
-function EventCountdown({ targetDate }: { targetDate?: string }) {
+function EventCountdown({ targetDate, endDate }: { targetDate?: string; endDate?: string }) {
   const [timeLeft, setTimeLeft] = useState<{
     days: number;
     hours: number;
     minutes: number;
     seconds: number;
     isPast: boolean;
+    isEnded: boolean;
   } | null>(null);
 
   useEffect(() => {
@@ -27,13 +28,19 @@ function EventCountdown({ targetDate }: { targetDate?: string }) {
 
     const calculate = () => {
       const target = new Date(targetDate).getTime();
+      const end = endDate ? new Date(endDate).getTime() : NaN;
       if (isNaN(target)) return;
 
       const now = new Date().getTime();
+      if (!isNaN(end) && now > end) {
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true, isEnded: true });
+        return;
+      }
+
       const diff = target - now;
 
       if (diff <= 0) {
-        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true });
+        setTimeLeft({ days: 0, hours: 0, minutes: 0, seconds: 0, isPast: true, isEnded: false });
         return;
       }
 
@@ -42,15 +49,23 @@ function EventCountdown({ targetDate }: { targetDate?: string }) {
       const minutes = Math.floor((diff % (1000 * 60 * 60)) / (1000 * 60));
       const seconds = Math.floor((diff % (1000 * 60)) / 1000);
 
-      setTimeLeft({ days, hours, minutes, seconds, isPast: false });
+      setTimeLeft({ days, hours, minutes, seconds, isPast: false, isEnded: false });
     };
 
     calculate();
     const timer = setInterval(calculate, 1000);
     return () => clearInterval(timer);
-  }, [targetDate]);
+  }, [targetDate, endDate]);
 
   if (!timeLeft) return null;
+
+  if (timeLeft.isEnded) {
+    return (
+      <div className="flex items-center gap-2.5 p-3.5 sm:p-4 rounded-xl bg-muted border border-border text-muted-foreground">
+        <span className="font-bold text-xs sm:text-sm">This event has ended</span>
+      </div>
+    );
+  }
 
   if (timeLeft.isPast) {
     return (
@@ -298,13 +313,28 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   const startDate = new Date(event.start_time);
   const endDate = new Date(event.end_time);
   
-  const dateStr = startDate.toLocaleDateString("en-US", { weekday: 'short', month: 'long', day: 'numeric' });
-  const timeStr = `${startDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit' })} - ${endDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit' })}`;
+  const NG_TZ = 'Africa/Lagos';
+  const dateStr = startDate.toLocaleDateString("en-US", { weekday: 'short', month: 'long', day: 'numeric', timeZone: NG_TZ });
+  const timeStr = `${startDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', timeZone: NG_TZ })} - ${endDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', timeZone: NG_TZ })}`;
 
-  // Find lowest price
-  const prices = event.ticket_types?.map((t: any) => t.price) || [0];
+  const isEventEnded = new Date() > endDate;
+  const isDraft = event.status === 'DRAFT';
+  const cleanTierLabel = (ticket: any) => {
+    const raw = ticket.tier && ticket.tier !== 'CUSTOM'
+      ? ticket.tier.replace(/_/g, ' ')
+      : (ticket.name || ticket.tier || 'TICKET');
+    return String(raw).replace(/_/g, ' ').trim().toUpperCase();
+  };
+
+  // Find lowest price, and whether free and paid tiers are mixed
+  const prices = event.ticket_types?.map((t: any) => Number(t.price) || 0) || [0];
   const lowestPrice = Math.min(...prices);
-  const priceStr = lowestPrice === 0 ? "Free" : `From ₦${(lowestPrice / 100).toLocaleString()}`;
+  const highestPrice = Math.max(...prices);
+  const priceStr = highestPrice === 0
+    ? "Free"
+    : lowestPrice === 0
+    ? "Free and paid tickets"
+    : `From ₦${(lowestPrice / 100).toLocaleString()}`;
 
   return (
     <div className="min-h-screen bg-background">
@@ -320,20 +350,25 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
       {/* Hero Banner (Placeholder Image) */}
       <div className="relative w-full h-[70vh] lg:h-screen bg-muted overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10" />
-        <Image 
-          src={(() => {
-            const img = event.cover_image;
-            if (!img) return `https://images.unsplash.com/photo-1540575467063-178a50c2df87?auto=format&fit=crop&q=80&w=2000`;
-            if (img.startsWith('http')) return img;
-            // Django ImageField without request context returns "event_covers/..." instead of "/media/event_covers/..."
-            const mediaPath = img.startsWith('/media/') ? img : (img.startsWith('/') ? `/media${img}` : `/media/${img}`);
-            return `${getMediaBaseUrl()}${mediaPath}`;
-          })()} 
-          alt={event.title}
-          fill
-          className="object-cover"
-          priority
-        />
+        {event.cover_image ? (
+          <Image
+            src={(() => {
+              const img = event.cover_image;
+              if (img.startsWith('http')) return img;
+              // Django ImageField without request context returns "event_covers/..." instead of "/media/event_covers/..."
+              const mediaPath = img.startsWith('/media/') ? img : (img.startsWith('/') ? `/media${img}` : `/media/${img}`);
+              return `${getMediaBaseUrl()}${mediaPath}`;
+            })()}
+            alt={event.title}
+            fill
+            className="object-cover"
+            priority
+          />
+        ) : (
+          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-sm font-medium">
+            No flyer uploaded
+          </div>
+        )}
         <div className="absolute top-6 left-6 z-20">
           <button onClick={() => router.back()} className="flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/30 transition text-sm font-medium">
             <ArrowLeft className="w-4 h-4" /> Back
@@ -341,7 +376,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
         </div>
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-24 relative z-20 pb-24">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-24 relative z-20 pb-32 lg:pb-24">
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
           
           {/* Main Content */}
@@ -360,14 +395,21 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                     <Bookmark className={`w-5 h-5 ${isSaved ? "fill-primary text-primary" : ""}`} />
                   </button>
                   <div className="relative">
-                    <button 
-                      onClick={() => setIsShareOpen(!isShareOpen)}
-                      className="p-2 text-muted-foreground hover:bg-secondary rounded-full transition" 
-                      title="Share Event"
+                    <button
+                      onClick={() => {
+                        if (isDraft) {
+                          toast.error("Publish this event to share it");
+                          return;
+                        }
+                        setIsShareOpen(!isShareOpen);
+                      }}
+                      disabled={isDraft}
+                      className="p-2 text-muted-foreground hover:bg-secondary rounded-full transition disabled:opacity-40 disabled:cursor-not-allowed"
+                      title={isDraft ? "Publish this event to share it" : "Share Event"}
                     >
                       <Share2 className="w-5 h-5" />
                     </button>
-                    {isShareOpen && (
+                    {isShareOpen && !isDraft && (
                       <div className="absolute right-0 mt-2 w-48 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
                         <button 
                           onClick={() => {
@@ -441,9 +483,11 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                     <p className="text-sm text-muted-foreground line-clamp-1 mb-1">
                       {event.is_online ? "Link provided upon registration" : event.venue?.name || "TBA"}
                     </p>
-                    {!event.is_online && event.venue?.name && (
-                      <a 
-                        href={`https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(event.venue.name)}`}
+                    {!event.is_online && event.venue?.name && !/tba|to be announced/i.test(event.venue.name) && (
+                      <a
+                        href={event.venue?.latitude && event.venue?.longitude
+                          ? `https://www.google.com/maps/search/?api=1&query=${event.venue.latitude},${event.venue.longitude}`
+                          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venue.name} ${event.venue.location || ''}`)}`}
                         target="_blank"
                         rel="noopener noreferrer"
                         className="text-xs font-semibold text-primary hover:underline"
@@ -456,12 +500,14 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               </div>
             </div>
 
-            <div className="bg-background rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
-              <h2 className="text-xl font-bold text-foreground mb-4">About This Event</h2>
-              <div className="prose prose-sm sm:prose-base text-muted-foreground max-w-none whitespace-pre-wrap">
-                {event.description || "No description provided."}
+            {event.description && event.description.trim() && (
+              <div className="bg-background rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
+                <h2 className="text-xl font-bold text-foreground mb-4">About This Event</h2>
+                <div className="prose prose-sm sm:prose-base text-muted-foreground max-w-none whitespace-pre-wrap">
+                  {event.description}
+                </div>
               </div>
-            </div>
+            )}
 
             {/* Event Guidelines: Lineup, Age Restriction, Dress Code */}
             {(() => {
@@ -501,7 +547,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
 
                   {/* Event Countdown Timer (Days, Hours, Minutes, Seconds) */}
                   {hasCountdown && (
-                    <EventCountdown targetDate={event.start_time} />
+                    <EventCountdown targetDate={event.start_time} endDate={event.end_time} />
                   )}
 
                   {/* Lineup / Artists */}
@@ -580,6 +626,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           year: "numeric",
                           hour: "numeric",
                           minute: "2-digit",
+                          timeZone: "Africa/Lagos",
                         });
 
                       const tiers = event.ticket_types || [];
@@ -638,7 +685,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       return (
                         <>
                           <div className="text-center mb-4">
-                            <p className="text-sm font-bold text-primary uppercase tracking-widest mb-1">Admit One</p>
+                            <p className="text-sm font-bold text-primary uppercase tracking-widest mb-1">{isEventEnded ? "Event Ended" : "Admit One"}</p>
                             <p className="text-4xl font-black text-foreground">{priceStr}</p>
                             {headlineSaleText && (
                               <p className="text-xs font-semibold text-muted-foreground mt-1.5">
@@ -654,7 +701,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                             >
                               <span className="relative z-10">Sales Paused</span>
                             </button>
-                          ) : (isPast || isSoldOut) && waitlistEnabled ? (
+                          ) : isSoldOut && !isPast && waitlistEnabled ? (
                             <Link 
                               href={checkoutHref}
                               className="w-full py-4 bg-orange-500 text-white rounded-xl font-bold text-lg hover:bg-orange-600 transition shadow-[0_4px_14px_0_rgba(249,115,22,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
@@ -667,7 +714,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                               disabled
                               className="w-full py-4 bg-muted text-muted-foreground rounded-xl font-bold text-lg cursor-not-allowed flex items-center justify-center gap-2"
                             >
-                              <span className="relative z-10">Event Over</span>
+                              <span className="relative z-10">This event has ended</span>
                             </button>
                           ) : isSoldOut ? (
                             <button 
@@ -704,17 +751,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       Available Tiers
                     </h3>
                     <div className="space-y-4">
-                      {event.ticket_types?.map((ticket: any) => {
+                      {(() => {
                         const now = new Date();
-                        const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
-                        const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
-                        const isNotStarted = Boolean(saleStart && now < saleStart);
-                        const isSaleEnded = Boolean(saleEnd && now > saleEnd);
-                        const isTierSoldOut = Boolean(
-                          ticket.is_sold_out ||
-                            isSaleEnded ||
-                            (ticket.quantity > 0 && (ticket.quantity_sold ?? 0) >= ticket.quantity)
-                        );
                         const formatSaleDate = (d: Date) =>
                           d.toLocaleString("en-US", {
                             month: "short",
@@ -722,39 +760,61 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                             year: "numeric",
                             hour: "numeric",
                             minute: "2-digit",
+                            timeZone: "Africa/Lagos",
                           });
+                        const tierIsSoldOut = (ticket: any) => {
+                          const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
+                          const isSaleEnded = Boolean(saleEnd && now > saleEnd);
+                          return Boolean(
+                            ticket.is_sold_out ||
+                              isSaleEnded ||
+                              (ticket.quantity > 0 && (ticket.quantity_sold ?? 0) >= ticket.quantity)
+                          );
+                        };
+                        // Tiers still on sale first (in their normal order), sold-out tiers last.
+                        const orderedTiers = [...(event.ticket_types || [])].sort((a: any, b: any) => {
+                          const aSold = tierIsSoldOut(a) ? 1 : 0;
+                          const bSold = tierIsSoldOut(b) ? 1 : 0;
+                          return aSold - bSold;
+                        });
+                        return orderedTiers.map((ticket: any) => {
+                          const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
+                          const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
+                          const isNotStarted = Boolean(saleStart && now < saleStart);
+                          const isTierSoldOut = tierIsSoldOut(ticket);
 
-                        return (
-                          <div key={ticket.id} className="flex flex-col gap-1 pb-3 border-b border-border/50 last:border-0 last:pb-0">
-                            <div className="flex items-center justify-between text-sm">
-                              <div className="flex items-center gap-2">
-                                <span className="text-foreground font-bold">{ticket.name}</span>
-                                {isTierSoldOut && (
-                                  <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-destructive/10 text-destructive rounded-full">
-                                    Sold Out
-                                  </span>
-                                )}
+                          return (
+                            <div key={ticket.id} className={`flex flex-col gap-1 pb-3 border-b border-border/50 last:border-0 last:pb-0 ${isTierSoldOut ? "opacity-50" : ""}`}>
+                              <div className="flex items-center justify-between text-sm">
+                                <div className="flex items-center gap-2">
+                                  <span className={`font-bold ${isTierSoldOut ? "text-muted-foreground line-through" : "text-foreground"}`}>{cleanTierLabel(ticket)}</span>
+                                  {isTierSoldOut && (
+                                    <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-destructive/10 text-destructive rounded-full">
+                                      Sold out
+                                    </span>
+                                  )}
+                                </div>
+                                <span className={`font-bold ${isTierSoldOut ? "text-muted-foreground line-through" : "text-primary"}`}>
+                                  {ticket.price === 0 ? "Free" : `₦${(ticket.price / 100).toLocaleString()}`}
+                                </span>
                               </div>
-                              <span className={`font-bold ${isTierSoldOut ? "text-muted-foreground line-through" : "text-primary"}`}>
-                                {ticket.price === 0 ? "Free" : `₦${(ticket.price / 100).toLocaleString()}`}
-                              </span>
+                              {!isTierSoldOut && isNotStarted && saleStart && (
+                                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
+                                  Sales start: {formatSaleDate(saleStart)}
+                                </p>
+                              )}
+                              {!isTierSoldOut && !isNotStarted && saleEnd && (
+                                <p className="text-xs font-medium text-muted-foreground">
+                                  Sales end: {formatSaleDate(saleEnd)}
+                                </p>
+                              )}
+                              {ticket.description && (
+                                <p className="text-xs text-muted-foreground line-clamp-2">{ticket.description}</p>
+                              )}
                             </div>
-                            {!isTierSoldOut && isNotStarted && saleStart && (
-                              <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                                Sales start: {formatSaleDate(saleStart)}
-                              </p>
-                            )}
-                            {!isTierSoldOut && !isNotStarted && saleEnd && (
-                              <p className="text-xs font-medium text-muted-foreground">
-                                Sales end: {formatSaleDate(saleEnd)}
-                              </p>
-                            )}
-                            {ticket.description && (
-                              <p className="text-xs text-muted-foreground line-clamp-2">{ticket.description}</p>
-                            )}
-                          </div>
-                        );
-                      })}
+                          );
+                        });
+                      })()}
                     </div>
                   </div>
                 </div>
@@ -872,6 +932,22 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
         </div>
 
       </div>
+
+      {/* Sticky mobile purchase bar */}
+      {!isEventEnded && !event.sales_paused && !isDraft && (
+        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur border-t border-border px-4 py-3 flex items-center justify-between gap-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+          <div className="min-w-0">
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tickets</p>
+            <p className="text-base font-extrabold text-foreground truncate">{priceStr}</p>
+          </div>
+          <Link
+            href={checkoutHref}
+            className="shrink-0 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition shadow-md"
+          >
+            Get Tickets
+          </Link>
+        </div>
+      )}
 
       {/* Message Organizer Modal */}
       {isMessageModalOpen && (

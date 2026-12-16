@@ -83,7 +83,16 @@ class CheckInScanView(APIView):
             
             if ticket.status == 'USED':
                 scan_status = 'Already Used'
-                response_detail = "This ticket has already been used."
+                last_valid = CheckIn.objects.filter(
+                    ticket=ticket, status='Valid'
+                ).select_related('scanned_by').order_by('-scanned_at').first()
+                if last_valid:
+                    response_detail = (
+                        f"Already checked in at {_lagos_time(last_valid.scanned_at)} "
+                        f"by {_usher_name(last_valid.scanned_by)}"
+                    )
+                else:
+                    response_detail = "This ticket has already been used."
             elif ticket.status == 'EXPIRED':
                 scan_status = 'Expired'
                 response_detail = "This ticket has expired."
@@ -103,20 +112,33 @@ class CheckInScanView(APIView):
                 response_detail = "This ticket is pending payment."
                 
             # Create Audit Record
-            CheckIn.objects.create(
+            checkin = CheckIn.objects.create(
                 ticket=ticket,
                 status=scan_status,
                 scanned_by=request.user
             )
-            
-            return Response({
+
+            if scan_status == 'Valid':
+                try:
+                    from core.utils.notifications import send_checkin_confirmation
+                    send_checkin_confirmation(ticket, checkin)
+                except Exception:
+                    pass
+
+            payload = {
                 "status": scan_status,
                 "detail": response_detail,
                 "ticket_tier": ticket.ticket_type.name,
                 "attendee_name": ticket.attendee_name,
                 "event_id": event_obj.id,
                 "event_title": event_obj.title,
-            }, status=http_status)
+                "checked_in_at": checkin.scanned_at if scan_status == 'Valid' else (
+                    CheckIn.objects.filter(ticket=ticket, status='Valid').order_by('-scanned_at')
+                    .values_list('scanned_at', flat=True).first()
+                ),
+                "scanned_by_name": _usher_name(request.user) if scan_status == 'Valid' else '',
+            }
+            return Response(payload, status=http_status)
 
 
 from django.db.models import Q, Count
@@ -247,3 +269,17 @@ class CheckInStatsView(APIView):
             "percentage": check_in_rate,
             "recent_scans": recent_data
         }, status=status.HTTP_200_OK)
+
+
+def _lagos_time(dt):
+    from django.utils import timezone as _tz
+    from zoneinfo import ZoneInfo
+    if not dt:
+        return ''
+    return _tz.localtime(dt).astimezone(ZoneInfo('Africa/Lagos')).strftime('%I:%M %p').lstrip('0')
+
+
+def _usher_name(user):
+    if not user:
+        return 'an usher'
+    return (user.get_full_name() or '').strip() or user.username or user.email or 'an usher'

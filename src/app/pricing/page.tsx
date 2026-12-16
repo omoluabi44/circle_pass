@@ -3,7 +3,8 @@ import { Check } from "lucide-react";
 
 export const metadata = {
   title: "Pricing | CirclePass",
-  description: "Simple pricing. No surprises. Create and manage free events at no cost. For paid events, CirclePass charges a simple 5% service fee per paid ticket.",
+  description: "5% per paid ticket, payment processing fees included. You choose whether you or your attendees pay it.",
+  alternates: { canonical: "https://thecirclepass.com/pricing" },
 };
 
 export default function PricingPage() {
@@ -18,7 +19,7 @@ export default function PricingPage() {
           Create and manage free events at no cost.
         </p>
         <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto">
-          For paid events, CirclePass charges a simple <span className="font-semibold text-foreground">5% service fee per paid ticket</span>.
+          5% per paid ticket, payment processing fees included. You choose whether you or your attendees pay it.
         </p>
       </section>
 
@@ -179,8 +180,8 @@ export default function PricingPage() {
           <p className="text-lg text-white/90 mb-4">
             There's no monthly subscription or setup fee to use CirclePass. You pay the CirclePass service fee when you sell paid tickets.
           </p>
-          <p className="text-sm text-white/70 italic">
-            Payment processing fees are inclusive.
+          <p className="text-sm text-white/80">
+            Ticket fee: 5% per paid ticket, payment processing fees included. Payout fee: ₦20 up to ₦5,000; ₦30 up to ₦50,000; ₦50 above ₦50,000.
           </p>
         </div>
       </section>
@@ -200,6 +201,7 @@ export default function PricingPage() {
               <ul className="space-y-2">
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>Event wristbands & printing</li>
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>On-site ticketing support</li>
+                <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>On-site Services: 13% of the ticket price</li>
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>Custom event operations setup</li>
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>Additional event support services</li>
               </ul>

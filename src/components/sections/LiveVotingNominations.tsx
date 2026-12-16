@@ -67,9 +67,9 @@ export function LiveVotingNominations() {
                 </li>
               </ul>
               <div className="pt-6">
-                <Link href="#" className="inline-block px-8 py-4 bg-white text-primary rounded-xl font-bold text-lg hover:bg-white/90 transition-colors shadow-md">
-                  Create a vote
-                </Link>
+                <span className="inline-block px-8 py-4 bg-white/20 text-white rounded-xl font-bold text-lg">
+                  Voting — Coming Soon
+                </span>
               </div>
             </div>
 
@@ -101,9 +101,9 @@ export function LiveVotingNominations() {
                 </li>
               </ul>
               <div className="pt-6">
-                <Link href="#" className="inline-block px-8 py-4 bg-white text-primary rounded-xl font-bold text-lg hover:bg-white/90 transition-colors shadow-md">
-                  Explore nominations
-                </Link>
+                <span className="inline-block px-8 py-4 bg-white/20 text-white rounded-xl font-bold text-lg">
+                  Nominations — Coming Soon
+                </span>
               </div>
             </div>
 

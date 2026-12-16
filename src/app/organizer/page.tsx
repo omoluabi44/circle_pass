@@ -75,9 +75,9 @@ export default function OrganizerDashboard() {
         <div className="bg-background border border-border rounded-xl p-6 shadow-sm">
           <p className="text-muted-foreground text-sm font-medium mb-2">Tickets Sold (All Time)</p>
           <h2 className="text-3xl font-bold text-foreground mb-2">{ticketsSold.toLocaleString()}</h2>
-          <div className="flex items-center gap-1 text-xs text-success font-medium mt-3">
+          <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium mt-3">
             <ArrowUpRight className="w-3 h-3" />
-            <span>Growing steadily</span>
+            <span>Across all your events</span>
           </div>
         </div>
         <div className="bg-background border border-border rounded-xl p-6 shadow-sm">
@@ -202,7 +202,7 @@ export default function OrganizerDashboard() {
                     <span className="font-semibold text-success shrink-0">₦{(ref.revenue / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
                   </div>
                   <div className="text-sm text-muted-foreground">
-                    Total Sales: <span className="font-medium text-foreground">{ref.tickets ?? ref.sales}</span> ticket(s)
+                    Total Sales: <span className="font-medium text-foreground">{ref.tickets ?? ref.sales}</span> {(ref.tickets ?? ref.sales) === 1 ? "ticket" : "tickets"}
                   </div>
                 </div>
               ))}
@@ -228,7 +228,7 @@ export default function OrganizerDashboard() {
                       </td>
                       <td className="px-6 py-4 text-muted-foreground max-w-[240px] truncate">{ref.event_title}</td>
                       <td className="px-6 py-4 font-medium text-muted-foreground">
-                        {ref.tickets ?? ref.sales} ticket(s)
+                        {ref.tickets ?? ref.sales} {(ref.tickets ?? ref.sales) === 1 ? "ticket" : "tickets"}
                       </td>
                       <td className="px-6 py-4 font-medium text-muted-foreground">
                         ₦{(ref.revenue / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}

@@ -26,7 +26,7 @@ export function HowItWorks() {
       items: [
         { title: "Event Discovery", desc: "Put your event where people are already looking for experiences. Attendees can discover events on CirclePass and find opportunities that match their interests." },
         { title: "Online Ticket Sales", desc: "Turn interest into attendance with a straightforward ticket purchase experience. Attendees can select their ticket, complete payment and receive their digital pass." },
-        { title: "Secure Payments", desc: "CirclePass uses Paystack to process ticket payments, supporting card, bank transfer and USSD payment options for a convenient checkout experience." },
+        { title: "Secure Payments", desc: "Payments are processed securely by Nomba, with card, bank transfer and USSD options." },
         { title: "Service Fee Flexibility", desc: "Organizers can choose how the CirclePass service fee is handled—either absorbing the fee or allowing it to be covered by the ticket buyer." },
         { title: "Digital Tickets", desc: "Once a ticket is purchased, attendees receive a digital pass they can access for their event. No physical ticket is needed to keep their admission details close at hand." },
         { title: "Digital Ticket Wallet", desc: "Keep CirclePass tickets together in one convenient place. Attendees can access their passes when they need them, making the journey from purchase to entry simpler." },
@@ -57,12 +57,11 @@ export function HowItWorks() {
       ]
     },
     {
-      title: "Beyond Ticketing",
+      title: "Beyond Ticketing · Coming Soon",
       items: [
-        { title: "Voting", desc: "CirclePass isn't limited to ticketed events. Create standalone voting campaigns for elections, awards, competitions and other experiences that require structured voting." },
+        { title: "Voting (Coming Soon)", desc: "CirclePass isn't limited to ticketed events. Create standalone voting campaigns for elections, awards, competitions and other experiences that require structured voting." },
         { title: "Nominations", desc: "Give participants a clear way to submit nominees before voting begins. Build a nomination stage into your campaign and collect potential candidates in one place." },
         { title: "Nominee Review & Approval", desc: "Review nominations before opening the ballot. Organizers can assess submissions and approve eligible nominees for the voting stage." },
-        { title: "Voting", desc: "Launch the voting stage when you're ready and allow participants to cast their votes through a structured digital voting experience." },
         { title: "Results", desc: "Monitor voting activity and see how your campaign is progressing. Results give organizers a clearer view of the outcome as votes come in." },
         { title: "Campaign Management", desc: "Manage the campaign from its beginning to its conclusion. Once voting is complete, close and archive the campaign while keeping its outcome organized." },
       ]

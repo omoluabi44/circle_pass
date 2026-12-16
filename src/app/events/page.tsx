@@ -19,7 +19,7 @@ export default async function EventsPage({ searchParams }: { searchParams: Promi
             Find your next experience.
           </h1>
           <p className="text-lg md:text-xl text-white/70 text-center mb-12 max-w-2xl mx-auto font-medium">
-            Search thousands of events, festivals, parties, and conferences happening around you.
+            Search events, festivals, parties and conferences happening around you.
           </p>
 
           {/* Big Search Bar Form */}

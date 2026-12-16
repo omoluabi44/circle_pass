@@ -8,6 +8,7 @@ export default function OrganizerAnalyticsPage() {
   const { data: session } = useSession();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [range, setRange] = useState<"7d" | "30d" | "all">("7d");
 
   useEffect(() => {
     const fetchAnalytics = async () => {
@@ -15,7 +16,7 @@ export default function OrganizerAnalyticsPage() {
       if (!token) return;
 
       try {
-        const res = await fetch(`${API_URL}/organizer/analytics/`, {
+        const res = await fetch(`${API_URL}/organizer/analytics/?range=${range}`, {
           headers: { 'Authorization': `Bearer ${token}` }
         });
 
@@ -33,7 +34,7 @@ export default function OrganizerAnalyticsPage() {
     if (session) {
       fetchAnalytics();
     }
-  }, [session]);
+  }, [session, range]);
 
   if (loading) {
     return <div className="p-8 flex justify-center"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
@@ -59,7 +60,7 @@ export default function OrganizerAnalyticsPage() {
           { label: "Total Ticket Volume", value: metrics.total_tickets.toLocaleString(), icon: Ticket, trend: "" },
           { label: "Total Revenue", value: `₦${(metrics.total_revenue / 100).toLocaleString('en-NG', {minimumFractionDigits: 2})}`, icon: TrendingUp, trend: "" },
           { label: "Avg Check-in Rate", value: `${metrics.checkin_rate}%`, icon: Activity, trend: "" },
-          { label: "Total Attendees", value: metrics.total_attendees.toLocaleString(), icon: Users, trend: "" },
+          { label: "Checked-in Attendees", value: (metrics.checked_in_attendees ?? 0).toLocaleString(), icon: Users, trend: "" },
         ].map((metric, i) => {
           const Icon = metric.icon;
           return (
@@ -80,9 +81,22 @@ export default function OrganizerAnalyticsPage() {
       {/* Charts Section */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
         <div className="lg:col-span-2 bg-card border border-border rounded-2xl p-6 shadow-sm">
-          <h3 className="font-bold text-foreground mb-6 flex items-center gap-2">
-            <BarChart3 className="w-5 h-5 text-primary" /> Revenue Trends (Last 7 Days)
-          </h3>
+          <div className="flex flex-wrap items-center justify-between gap-3 mb-6">
+            <h3 className="font-bold text-foreground flex items-center gap-2">
+              <BarChart3 className="w-5 h-5 text-primary" /> Revenue Trends
+            </h3>
+            <div className="flex gap-1 bg-secondary rounded-lg p-1">
+              {([["7d", "7 days"], ["30d", "30 days"], ["all", "All time"]] as const).map(([key, label]) => (
+                <button
+                  key={key}
+                  onClick={() => setRange(key)}
+                  className={`px-3 py-1 rounded-md text-xs font-semibold transition-colors ${range === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:text-foreground"}`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+          </div>
           <div className="h-64 flex items-end gap-2 justify-between mt-8">
             {trends.map((val: any, i: number) => {
               const heightPct = Math.max((val.revenue / maxRevenue) * 100, 2);
@@ -113,7 +127,7 @@ export default function OrganizerAnalyticsPage() {
             {topEvents.length > 0 ? topEvents.map((event: any, i: number) => (
               <div key={i} className="flex items-center justify-between p-3 bg-secondary/50 rounded-xl border border-transparent hover:border-border transition-colors">
                 <span className="font-bold text-sm text-foreground truncate max-w-[180px]">{event.name}</span>
-                <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-full whitespace-nowrap ml-2">{event.sales} tickets</span>
+                <span className="text-xs font-bold text-primary bg-primary/10 px-2 py-1 rounded-full whitespace-nowrap ml-2">{event.sales} {event.sales === 1 ? "ticket" : "tickets"}</span>
               </div>
             )) : (
               <div className="text-sm text-muted-foreground text-center p-4">No ticket sales yet.</div>

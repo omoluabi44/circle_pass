@@ -70,6 +70,22 @@ export default async function AdminOrganizerDashboardPage({
   const checkinRate = summary.total_tickets_sold > 0
     ? Math.round((summary.total_tickets_used / summary.total_tickets_sold) * 100)
     : 0;
+  const csvCell = (value: any) => `"${String(value ?? "").replace(/"/g, '""')}"`;
+  const ordersCsv = [
+    "Order ID,Buyer Name,Email,Phone,Tier,Quantity,Amount Paid (NGN),Date,Check-in Status,Event",
+    ...(recent_orders || []).map((o: any) => [
+      o.order_number || `ORD-${o.id}`,
+      o.customer_name,
+      o.customer_email,
+      o.buyer_phone || "",
+      o.tiers || o.tier || "",
+      o.ticket_count || o.tickets_count || 0,
+      ((o.total_amount || 0) / 100).toFixed(2),
+      new Date(o.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }),
+      o.checkin_status || (o.checked_in ? "Checked in" : "Not checked in"),
+      o.event_title || "",
+    ].map(csvCell).join(",")),
+  ].join("\n");
 
   return (
     <div className="min-h-screen bg-background p-4 md:p-8">
@@ -488,10 +504,21 @@ export default async function AdminOrganizerDashboardPage({
 
         {/* Recent Orders Section */}
         <section className="space-y-4">
-          <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
-            <Ticket className="w-5 h-5 text-primary" />
-            Recent Orders ({recent_orders.length})
-          </h2>
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
+              <Ticket className="w-5 h-5 text-primary" />
+              Recent Orders ({recent_orders.length})
+            </h2>
+            {recent_orders.length > 0 && (
+              <a
+                href={`data:text/csv;charset=utf-8,${encodeURIComponent(ordersCsv)}`}
+                download={`circlepass-orders-${organizer.company_name.toLowerCase().replace(/[^a-z0-9]+/g, "-")}.csv`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border text-sm font-medium text-foreground hover:bg-secondary transition"
+              >
+                <FileText className="w-4 h-4" /> Download CSV
+              </a>
+            )}
+          </div>
 
           <div className="bg-card border border-border rounded-xl shadow-sm overflow-hidden overflow-x-auto">
             {recent_orders.length === 0 ? (

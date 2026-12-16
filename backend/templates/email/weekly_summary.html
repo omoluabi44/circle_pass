@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+﻿<!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
@@ -100,12 +100,12 @@
                   <td width="48%" class="metric-col" valign="top" style="background-color: #131A2B; border: 1px solid #1E293B; border-radius: 16px; padding: 20px;">
                     <!-- Icon -->
                     <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #242054; text-align: center; line-height: 38px; margin-bottom: 14px;">
-                      <span style="font-size: 18px;">🎟️</span>
+                      <span style="font-size: 18px;">ðŸŽŸï¸</span>
                     </div>
                     <div style="font-size: 13px; color: #94A3B8; margin-bottom: 6px; font-weight: 500;">Tickets Sold</div>
                     <div style="font-size: 28px; font-weight: 800; color: #FFFFFF; line-height: 1.1; margin-bottom: 8px;">{{ tickets_sold }}</div>
                     <div style="font-size: 12px; color: #64748B;">
-                      <span style="color: #34D399; font-weight: 700;">↑ {{ tickets_sold_change }}%</span> vs. last week
+                      <span style="color: #34D399; font-weight: 700;">â†‘ {{ tickets_sold_change }}%</span> vs. last week
                     </div>
                   </td>
 
@@ -115,12 +115,12 @@
                   <td width="48%" class="metric-col" valign="top" style="background-color: #131A2B; border: 1px solid #1E293B; border-radius: 16px; padding: 20px;">
                     <!-- Icon -->
                     <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #242054; text-align: center; line-height: 38px; margin-bottom: 14px;">
-                      <span style="font-size: 18px; font-weight: 700; color: #818CF8;">₦</span>
+                      <span style="font-size: 18px; font-weight: 700; color: #818CF8;">â‚¦</span>
                     </div>
                     <div style="font-size: 13px; color: #94A3B8; margin-bottom: 6px; font-weight: 500;">Total Revenue</div>
-                    <div style="font-size: 28px; font-weight: 800; color: #FFFFFF; line-height: 1.1; margin-bottom: 8px;">₦{{ total_revenue_formatted }}</div>
+                    <div style="font-size: 28px; font-weight: 800; color: #FFFFFF; line-height: 1.1; margin-bottom: 8px;">â‚¦{{ total_revenue_formatted }}</div>
                     <div style="font-size: 12px; color: #64748B;">
-                      <span style="color: #34D399; font-weight: 700;">↑ {{ revenue_change }}%</span> vs. last week
+                      <span style="color: #34D399; font-weight: 700;">â†‘ {{ revenue_change }}%</span> vs. last week
                     </div>
                   </td>
                 </tr>
@@ -133,12 +133,12 @@
                   <td width="48%" class="metric-col" valign="top" style="background-color: #131A2B; border: 1px solid #1E293B; border-radius: 16px; padding: 20px;">
                     <!-- Icon -->
                     <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #242054; text-align: center; line-height: 38px; margin-bottom: 14px;">
-                      <span style="font-size: 18px;">👥</span>
+                      <span style="font-size: 18px;">ðŸ‘¥</span>
                     </div>
                     <div style="font-size: 13px; color: #94A3B8; margin-bottom: 6px; font-weight: 500;">Attendees Checked In</div>
                     <div style="font-size: 28px; font-weight: 800; color: #FFFFFF; line-height: 1.1; margin-bottom: 8px;">{{ checked_in }}</div>
                     <div style="font-size: 12px; color: #64748B;">
-                      <span style="color: #34D399; font-weight: 700;">↑ {{ checked_in_change }}%</span> vs. last week
+                      <span style="color: #34D399; font-weight: 700;">â†‘ {{ checked_in_change }}%</span> vs. last week
                     </div>
                   </td>
 
@@ -148,12 +148,12 @@
                   <td width="48%" class="metric-col" valign="top" style="background-color: #131A2B; border: 1px solid #1E293B; border-radius: 16px; padding: 20px;">
                     <!-- Icon -->
                     <div style="width: 38px; height: 38px; border-radius: 10px; background-color: #242054; text-align: center; line-height: 38px; margin-bottom: 14px;">
-                      <span style="font-size: 18px;">👁️</span>
+                      <span style="font-size: 18px;">ðŸ‘ï¸</span>
                     </div>
                     <div style="font-size: 13px; color: #94A3B8; margin-bottom: 6px; font-weight: 500;">Event Page Views</div>
                     <div style="font-size: 28px; font-weight: 800; color: #FFFFFF; line-height: 1.1; margin-bottom: 8px;">{{ page_views }}</div>
                     <div style="font-size: 12px; color: #64748B;">
-                      <span style="color: #34D399; font-weight: 700;">↑ {{ page_views_change }}%</span> vs. last week
+                      <span style="color: #34D399; font-weight: 700;">â†‘ {{ page_views_change }}%</span> vs. last week
                     </div>
                   </td>
                 </tr>
@@ -189,7 +189,7 @@
                       {% if ev.cover_image %}
                         <img src="{{ ev.cover_image }}" alt="{{ ev.title }}" width="72" height="72" style="border-radius: 10px; display: block; object-fit: cover; width: 72px; height: 72px;">
                       {% else %}
-                        <div style="width: 72px; height: 72px; border-radius: 10px; background-color: #1E293B; text-align: center; line-height: 72px; font-size: 24px;">🎉</div>
+                        <div style="width: 72px; height: 72px; border-radius: 10px; background-color: #1E293B; text-align: center; line-height: 72px; font-size: 24px;">ðŸŽ‰</div>
                       {% endif %}
                     </td>
 
@@ -197,10 +197,10 @@
                     <td valign="middle" align="left">
                       <div style="font-size: 16px; font-weight: 700; color: #FFFFFF; margin-bottom: 4px;">{{ ev.title }}</div>
                       <div style="font-size: 12px; color: #94A3B8; margin-bottom: 4px;">
-                        📅 {{ ev.date_str }}
+                        ðŸ“… {{ ev.date_str }}
                       </div>
                       <div style="font-size: 12px; color: #64748B;">
-                        📍 {{ ev.venue_name }}
+                        ðŸ“ {{ ev.venue_name }}
                       </div>
                     </td>
 
@@ -217,7 +217,7 @@
                         {% endif %}
                       </div>
                       <div style="font-size: 12px; font-weight: 600; color: #FFFFFF; margin-bottom: 2px;">{{ ev.tickets_sold_week }} tickets sold</div>
-                      <div style="font-size: 12px; color: #94A3B8;">₦{{ ev.revenue_week_formatted }} revenue</div>
+                      <div style="font-size: 12px; color: #94A3B8;">â‚¦{{ ev.revenue_week_formatted }} revenue</div>
                     </td>
 
                     <!-- Chevron Link -->
@@ -242,7 +242,7 @@
                 <tr>
                   <td width="42" valign="middle">
                     <div style="width: 36px; height: 36px; border-radius: 10px; background-color: #242054; text-align: center; line-height: 36px;">
-                      <span style="font-size: 16px;">📈</span>
+                      <span style="font-size: 16px;">ðŸ“ˆ</span>
                     </div>
                   </td>
                   <td valign="middle" style="padding-left: 14px;">
@@ -277,8 +277,8 @@
                   <!-- Right Support Pill -->
                   <td align="right" valign="middle" class="footer-col">
                     <div style="font-size: 12px; color: #64748B; margin-bottom: 8px;">Need help? Reach out to our support team.</div>
-                    <a href="mailto:support@circlepass.com" style="display: inline-block; background-color: #131A2B; border: 1px solid #334155; border-radius: 8px; padding: 7px 14px; color: #818CF8; font-size: 12px; font-weight: 600; text-decoration: none;">
-                      ✉&nbsp;&nbsp;support@circlepass.com
+                    <a href="mailto:support@thecirclepass.com" style="display: inline-block; background-color: #131A2B; border: 1px solid #334155; border-radius: 8px; padding: 7px 14px; color: #818CF8; font-size: 12px; font-weight: 600; text-decoration: none;">
+                      âœ‰&nbsp;&nbsp;support@thecirclepass.com
                     </a>
                   </td>
                 </tr>

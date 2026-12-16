@@ -92,12 +92,13 @@ export default function RealTimeEventDashboard() {
     );
   }
 
-  const capacity = overview.total_capacity || 1; // avoid division by zero
-  const checkIns = overview.check_ins || 0;
-  const checkInPercent = Math.min(100, Math.round((checkIns / capacity) * 100));
-  const remaining = Math.max(0, capacity - checkIns);
   const ticketsSold = overview.tickets_sold || 0;
+  const checkIns = overview.check_ins || 0;
+  const checkInPercent = ticketsSold > 0 ? Math.min(100, Math.round((checkIns / ticketsSold) * 100)) : 0;
+  const remaining = Math.max(0, ticketsSold - checkIns);
   const rawStatus = overview.status || 'DRAFT';
+  const isDraft = rawStatus === 'DRAFT';
+  const isCompleted = rawStatus === 'COMPLETED' || rawStatus === 'ARCHIVED' || rawStatus === 'CANCELLED';
   
   const toggleSales = async () => {
     setUpdating(true);
@@ -188,9 +189,13 @@ export default function RealTimeEventDashboard() {
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
             <div className="relative">
               <button
-                onClick={() => setIsShareOpen(!isShareOpen)}
-                className="flex items-center gap-2 border px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-primary/10 hover:bg-primary/20 text-primary border-primary/20"
-                title="Share this event"
+                onClick={() => {
+                  if (isDraft) { toast.error("Publish this event to share it."); return; }
+                  setIsShareOpen(!isShareOpen);
+                }}
+                disabled={isDraft}
+                className="flex items-center gap-2 border px-4 py-2 rounded-lg text-sm font-medium transition-colors bg-primary/10 hover:bg-primary/20 text-primary border-primary/20 disabled:opacity-50 disabled:cursor-not-allowed"
+                title={isDraft ? "Publish this event to share it" : "Share this event"}
               >
                 <Share2 className="w-4 h-4" />
                 Share
@@ -243,6 +248,7 @@ export default function RealTimeEventDashboard() {
                 </>
               )}
             </div>
+            {!isDraft && !isCompleted && (
             <button 
               onClick={toggleSales}
               disabled={updating}
@@ -255,6 +261,8 @@ export default function RealTimeEventDashboard() {
               {overview.sales_paused ? <PlayCircle className="w-4 h-4" /> : <PauseCircle className="w-4 h-4" />}
               {overview.sales_paused ? "Resume Sales" : "Pause Sales"}
             </button>
+            )}
+            {!isDraft && !isCompleted && (
             <button 
               onClick={toggleWaitlist}
               disabled={updating}
@@ -268,6 +276,7 @@ export default function RealTimeEventDashboard() {
               <ListPlus className="w-4 h-4" />
               {overview.waitlist_enabled ? "Waitlist Enabled" : "Enable Waitlist"}
             </button>
+            )}
             <button 
               onClick={async () => {
                 if (!confirm("Are you sure you want to end this event? This action cannot be undone.")) return;
@@ -302,14 +311,14 @@ export default function RealTimeEventDashboard() {
             <p className="text-muted-foreground font-medium mb-1">Live Check-in Progress</p>
             <div className="flex items-baseline gap-2 mb-6">
               <h2 className="text-5xl font-bold text-foreground">{checkIns}</h2>
-              <span className="text-xl text-muted-foreground font-medium">/ {overview.total_capacity || 0}</span>
+              <span className="text-xl text-muted-foreground font-medium">checked in of {ticketsSold} tickets sold</span>
             </div>
           </div>
           
           <div>
             <div className="flex justify-between text-sm mb-2 font-medium">
-              <span className="text-foreground">{checkInPercent}% Capacity Reached</span>
-              <span className="text-muted-foreground">{remaining} Remaining</span>
+              <span className="text-foreground">{checkInPercent}% of sold tickets checked in</span>
+              <span className="text-muted-foreground">{remaining} yet to arrive</span>
             </div>
             <div className="w-full bg-secondary h-4 rounded-full overflow-hidden border border-border/50">
               <div className="bg-primary h-full rounded-full transition-all duration-1000" style={{ width: `${checkInPercent}%` }}></div>

@@ -8,6 +8,7 @@ import { Save, Send, AlertCircle, Plus, Trash2, ArrowLeft, ArrowUp, ArrowDown } 
 import Link from "next/link";
 import { toast } from "react-hot-toast";
 import { uploadToS3 } from "@/utils/s3Upload";
+import { API_URL as API } from "@/lib/api/config";
 
 
 
@@ -39,6 +40,11 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
   const [isSearching, setIsSearching] = useState(false);
   const [showSuggestions, setShowSuggestions] = useState(false);
   const [eventStatus, setEventStatus] = useState("DRAFT");
+  const [slug, setSlug] = useState("");
+  const [slugEdited, setSlugEdited] = useState(false);
+  const [slugState, setSlugState] = useState<{ checking: boolean; available: boolean | null; reason?: string; suggestion?: string }>({ checking: false, available: null });
+  const [coverPreview, setCoverPreview] = useState<string>("");
+  const [showPreview, setShowPreview] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -65,6 +71,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
   instagram_handle: "",
     tiktok_handle: "",
     location_name: "",
+    latitude: null as number | null,
+    longitude: null as number | null,
   });
 
 
@@ -111,7 +119,11 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         instagram_handle: initialData.instagram_handle || "",
         tiktok_handle: initialData.tiktok_handle || "",
         location_name: initialData.location_name || "",
+        latitude: initialData.venue?.latitude ? Number(initialData.venue.latitude) : null,
+        longitude: initialData.venue?.longitude ? Number(initialData.venue.longitude) : null,
       }));
+      setSlug(initialData.slug || "");
+      setSlugEdited(true);
       setEventStatus(initialData.status || "DRAFT");
       
       if (initialData.venue === "TBA") {
@@ -161,17 +173,49 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     const venueName = place.display_name.split(',')[0];
     const fullVenue = venueName + (city && city !== venueName ? `, ${city}` : "");
 
+    const lat = place.lat ? Number(place.lat) : null;
+    const lng = place.lon ? Number(place.lon) : null;
     setFormData(prev => ({
       ...prev,
       venue: fullVenue,
       city: city,
       state: state,
-      country: country
+      country: country,
+      latitude: Number.isFinite(lat as number) ? lat : null,
+      longitude: Number.isFinite(lng as number) ? lng : null,
     }));
     
     setLocationQuery(fullVenue);
     setShowSuggestions(false);
   };
+
+  // Auto-fill the short event link from the title until the organiser edits it.
+  useEffect(() => {
+    if (!slugEdited && !eventId) {
+      setSlug((formData.title || "").toLowerCase().replace(/[^a-z0-9]/g, ""));
+    }
+  }, [formData.title, slugEdited, eventId]);
+
+  // Real-time availability check for the event link.
+  useEffect(() => {
+    const clean = (slug || "").toLowerCase().replace(/[^a-z0-9]/g, "");
+    if (!clean) {
+      setSlugState({ checking: false, available: null });
+      return;
+    }
+    const timer = setTimeout(async () => {
+      setSlugState(prev => ({ ...prev, checking: true }));
+      try {
+        const qs = `slug=${encodeURIComponent(clean)}${eventId ? `&exclude=${eventId}` : ""}`;
+        const res = await fetch(`${API}/events/check-slug/?${qs}`);
+        const data = await res.json();
+        setSlugState({ checking: false, available: Boolean(data.available), reason: data.reason, suggestion: data.suggestion });
+      } catch {
+        setSlugState({ checking: false, available: null });
+      }
+    }, 350);
+    return () => clearTimeout(timer);
+  }, [slug, eventId]);
 
   const { data: session } = useSession();
   const router = useRouter();
@@ -185,9 +229,6 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         const data = await getCategories();
         const cats = Array.isArray(data) ? data : (data.results || []);
         setCategories(cats);
-        if (cats.length > 0) {
-          setFormData(prev => ({ ...prev, category: cats[0].id || cats[0].name }));
-        }
       } catch (err) {
         console.error("Failed to fetch categories", err);
       }
@@ -244,6 +285,9 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
       setFormData({ ...formData, cover_image: e.target.files[0] });
+      try {
+        setCoverPreview(URL.createObjectURL(e.target.files[0]));
+      } catch {}
     }
   };
 
@@ -279,8 +323,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         return false;
       }
     }
-if (!formData.title || !formData.start_time || !formData.end_time || !formData.organizer_contact || !formData.notification_email) {
-      toast.error("Please fill out all required fields (Title, Start Time, End Time, Organizer Contact, Event Notification Email).");
+if (!formData.title || !formData.start_time || !formData.end_time || !formData.organizer_contact || !formData.notification_email || !formData.category) {
+      toast.error("Please fill out all required fields (Title, Category, Start Time, End Time, Organizer Contact, Event Notification Email).");
+      return false;
+    }
+    if (slugState.available === false) {
+      toast.error(slugState.suggestion ? `That event link is taken. Try ${slugState.suggestion}.` : "That event link is unavailable.");
       return false;
     }
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.notification_email.trim())) {
@@ -341,12 +389,18 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         price: (parseInt(t.price as any) || 0) * 100,
         sale_start: t.sale_start ? (parseSafeDate(t.sale_start)?.toISOString() || null) : null,
         sale_end: t.sale_end ? (parseSafeDate(t.sale_end)?.toISOString() || null) : null,
+        sale_start_on_previous_sellout: Boolean(t.sale_start_on_previous_sellout),
         is_active: t.is_active !== false,
       }));
       
       const payload = new FormData();
       payload.append('title', formData.title);
+      if (slug.trim()) payload.append('slug', slug.trim().toLowerCase().replace(/[^a-z0-9]/g, ''));
       payload.append('description', formData.description);
+      if (formData.latitude !== null && formData.longitude !== null) {
+        payload.append('latitude', String(formData.latitude));
+        payload.append('longitude', String(formData.longitude));
+      }
       payload.append('category', formData.category);
       payload.append('event_type', formData.event_type);
       payload.append('is_online', String(formData.event_type === 'ONLINE'));
@@ -440,6 +494,40 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                 value={formData.title} onChange={e => setFormData({...formData, title: e.target.value})} />
             </div>
             <div>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Custom Event Link</label>
+              <div className="flex items-center border border-border rounded-lg overflow-hidden focus-within:ring-2 focus-within:ring-primary bg-background">
+                <span className="px-3 py-2.5 text-sm text-muted-foreground bg-secondary/50 border-r border-border whitespace-nowrap">thecirclepass.com/e/</span>
+                <input
+                  type="text"
+                  className="flex-1 p-2.5 outline-none bg-transparent text-foreground"
+                  value={slug}
+                  placeholder="waterwars"
+                  onChange={e => {
+                    setSlug(e.target.value.toLowerCase().replace(/[^a-z0-9]/g, ""));
+                    setSlugEdited(true);
+                  }}
+                />
+                <span className="px-3 text-sm font-medium whitespace-nowrap">
+                  {slugState.checking ? (
+                    <span className="text-muted-foreground">Checking…</span>
+                  ) : slugState.available === true ? (
+                    <span className="text-green-600">✓ Available</span>
+                  ) : slugState.available === false ? (
+                    <span className="text-red-600">{slugState.reason === "reserved" ? "Reserved" : "Taken"}</span>
+                  ) : null}
+                </span>
+              </div>
+              {slugState.available === false && (
+                <p className="text-xs text-red-600 mt-1">
+                  {slugState.reason === "reserved" ? "That word is reserved." : "That link is taken."}
+                  {slugState.suggestion ? (
+                    <> Try <button type="button" className="underline font-semibold" onClick={() => { setSlug(slugState.suggestion || ""); setSlugEdited(true); }}>{slugState.suggestion}</button> instead.</>
+                  ) : null}
+                </p>
+              )}
+              <p className="text-xs text-muted-foreground mt-1">Leave this as it is and we&apos;ll use your event name. Lowercase letters and numbers only.</p>
+            </div>
+            <div>
               <label className="block text-sm font-medium text-muted-foreground mb-1">Description</label>
               <textarea rows={6} className="w-full border border-border rounded-lg p-2.5 focus:ring-2 focus:ring-primary outline-none"
                 value={formData.description} onChange={e => setFormData({...formData, description: e.target.value})} />
@@ -447,7 +535,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
 
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label className="block text-sm font-medium text-muted-foreground mb-1">Category</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-1">Category *</label>
                 <select className="w-full border border-border rounded-lg p-2.5 outline-none bg-background text-foreground"
                   value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
                   <option value="" disabled>Select a category</option>
@@ -468,10 +556,23 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
             </div>
             
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1">Event Cover Image (Banner)</label>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Event Flyer / Cover Image *</label>
               <input type="file" accept="image/*" className="w-full border border-border rounded-lg p-2.5 outline-none"
                 onChange={handleFileChange} />
-              <p className="text-xs text-muted-foreground mt-1">Recommended size: 1920x1080 (16:9 ratio).</p>
+              <p className="text-xs text-muted-foreground mt-1">Recommended size: 1080 x 1350 px (4:5 portrait). Required to publish.</p>
+              {coverPreview && (
+                <div className="mt-3 flex items-start gap-4">
+                  <div className="w-28 aspect-[4/5] rounded-lg overflow-hidden border border-border bg-secondary">
+                    <img src={coverPreview} alt="Flyer preview" className="w-full h-full object-cover" />
+                  </div>
+                  <div className="w-40">
+                    <p className="text-xs text-muted-foreground mb-1">Card crop preview</p>
+                    <div className="w-40 h-24 rounded-lg overflow-hidden border border-border bg-secondary">
+                      <img src={coverPreview} alt="Card crop preview" className="w-full h-full object-cover" />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             
             {formData.event_type !== 'ONLINE' && (
@@ -731,7 +832,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                       onChange={e => handleTicketChange(index, 'tier', e.target.value)}
                     >
                       <option value="FREE">FREE</option>
-                      <option value="EARLY_BIRD">EARLY_BIRD</option>
+                      <option value="EARLY_BIRD">EARLY BIRD</option>
                       <option value="REGULAR">REGULAR</option>
                       <option value="VIP">VIP</option>
                       <option value="VVIP">VVIP</option>
@@ -767,6 +868,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                       value={ticket.sale_start || ''}
                       onChange={e => handleTicketChange(index, 'sale_start', e.target.value)}
                     />
+                    <p className="text-[10px] text-muted-foreground mt-1">Leave blank to start selling immediately</p>
                   </div>
                   <div>
                     <label className="text-xs text-muted-foreground block mb-1">Sale End</label>
@@ -777,7 +879,21 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                       value={ticket.sale_end || ''}
                       onChange={e => handleTicketChange(index, 'sale_end', e.target.value)}
                     />
+                    <p className="text-[10px] text-muted-foreground mt-1">Leave blank to sell until the event ends</p>
                   </div>
+                  {index > 0 && (
+                    <div className="col-span-2 sm:col-span-3">
+                      <label className="flex items-center gap-2 text-xs text-foreground cursor-pointer">
+                        <input
+                          type="checkbox"
+                          className="w-4 h-4 text-primary rounded"
+                          checked={Boolean(ticket.sale_start_on_previous_sellout)}
+                          onChange={e => handleTicketChange(index, 'sale_start_on_previous_sellout', e.target.checked)}
+                        />
+                        Start selling when the tier above sells out
+                      </label>
+                    </div>
+                  )}
                   <div className="col-span-2 sm:col-span-3">
                     <label className="text-xs text-muted-foreground block mb-1">Description (optional)</label>
                     <input
@@ -822,7 +938,14 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
 
       </div>
 
-      <div className="mt-8 flex justify-end gap-4">
+      <div className="mt-8 flex flex-wrap justify-end gap-4">
+        <button
+          type="button"
+          onClick={() => setShowPreview(true)}
+          className="px-6 py-3 border border-border text-foreground font-medium rounded-lg hover:bg-secondary transition"
+        >
+          Preview
+        </button>
         {eventStatus !== 'PUBLISHED' && eventStatus !== 'UNDER_REVIEW' && (
           <button 
             onClick={() => handleSave(false)} 
@@ -845,6 +968,38 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         </button>
       </div>
 
+      {showPreview && (
+        <div className="fixed inset-0 z-[100] bg-black/60 flex items-center justify-center p-4" onClick={() => setShowPreview(false)}>
+          <div className="bg-background rounded-2xl max-w-lg w-full overflow-hidden shadow-2xl" onClick={e => e.stopPropagation()}>
+            <div className="relative h-64 bg-secondary">
+              {coverPreview ? (
+                <img src={coverPreview} alt="Flyer" className="w-full h-full object-cover" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-muted-foreground">No flyer uploaded</div>
+              )}
+              <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+              <div className="absolute bottom-4 left-4 right-4 text-white">
+                <h3 className="text-2xl font-bold">{formData.title || "Untitled Event"}</h3>
+              </div>
+            </div>
+            <div className="p-6 space-y-2 text-sm">
+              <p className="text-muted-foreground">{formData.start_time ? new Date(formData.start_time).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) : "Date TBA"}</p>
+              <p className="text-muted-foreground">{isTBA ? "Venue to be announced" : (formData.venue || "Venue TBA")}{formData.city ? `, ${formData.city}` : ""}</p>
+              <p className="font-semibold text-foreground">
+                {ticketTypes.some(t => Number(t.price) === 0) && ticketTypes.some(t => Number(t.price) > 0)
+                  ? "Free and paid tickets"
+                  : ticketTypes.every(t => Number(t.price) === 0)
+                    ? "Free"
+                    : `From ₦${Math.min(...ticketTypes.map(t => Number(t.price) || 0)).toLocaleString()}`}
+              </p>
+              {formData.description && <p className="text-muted-foreground line-clamp-4 whitespace-pre-line">{formData.description}</p>}
+              <div className="pt-4 text-right">
+                <button type="button" onClick={() => setShowPreview(false)} className="px-5 py-2 bg-primary text-primary-foreground rounded-lg font-medium">Close Preview</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }

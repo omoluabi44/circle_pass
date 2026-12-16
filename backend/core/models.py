@@ -105,6 +105,7 @@ class Event(models.Model):
         ('PUBLISHED', 'Published'),
         ('LIVE', 'Live'),
         ('COMPLETED', 'Completed'),
+        ('CANCELLED', 'Cancelled'),
         ('ARCHIVED', 'Archived'),
     )
 
@@ -191,6 +192,15 @@ class Event(models.Model):
             return self.city
         return "Location TBA"
 
+class EventSlugAlias(models.Model):
+    """Old event links that should keep resolving after a slug change."""
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='slug_aliases')
+    old_slug = models.CharField(max_length=255, unique=True)
+
+    def __str__(self):
+        return f'{self.old_slug} -> {self.event_id}'
+
+
 class EventScreening(models.Model):
     event = models.OneToOneField(Event, on_delete=models.CASCADE)
     ai_status = models.CharField(max_length=50) # Auto-Approve, Changes Required, Human Admin Review
@@ -218,6 +228,10 @@ class TicketType(models.Model):
     quantity_sold = models.IntegerField(default=0, help_text='Number of tickets sold. Updated atomically.')
     sale_start = models.DateTimeField(null=True, blank=True, help_text='When this ticket goes on sale.')
     sale_end = models.DateTimeField(null=True, blank=True, help_text='When this ticket stops selling.')
+    sale_start_on_previous_sellout = models.BooleanField(
+        default=False,
+        help_text='Start selling automatically when the ticket tier above sells out.',
+    )
     is_active = models.BooleanField(default=True)
     sort_order = models.IntegerField(default=0, help_text='Display ordering within the event.')
     created_at = models.DateTimeField(auto_now_add=True)
@@ -512,6 +526,10 @@ class Payout(models.Model):
     paystack_recipient_code = models.CharField(max_length=100, blank=True)
     paystack_transfer_code = models.CharField(max_length=100, blank=True, db_index=True)
     failure_reason = models.TextField(blank=True)
+    admin_resolved = models.BooleanField(
+        default=False,
+        help_text='Set by an admin once a failed payout has been checked and cleared from Needs Attention.',
+    )
     requested_at = models.DateTimeField(auto_now_add=True)
     processed_at = models.DateTimeField(null=True, blank=True)
     updated_at = models.DateTimeField(auto_now=True)

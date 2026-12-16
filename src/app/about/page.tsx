@@ -140,13 +140,13 @@ export default function AboutUsPage() {
       </section>
 
       {/* Footer / Contact */}
-      <section className="max-w-5xl mx-auto px-4 py-16 border-t border-border/50">
+      <section id="contact" className="max-w-5xl mx-auto px-4 py-16 border-t border-border/50">
         <div className="text-center space-y-2 mb-12">
           <h4 className="font-bold text-2xl">Contact / ways to reach us.</h4>
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
-          <a href="mailto:hello@circlepass.co" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-primary transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href="mailto:support@thecirclepass.com" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-primary transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
               <Mail className="w-5 h-5" />
             </div>

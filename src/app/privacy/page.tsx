@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "How BIG CIRCLE BG (operating as CirclePass) collects, uses, protects, and retains your personal information.",
 };
 
-const CONTACT_EMAIL = "officialCirclepass@circlepass.gmail.com";
+const CONTACT_EMAIL = "support@thecirclepass.com";
 
 function Section({
   id,
@@ -85,10 +85,13 @@ export default function PrivacyPolicyPage() {
               meet legal obligations.
             </p>
             <p>
-              We may share relevant information with event organisers, payment
-              processors, technology providers, and authorities where required
-              or permitted by law. Organisers may receive attendee information
-              needed to manage their events and must handle it responsibly.
+              We share buyer payment data with our payment processor,{" "}
+              <strong className="text-foreground">Nomba</strong>, to process
+              ticket payments securely. We may also share relevant information
+              with event organisers, other technology providers, and
+              authorities where required or permitted by law. Organisers may
+              receive attendee information needed to manage their events and
+              must handle it responsibly.
             </p>
             <p className="font-semibold text-foreground">
               We do not sell your personal information.
@@ -99,7 +102,14 @@ export default function PrivacyPolicyPage() {
             <p>
               We may use cookies and similar technologies to maintain sessions,
               remember preferences, support security, and improve our services.
-              You can manage cookies through your browser settings.
+              You can manage cookies through your browser settings or dismiss
+              the cookie notice shown on the site.
+            </p>
+            <p>
+              You can request deletion of your account and personal data from
+              your Profile page (&ldquo;Delete my account&rdquo;) or by
+              emailing support@thecirclepass.com. We may retain transaction
+              records where required by law.
             </p>
             <p>
               We use reasonable measures to protect personal information and

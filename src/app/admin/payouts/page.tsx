@@ -29,7 +29,7 @@ export default function AdminPayoutsPage() {
       setLoading(true);
       setError("");
       const qs = activeTab !== "ALL" ? `?status=${activeTab}` : "";
-      const res = await fetch(`${API}/admin/payouts/${qs}`, {
+      const res = await fetch(`${API}/admin/payouts_list/${qs}`, {
         headers: { Authorization: `Bearer ${session.accessToken}` },
       });
       if (!res.ok) throw new Error("Failed to load payouts");
@@ -43,6 +43,21 @@ export default function AdminPayoutsPage() {
   };
 
   useEffect(() => { fetchPayouts(); }, [session, activeTab]);
+
+  const handleResolve = async (payoutId: number) => {
+    if (!session?.accessToken) return;
+    try {
+      const res = await fetch(`${API}/admin/payouts/${payoutId}/resolve/`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${session.accessToken}` },
+      });
+      if (!res.ok) throw new Error("Failed to resolve payout");
+      setSelectedPayout(null);
+      await fetchPayouts();
+    } catch (err: any) {
+      setError(err.message || "Failed to resolve payout");
+    }
+  };
 
   if (loading) return (
     <div className="p-8 max-w-6xl mx-auto flex justify-center">
@@ -119,6 +134,11 @@ export default function AdminPayoutsPage() {
                       <span className={`px-2 py-1 rounded-full text-xs font-bold ${STATUS_COLORS[p.status?.toUpperCase()] ?? "bg-gray-100 text-gray-700"}`}>
                         {p.status}
                       </span>
+                      {p.admin_resolved && (
+                        <span className="ml-1 px-2 py-1 rounded-full text-[10px] font-bold bg-gray-100 text-gray-600">
+                          Resolved
+                        </span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
                       {new Date(p.requested_at).toLocaleDateString()}
@@ -174,6 +194,17 @@ export default function AdminPayoutsPage() {
                   <span className="font-medium text-right break-all">{v}</span>
                 </div>
               ))}
+              {["FAILED", "REVERSED"].includes((selectedPayout.status || "").toUpperCase()) && !selectedPayout.admin_resolved && (
+                <button
+                  onClick={() => handleResolve(selectedPayout.id)}
+                  className="w-full mt-3 px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 transition"
+                >
+                  Mark as resolved
+                </button>
+              )}
+              {selectedPayout.admin_resolved && (
+                <p className="text-xs text-muted-foreground text-center pt-1">This failed payout has been checked and marked resolved.</p>
+              )}
             </div>
           </div>
         </div>

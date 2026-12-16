@@ -8,7 +8,7 @@ export const metadata: Metadata = {
     "The terms that govern your use of CirclePass — accounts, tickets, payments, organisers, privacy and liability.",
 };
 
-const CONTACT_EMAIL = "officialCirclepass@circlepass.gmail.com";
+const CONTACT_EMAIL = "support@thecirclepass.com";
 
 function Section({
   id,

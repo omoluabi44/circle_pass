@@ -264,8 +264,40 @@ class CustomUserViewSet(UserViewSet):
 
     @action(["delete", "post"], detail=False, permission_classes=[permissions.IsAuthenticated])
     def delete_account(self, request, *args, **kwargs):
+        """Delete the account's personal data while keeping financial records.
+
+        Organisers with events are asked to contact support first so event
+        records, payouts and attendee tickets are not orphaned. Attendee
+        accounts are anonymised (login disabled) rather than hard-deleted,
+        because deleting the user would cascade through AttendeeProfile into
+        paid orders and tickets.
+        """
+        from core.models import Event, SavedEvent, FollowedOrganizer, Notification, WaitlistEntry, AttendeeProfile
+
         user = request.user
-        user.delete()
+        if Event.objects.filter(organizer__user=user).exists():
+            return Response(
+                {"detail": "This account manages events. Please contact support@thecirclepass.com to delete it."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
+        from django.db import transaction as db_transaction
+        with db_transaction.atomic():
+            SavedEvent.objects.filter(user=user).delete()
+            FollowedOrganizer.objects.filter(user=user).delete()
+            Notification.objects.filter(user=user).delete()
+            WaitlistEntry.objects.filter(user=user).delete()
+            AttendeeProfile.objects.filter(user=user).update(phone_number="")
+            user.email = f"deleted-{user.id}@deleted.circlepass.com"
+            user.username = f"deleted-{user.id}"
+            user.first_name = ""
+            user.last_name = ""
+            user.is_active = False
+            for attr in ("phone", "phone_number"):
+                if hasattr(user, attr):
+                    setattr(user, attr, "")
+            user.set_unusable_password()
+            user.save()
         return Response({"message": "Account successfully deleted."}, status=status.HTTP_200_OK)
 
 class StubView(APIView):
@@ -493,6 +525,8 @@ class EventViewSet(viewsets.ModelViewSet):
         return response
 
     def get_queryset(self):
+        from core.utils.lifecycle import auto_complete_events
+        auto_complete_events()
         user = self.request.user
         is_public = self.request.query_params.get('public') == 'true'
         slug = self.request.query_params.get('slug')
@@ -549,7 +583,9 @@ class EventViewSet(viewsets.ModelViewSet):
             qs = qs.filter(category__slug=category_slug)
             
         if slug:
-            qs = qs.filter(slug=slug)
+            from django.db.models import Q as _Q
+            alias_ids = Event.objects.filter(slug_aliases__old_slug=slug).values_list('id', flat=True)
+            qs = qs.filter(_Q(slug=slug) | _Q(id__in=list(alias_ids)))
             
         if is_online is not None:
             is_online_bool = is_online.lower() == 'true'
@@ -647,6 +683,28 @@ class EventViewSet(viewsets.ModelViewSet):
 
         return qs
 
+    @action(detail=False, methods=['get'], permission_classes=[AllowAny], url_path='check-slug')
+    def check_slug(self, request):
+        """Real-time availability for the custom event link box."""
+        from api.serializers import normalize_event_slug, is_reserved_slug, next_available_slug
+        raw = request.query_params.get('slug', '')
+        slug = normalize_event_slug(raw)
+        if not slug:
+            return Response({'slug': '', 'available': False, 'reason': 'invalid', 'suggestion': ''})
+        if is_reserved_slug(slug):
+            return Response({'slug': slug, 'available': False, 'reason': 'reserved', 'suggestion': next_available_slug(slug)})
+        from core.models import EventSlugAlias
+        exclude_pk = request.query_params.get('exclude')
+        exclude_id = int(exclude_pk) if exclude_pk and str(exclude_pk).isdigit() else None
+        taken = Event.objects.filter(slug=slug)
+        alias_taken = EventSlugAlias.objects.filter(old_slug=slug)
+        if exclude_id:
+            taken = taken.exclude(pk=exclude_id)
+            alias_taken = alias_taken.exclude(event_id=exclude_id)
+        if taken.exists() or alias_taken.exists():
+            return Response({'slug': slug, 'available': False, 'reason': 'taken', 'suggestion': next_available_slug(slug, exclude_pk=exclude_id)})
+        return Response({'slug': slug, 'available': True, 'reason': '', 'suggestion': ''})
+
     def perform_create(self, serializer):
         try:
             organizer = OrganizerProfile.objects.get(user=self.request.user)
@@ -704,7 +762,17 @@ class EventViewSet(viewsets.ModelViewSet):
                 {"detail": "All required fields must be filled before publishing."},
                 status=status.HTTP_400_BAD_REQUEST
             )
-            
+        if not (event.cover_image or '').strip():
+            return Response(
+                {"detail": "Upload a flyer before publishing your event."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+        if not event.category_id:
+            return Response(
+                {"detail": "Select a category before publishing your event."},
+                status=status.HTTP_400_BAD_REQUEST
+            )
+
         event.status = 'PUBLISHED'
         event.save(update_fields=['status'])
         
@@ -721,7 +789,8 @@ class EventViewSet(viewsets.ModelViewSet):
         # Calculate stats
         total_capacity = event.capacity
         tickets_sold = Ticket.objects.filter(ticket_type__event=event, status__in=['ISSUED', 'ACTIVE', 'USED']).count()
-        check_ins = CheckIn.objects.filter(ticket__ticket_type__event=event).count()
+        # Same source as PassControl: a ticket checked in === status USED.
+        check_ins = Ticket.objects.filter(ticket_type__event=event, status='USED').count()
         
         # We can also calculate revenue if needed, but for now we'll stick to basic stats
         

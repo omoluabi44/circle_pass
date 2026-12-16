@@ -4,9 +4,10 @@ import Link from 'next/link';
 export function Pricing() {
   const features = [
     "Free events are free",
-    "Ticketed events are 5%",
+    "5% per paid ticket, payment processing fees included. You choose whether you or your attendees pay it.",
     "Instant payout to your account",
-    "No monthly subscription & set up fee",
+    "Payout fee: ₦20 up to ₦5,000; ₦30 up to ₦50,000; ₦50 above ₦50,000",
+    "No monthly subscription & setup fee",
     "Additional services are purchased separately"
   ];
 
@@ -25,7 +26,7 @@ export function Pricing() {
         
         {/* Header */}
         <h2 className="text-4xl md:text-5xl lg:text-6xl font-extrabold text-white mb-16 tracking-tight">
-          Simple pricing, No hidden fees.
+          Simple pricing. No surprises.
         </h2>
         
         {/* Content Card */}

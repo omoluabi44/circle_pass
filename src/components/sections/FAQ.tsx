@@ -22,7 +22,7 @@ export function FAQ() {
     },
     {
       q: "What payment methods are supported?",
-      a: "CirclePass supports card payments, bank transfers, and USSD through Paystack, where available."
+      a: "Payments are processed securely by Nomba, with card, bank transfer and USSD options."
     },
     {
       q: "How does event check-in work?",
@@ -30,7 +30,7 @@ export function FAQ() {
     },
     {
       q: "How much does CirclePass charge?",
-      a: "CirclePass applies a service fee to paid ticket transactions. Depending on the organisers settings, the fee may be absorbed by the organiser or passed on to the buyer. Payment processing charges are inclusive."
+      a: "5% per paid ticket, payment processing fees included. You choose whether you or your attendees pay it."
     }
   ];
 

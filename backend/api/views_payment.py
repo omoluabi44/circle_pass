@@ -162,6 +162,11 @@ class PaystackWebhookView(APIView):
                         OrganizerWallet.objects.filter(pk=payout.wallet_id).update(
                             total_payouts=F('total_payouts') + payout.amount
                         )
+                        try:
+                            from core.utils.notifications import notify_admins_payout
+                            notify_admins_payout(payout, 'completed')
+                        except Exception:
+                            pass
 
                 elif event_type in ('transfer.failed', 'transfer.reversed'):
                     new_status = 'FAILED' if event_type == 'transfer.failed' else 'REVERSED'
@@ -185,9 +190,14 @@ class PaystackWebhookView(APIView):
                             amount=payout.amount,
                             balance_after=wallet.available_balance,
                             reference=payout.reference,
-                            description=f'Payout {new_status.lower()}: {reason}',
+                            description="Your payout is delayed. We're on it and will update you shortly.",
                             related_payout=payout,
                         )
+                        try:
+                            from core.utils.notifications import notify_admins_payout
+                            notify_admins_payout(payout, 'failed')
+                        except Exception:
+                            pass
 
                 webhook_event.processed = True
                 webhook_event.save(update_fields=['processed'])

@@ -20,10 +20,10 @@ export const metadata: Metadata = {
     default: "CirclePass | Your Pass to the Next Experience",
     template: "%s | CirclePass",
   },
-  description: "Discover events, activate e-voting, get your digital pass & show up for experiences that matter. Event ticketing, management, and check-in platform.",
+  description: "Discover events, get your digital pass & show up for experiences that matter. Event ticketing, management, and check-in platform.",
   openGraph: {
     title: "CirclePass | Your Pass to the Next Experience",
-    description: "Discover events, activate e-voting, get your digital pass & show up for experiences that matter. Event ticketing, management, and check-in platform.",
+    description: "Discover events, get your digital pass & show up for experiences that matter. Event ticketing, management, and check-in platform.",
     url: "https://thecirclepass.com",
     siteName: "CirclePass",
     images: [
@@ -40,7 +40,7 @@ export const metadata: Metadata = {
   twitter: {
     card: "summary_large_image",
     title: "CirclePass | Your Pass to the Next Experience",
-    description: "Discover events, activate e-voting, get your digital pass & show up for experiences that matter.",
+    description: "Discover events, get your digital pass & show up for experiences that matter.",
     images: ["/preview.jpeg"],
   },
 };
@@ -53,12 +53,13 @@ import { ThemeProvider } from "@/components/providers/ThemeProvider";
 import { LayoutRouter } from "@/components/layout/LayoutRouter";
 import { Toaster } from "react-hot-toast";
 import { WhatsAppWidget } from "@/components/ui/WhatsAppWidget";
+import { CookieNotice } from "@/components/ui/CookieNotice";
 import { TawkChat } from "@/components/providers/TawkChat";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
     <html lang="en" suppressHydrationWarning className={`${roboto.variable} ${fredoka.variable} font-sans text-foreground bg-background flex flex-col min-h-screen overflow-x-hidden relative`}>
-      <body className="flex flex-col min-h-screen overflow-x-hidden relative">
+      <body className="flex flex-col min-h-screen overflow-x-hidden relative pb-16 md:pb-0">
         <StyledComponentsRegistry>
           <AuthProvider>
             <CartProvider>
@@ -68,6 +69,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
                 </LayoutRouter>
                 <TawkChat />
                 <WhatsAppWidget />
+                <CookieNotice />
                 <Toaster position="top-center" />
               </ThemeProvider>
             </CartProvider>

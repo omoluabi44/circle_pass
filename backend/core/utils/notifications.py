@@ -552,3 +552,84 @@ def send_waitlist_accepted_notification(entry):
         logger.error(f"Failed to send waitlist accepted notification: {e}")
         if recipient:
             EmailLog.objects.create(recipient=recipient, subject=subject, status='Failed')
+
+
+def _admin_recipients():
+    from core.models import User
+    return list(
+        User.objects.filter(role='ADMIN')
+        .exclude(email='')
+        .values_list('email', flat=True)
+    )
+
+
+def notify_admins_payout(payout, event_kind='requested'):
+    """Email + in-dashboard notification for admins on every payout event.
+
+    event_kind is one of: requested, completed, failed.
+    """
+    from core.models import Notification, User
+
+    organizer = payout.wallet.organizer
+    organizer_name = organizer.company_name or organizer.user.get_full_name() or organizer.user.email
+    amount_naira = f"{payout.amount / 100:,.2f}"
+    labels = {
+        'requested': 'Payout requested',
+        'completed': 'Payout completed',
+        'failed': 'Payout failed',
+    }
+    label = labels.get(event_kind, 'Payout update')
+    title = f"{label}: {organizer_name}"
+    message = (
+        f"Organizer: {organizer_name}. Event: Wallet withdrawal. "
+        f"Amount: NGN {amount_naira}. Status: {label}. Reference: {payout.reference}."
+    )
+
+    for admin in User.objects.filter(role='ADMIN'):
+        try:
+            Notification.objects.create(user=admin, type='SYSTEM', title=title, message=message)
+        except Exception:
+            logger.exception('Failed to create admin payout notification')
+
+    recipients = _admin_recipients()
+    if recipients:
+        try:
+            _send_and_log_email(f"[CirclePass] {label}", message, recipients)
+        except Exception:
+            logger.exception('Failed to email admins about payout')
+
+
+def send_checkin_confirmation(ticket, checkin):
+    """Short 'You're checked in' email sent on every successful scan."""
+    from django.utils import timezone as _tz
+    from zoneinfo import ZoneInfo
+
+    order = ticket.order
+    event = order.event
+    recipient = (ticket.attendee_email or order.guest_email or '').strip().lower()
+    if not recipient and order.attendee_id:
+        try:
+            recipient = (order.attendee.user.email or '').strip().lower()
+        except Exception:
+            recipient = ''
+    if not recipient:
+        return
+
+    name = ticket.attendee_name or order.guest_name or (order.attendee.user.get_full_name() if order.attendee_id else '') or 'there'
+    first_name = name.split(' ')[0] or 'there'
+    scanned = checkin.scanned_at or _tz.now()
+    time_str = _tz.localtime(scanned).astimezone(ZoneInfo('Africa/Lagos')).strftime('%I:%M %p').lstrip('0')
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com')
+    pass_link = f"{frontend_url}/t/{ticket.qr_token}"
+
+    subject = f"You're checked in - {event.title}"
+    message = (
+        f"Hi {first_name},\n\n"
+        f"You're checked in for {event.title} at {time_str}.\n"
+        f"Show this live pass inside the venue if an usher asks: {pass_link}\n\n"
+        f"Enjoy the experience!\nCirclePass Team"
+    )
+    try:
+        _send_and_log_email(subject, message, [recipient])
+    except Exception:
+        logger.exception('Failed to send check-in email')

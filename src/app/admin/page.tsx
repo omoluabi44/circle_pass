@@ -54,6 +54,8 @@ export default function AdminDashboardPage() {
     total_ticket_scans: 0,
     platform_revenue: 0,
     total_event_visits: 0,
+    recent_payouts: [],
+    events_summary: [],
   };
 
   return (
@@ -191,6 +193,85 @@ export default function AdminDashboardPage() {
           </div>
         </section>
       </div>
+
+      {/* Payouts feed */}
+      <section className="space-y-4">
+        <div className="flex items-center justify-between">
+          <h2 className="text-lg font-bold text-foreground">Recent Payout Activity</h2>
+          <Link href="/admin/payouts" className="text-sm font-semibold text-primary hover:underline">View all payouts</Link>
+        </div>
+        <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          {(!data.recent_payouts || data.recent_payouts.length === 0) ? (
+            <p className="p-6 text-sm text-muted-foreground">No payout activity yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-3">Organizer</th>
+                    <th className="px-4 py-3">Amount</th>
+                    <th className="px-4 py-3">Status</th>
+                    <th className="px-4 py-3">Reference</th>
+                    <th className="px-4 py-3">Date</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {data.recent_payouts.map((p: any) => (
+                    <tr key={p.id}>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-foreground">{p.organizer_name}</p>
+                        <p className="text-xs text-muted-foreground">{p.organizer_email}</p>
+                      </td>
+                      <td className="px-4 py-3 font-semibold">₦{(p.amount / 100).toLocaleString()}</td>
+                      <td className="px-4 py-3">
+                        <span className="px-2 py-1 rounded-full text-xs font-bold bg-muted text-foreground">{p.status}</span>
+                      </td>
+                      <td className="px-4 py-3 font-mono text-xs">{p.reference}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(p.requested_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
+
+      {/* Visits and sales per event */}
+      <section className="space-y-4">
+        <h2 className="text-lg font-bold text-foreground">Event Visits &amp; Sales</h2>
+        <div className="bg-card border border-border rounded-2xl overflow-hidden">
+          {(!data.events_summary || data.events_summary.length === 0) ? (
+            <p className="p-6 text-sm text-muted-foreground">No events yet.</p>
+          ) : (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm text-left">
+                <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
+                  <tr>
+                    <th className="px-4 py-3">Event</th>
+                    <th className="px-4 py-3">Visits</th>
+                    <th className="px-4 py-3">Tickets Sold</th>
+                    <th className="px-4 py-3">Visits → Buyers</th>
+                  </tr>
+                </thead>
+                <tbody className="divide-y divide-border">
+                  {data.events_summary.map((ev: any) => (
+                    <tr key={ev.id}>
+                      <td className="px-4 py-3">
+                        <p className="font-medium text-foreground">{ev.title}</p>
+                        <p className="text-xs text-muted-foreground">{ev.status}</p>
+                      </td>
+                      <td className="px-4 py-3">{ev.page_views.toLocaleString()}</td>
+                      <td className="px-4 py-3">{ev.tickets_sold.toLocaleString()}</td>
+                      <td className="px-4 py-3">{ev.conversion_percent}%</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
+      </section>
 
     </div>
   );

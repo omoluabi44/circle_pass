@@ -1,7 +1,6 @@
-
 "use client";
 
-import { useState, useEffect, Suspense } from "react";
+import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { MapPin, Calendar } from "lucide-react";
 
@@ -22,42 +21,61 @@ const CATEGORIES = [
   "SEMINAR"
 ];
 
-// Wrap the internal logic in a component that can safely use searchParams if needed
+function formatPrice(ticketTypes: any[] | undefined): string {
+  if (!ticketTypes || ticketTypes.length === 0) return "Free";
+  const prices: number[] = ticketTypes.map((t: any) => Number(t.price) || 0);
+  const minPrice = Math.min(...prices);
+  const maxPrice = Math.max(...prices);
+  if (maxPrice === 0) return "Free";
+  if (minPrice === 0) return "Free and paid tickets";
+  return `From ₦${(minPrice / 100).toLocaleString()}`;
+}
+
 export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps) {
   const catParam = searchParams?.category?.toUpperCase();
-  
-  const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
+  const qParam = (searchParams?.q || "").trim();
+  const locationParam = (searchParams?.location || "any").toLowerCase();
+  const dateParam = (searchParams?.date || "any").toLowerCase();
+  const tabParam = (searchParams?.tab || "").toLowerCase();
+
+  const [activeTab, setActiveTab] = useState<"upcoming" | "past">(tabParam === "past" ? "past" : "upcoming");
   const [activeCategory, setActiveCategory] = useState<string>(
     catParam && CATEGORIES.includes(catParam) ? catParam : "ALL"
   );
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (tabParam === "past" || tabParam === "upcoming") {
+      setActiveTab(tabParam as "upcoming" | "past");
+    }
+  }, [tabParam]);
+
+  useEffect(() => {
+    if (catParam && CATEGORIES.includes(catParam)) {
+      setActiveCategory(catParam);
+    }
+  }, [catParam]);
 
   useEffect(() => {
     async function fetchData() {
       setIsLoading(true);
       try {
         const { getPublicEvents } = await import('@/lib/api/events');
-        // Fetch events
         const eventsData = await getPublicEvents();
         const eventsList = Array.isArray(eventsData) ? eventsData : (eventsData.results || []);
-        
+
         const mapped = eventsList.map((e: any) => {
           const startDate = new Date(e.start_time);
-          const dateStr = startDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' });
-          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
-          
-          let priceStr = 'Free';
-          if (e.ticket_types && e.ticket_types.length > 0) {
-             const prices = e.ticket_types.map((t:any) => t.price);
-             const minPrice = Math.min(...prices);
-             if (minPrice > 0) priceStr = `₦${(minPrice / 100).toLocaleString()}`;
-          }
+          // Always display event times in Nigeria time (Africa/Lagos).
+          const dateStr = startDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'Africa/Lagos' });
+          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }).toLowerCase();
 
           const isPast = new Date() > new Date(e.end_time);
-          
-          let imageUrl = e.cover_image || '/image-folders/event-images/photo_2026-09-17_16-13-26.jpg';
-          if (typeof imageUrl === 'string') {
+
+          let imageUrl = e.cover_image || '';
+          if (typeof imageUrl === 'string' && imageUrl) {
             if (imageUrl.startsWith('http://localhost:')) {
               imageUrl = imageUrl.replace('http://localhost:', 'http://127.0.0.1:');
             } else if (imageUrl.startsWith('/media/')) {
@@ -76,15 +94,20 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             slug: e.slug || e.id?.toString() || '',
             title: e.title,
             startTime: startDate.getTime(),
+            endTime: new Date(e.end_time).getTime(),
             date: `${dateStr} \u2022 ${time}`,
-            location: e.venue?.name || (e.is_online ? 'Online' : 'TBA'),
-            price: priceStr,
+            location: e.venue?.name || e.venue?.location || e.location_name || e.city || (e.is_online ? 'Online' : 'TBA'),
+            venueName: e.venue?.name || '',
+            venueLocation: e.venue?.location || '',
+            city: e.city || '',
+            organizerName: e.organizer_name || '',
+            price: formatPrice(e.ticket_types),
             image: imageUrl,
             category: catName.toUpperCase(),
             status: isPast ? 'past' : 'upcoming'
           };
         });
-        
+
         setEvents(mapped);
       } catch (err) {
         console.error('Failed to fetch data:', err);
@@ -95,12 +118,55 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
     fetchData();
   }, []);
 
-  // Soonest first for Upcoming (October → November → December), most recent
-  // first for Past. Sorting here guarantees the order even if the API changes.
+  // Bring results into view when the visitor submits a search or changes filters.
+  useEffect(() => {
+    if ((qParam || locationParam !== "any" || dateParam !== "any") && !isLoading) {
+      const timer = setTimeout(() => {
+        resultsRef.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      }, 120);
+      return () => clearTimeout(timer);
+    }
+  }, [qParam, locationParam, dateParam, isLoading]);
+
+  const matchesDate = (e: any) => {
+    if (!dateParam || dateParam === 'any') return true;
+    const now = new Date();
+    const start = new Date(e.startTime);
+    if (dateParam === 'today') {
+      return start.toDateString() === now.toDateString();
+    }
+    if (dateParam === 'this_weekend') {
+      const day = now.getDay();
+      const daysToFriday = (5 - day + 7) % 7;
+      const friday = new Date(now);
+      friday.setDate(now.getDate() + daysToFriday);
+      friday.setHours(0, 0, 0, 0);
+      const sunday = new Date(friday);
+      sunday.setDate(friday.getDate() + 2);
+      sunday.setHours(23, 59, 59, 999);
+      return start >= friday && start <= sunday;
+    }
+    if (dateParam === 'this_month') {
+      return start.getMonth() === now.getMonth() && start.getFullYear() === now.getFullYear();
+    }
+    return true;
+  };
+
+  // Soonest first for Upcoming, most recent first for Past.
   const filteredEvents = events
     .filter(e => {
       if (e.status !== activeTab) return false;
       if (activeCategory !== "ALL" && e.category !== activeCategory) return false;
+      if (locationParam && locationParam !== "any") {
+        const haystack = `${e.venueName} ${e.venueLocation} ${e.location} ${e.city}`.toLowerCase();
+        if (!haystack.includes(locationParam)) return false;
+      }
+      if (!matchesDate(e)) return false;
+      if (qParam) {
+        const q = qParam.toLowerCase();
+        const haystack = `${e.title} ${e.venueName} ${e.venueLocation} ${e.location} ${e.city} ${e.organizerName}`.toLowerCase();
+        if (!haystack.includes(q)) return false;
+      }
       return true;
     })
     .sort((a, b) =>
@@ -108,14 +174,25 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
     )
     .slice(0, limit || undefined);
 
+  const activeCategoryLabel =
+    activeCategory === "ALL" ? "" : activeCategory.charAt(0) + activeCategory.slice(1).toLowerCase();
+
+  const clearSearchHref = (() => {
+    const params = new URLSearchParams();
+    if (activeTab === "past") params.set("tab", "past");
+    if (activeCategory !== "ALL") params.set("category", activeCategory.toLowerCase());
+    const qs = params.toString();
+    return qs ? `/events?${qs}` : "/events";
+  })();
+
   return (
     <section className="py-24 px-4 bg-muted/30" id="discover">
-      <div className="container mx-auto max-w-5xl flex flex-col items-center">
-        
+      <div className="container mx-auto max-w-5xl flex flex-col items-center" ref={resultsRef}>
+
         {/* Header */}
         <div className="text-center mb-8">
           <h2 className="text-4xl md:text-5xl font-extrabold text-foreground mb-4 tracking-tight">Discover.</h2>
-          <p className="text-muted-foreground font-medium">Find your next story, events and experiences across the globe.</p>
+          <p className="text-muted-foreground font-medium">Find events and experiences near you.</p>
         </div>
 
         {/* Location Filter */}
@@ -130,7 +207,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
         {/* Tabs */}
         <div className="flex justify-center border-b border-border/60 mb-8 w-full max-w-4xl">
           <div className="flex gap-10">
-            <button 
+            <button
               onClick={() => setActiveTab("upcoming")}
               className={`pb-4 text-sm font-bold transition-colors relative ${activeTab === "upcoming" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
@@ -139,7 +216,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                 <div className="absolute bottom-[-1px] left-0 w-full h-[3px] bg-primary rounded-t-full"></div>
               )}
             </button>
-            <button 
+            <button
               onClick={() => setActiveTab("past")}
               className={`pb-4 text-sm font-bold transition-colors relative ${activeTab === "past" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
@@ -175,9 +252,9 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
           ) : filteredEvents.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
               {filteredEvents.map(event => (
-                <Link 
+                <Link
                   href={`/events/${event.slug}`}
-                  key={event.id} 
+                  key={event.id}
                   className={`bg-card border border-border/60 rounded-[1.25rem] p-4 flex gap-4 transition-all hover:shadow-lg hover:border-border cursor-pointer group ${activeTab === "past" ? "opacity-75 hover:opacity-100 grayscale-[0.2]" : ""}`}
                 >
                   {/* Content */}
@@ -204,28 +281,60 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                       {event.price}
                     </div>
                   </div>
-                  
+
                   {/* Image */}
                   <div className="w-[100px] h-[100px] md:w-[130px] md:h-[130px] shrink-0 bg-muted rounded-xl overflow-hidden relative shadow-sm">
-                    <img
-                      src={event.image}
-                      alt={event.title}
-                      className="w-full h-full object-cover"
-                    />
+                    {event.image ? (
+                      <img
+                        src={event.image}
+                        alt={event.title}
+                        loading="lazy"
+                        decoding="async"
+                        className="w-full h-full object-cover"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex items-center justify-center text-[10px] text-muted-foreground text-center px-2">
+                        No flyer uploaded
+                      </div>
+                    )}
                   </div>
                 </Link>
               ))}
             </div>
+          ) : qParam ? (
+            <div className="text-center py-20 text-muted-foreground">
+              <p className="text-lg font-semibold text-foreground mb-4">
+                No events match &ldquo;{qParam}&rdquo;
+              </p>
+              <Link
+                href={clearSearchHref}
+                className="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground font-bold rounded-xl hover:bg-primary/90 transition-colors"
+              >
+                Clear Search
+              </Link>
+            </div>
+          ) : activeCategory !== "ALL" ? (
+            <div className="text-center py-20 text-muted-foreground">
+              <p className="text-lg font-semibold text-foreground mb-4">
+                No {activeCategoryLabel} events yet. Be the first to create one.
+              </p>
+              <Link
+                href="/organizer/events/create"
+                className="inline-flex items-center justify-center px-6 py-3 bg-primary text-primary-foreground font-bold rounded-xl hover:bg-primary/90 transition-colors"
+              >
+                Create Event
+              </Link>
+            </div>
           ) : (
             <div className="text-center py-20 text-muted-foreground">
-              No events found for this category.
+              No events found.
             </div>
           )}
         </div>
 
         {/* CTA Button */}
         {limit && (
-          <Link 
+          <Link
             href="/events"
             className="inline-flex items-center justify-center px-10 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-md text-lg"
           >

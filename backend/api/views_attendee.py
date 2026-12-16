@@ -63,8 +63,16 @@ class AttendeeDashboardView(APIView):
         )
         upcoming_tickets = tickets.filter(order__event__start_time__gte=now).select_related('order__event', 'ticket_type').order_by('order__event__start_time')
         
-        upcoming_count = upcoming_tickets.count()
+        # Count only the attendee's own upcoming events, not tickets.
+        upcoming_count = upcoming_tickets.values('order__event_id').distinct().count()
         next_ticket = upcoming_tickets.first()
+        from zoneinfo import ZoneInfo as _ZoneInfo
+        lagos_tz = _ZoneInfo('Africa/Lagos')
+
+        def _lagos_str(dt, fmt):
+            if not dt:
+                return ''
+            return timezone.localtime(dt).astimezone(lagos_tz).strftime(fmt)
 
         next_event_data = None
         if next_ticket:
@@ -81,7 +89,7 @@ class AttendeeDashboardView(APIView):
             next_event_data = {
                 "ticket_id": next_ticket.qr_token or next_ticket.id,
                 "title": ev.title,
-                "date": ev.start_time.strftime("%b %d, %Y - %I:%M %p"),
+                "date": _lagos_str(ev.start_time, "%b %d, %Y - %I:%M %p"),
                 "location": ev.venue.name if ev.venue else "Online",
                 "ticket_type": next_ticket.ticket_type.name or next_ticket.ticket_type.tier,
                 "image": image_url
@@ -109,11 +117,20 @@ class AttendeeDashboardView(APIView):
                 "id": ev.id,
                 "slug": ev.slug,
                 "title": ev.title,
-                "date": ev.start_time.strftime("%b %d, %Y"),
+                "date": _lagos_str(ev.start_time, "%b %d, %Y"),
                 "image": img
             })
 
+        profile = AttendeeProfile.objects.filter(user=user).first()
+        first_name = (
+            (user.first_name or '').strip()
+            or (getattr(profile, 'first_name', '') or '').strip()
+            or (user.get_full_name() or '').strip().split(' ')[0]
+            or ''
+        )
+
         return Response({
+            "first_name": first_name,
             "upcoming_tickets": upcoming_count,
             "saved_events": saved_count,
             "following": following_count,

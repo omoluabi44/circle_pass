@@ -70,6 +70,8 @@ class EventDiscountListCreateView(APIView):
             return Response({'error': 'Event not found'}, status=404)
         if not user_can_manage_event(request.user, event):
             return Response({'error': 'You do not have permission to manage discounts for this event.'}, status=403)
+        if event.status == 'COMPLETED':
+            return Response({'error': 'This event has ended. Promo codes are locked.'}, status=400)
         code = (request.data.get('code') or '').strip().upper()
         if not code:
             return Response({'error': 'Discount code is required'}, status=400)

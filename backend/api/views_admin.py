@@ -67,10 +67,14 @@ class AdminOrganizerVerificationSerializer(serializers.ModelSerializer):
 class AdminEventSerializer(serializers.ModelSerializer):
     organizer_name = serializers.CharField(source='organizer.company_name', read_only=True)
     venue_name = serializers.CharField(source='venue.name', read_only=True)
-    
+    tickets_sold = serializers.SerializerMethodField()
+
     class Meta:
         model = Event
-        fields = ('id', 'title', 'slug', 'description', 'cover_image', 'capacity', 'event_type', 'is_online', 'venue_name', 'country', 'state', 'city', 'status', 'organizer_name', 'start_time', 'end_time', 'organizer_contact', 'notification_email', 'emergency_contact', 'age_restriction', 'dress_code')
+        fields = ('id', 'title', 'slug', 'description', 'cover_image', 'capacity', 'event_type', 'is_online', 'venue_name', 'country', 'state', 'city', 'status', 'organizer_name', 'start_time', 'end_time', 'organizer_contact', 'notification_email', 'emergency_contact', 'age_restriction', 'dress_code', 'page_views', 'tickets_sold')
+
+    def get_tickets_sold(self, obj):
+        return Ticket.objects.filter(order__event=obj, order__status='COMPLETED').count()
 
 class AdminPayoutSerializer(serializers.ModelSerializer):
     organizer_name = serializers.CharField(source='wallet.organizer.company_name', read_only=True)
@@ -204,13 +208,44 @@ class AdminOverviewView(APIView):
         events_awaiting_review = Event.objects.filter(status='UNDER_REVIEW').count()
         
         pending_payouts_count = Payout.objects.filter(status__in=['Pending', 'PROCESSING']).count()
-        failed_payouts_count = Payout.objects.filter(status__in=['Failed', 'FAILED']).count()
+        failed_payouts_count = Payout.objects.filter(
+            status__in=['Failed', 'FAILED'], admin_resolved=False
+        ).count()
         
         total_tickets_sold = Ticket.objects.filter(status__in=['ISSUED', 'ACTIVE', 'USED']).count()
         total_ticket_scans = Ticket.objects.filter(status='USED').count()
         
         platform_revenue = _revenue_in_window()['total_fees']
         total_event_visits = Event.objects.aggregate(total=Sum('page_views'))['total'] or 0
+
+        # Payouts feed for the admin dashboard (every request, success, failure).
+        recent_payouts = [{
+            'id': p.id,
+            'reference': p.reference,
+            'organizer_name': p.wallet.organizer.company_name,
+            'organizer_email': p.wallet.organizer.user.email,
+            'amount': p.amount,
+            'status': p.status,
+            'failure_reason': p.failure_reason,
+            'admin_resolved': p.admin_resolved,
+            'requested_at': p.requested_at,
+        } for p in Payout.objects.select_related(
+            'wallet__organizer__user'
+        ).order_by('-requested_at')[:10]]
+
+        # Visits next to sales, per event.
+        events_summary = []
+        for ev in Event.objects.select_related('organizer').order_by('-page_views', '-id')[:50]:
+            sold = Ticket.objects.filter(order__event=ev, order__status='COMPLETED').count()
+            visits = ev.page_views or 0
+            events_summary.append({
+                'id': ev.id,
+                'title': ev.title,
+                'status': ev.status,
+                'page_views': visits,
+                'tickets_sold': sold,
+                'conversion_percent': round((sold / visits) * 100, 1) if visits else 0,
+            })
         
         return Response({
             'total_users': total_users,
@@ -222,6 +257,8 @@ class AdminOverviewView(APIView):
             'total_ticket_scans': total_ticket_scans,
             'platform_revenue': platform_revenue,
             'total_event_visits': total_event_visits,
+            'recent_payouts': recent_payouts,
+            'events_summary': events_summary,
         })
 
 
@@ -333,6 +370,11 @@ class AdminPayoutViewSet(viewsets.ModelViewSet):
             if wallet.pending_balance < 0:
                 wallet.pending_balance = 0
             wallet.save()
+            try:
+                from core.utils.notifications import notify_admins_payout
+                notify_admins_payout(payout, 'completed')
+            except Exception:
+                pass
             
             return Response({"status": "Completed"})
         return Response({"detail": "Payout is not pending"}, status=status.HTTP_400_BAD_REQUEST)
@@ -343,10 +385,21 @@ class AdminPayoutViewSet(viewsets.ModelViewSet):
         if payout.status in ['Pending', 'PROCESSING']:
             payout.status = 'FAILED'
             payout.save()
-            
-            # Refund to available balance? Depending on exact logic. Let's just update status for now.
+            try:
+                from core.utils.notifications import notify_admins_payout
+                notify_admins_payout(payout, 'failed')
+            except Exception:
+                pass
             return Response({"status": "Rejected"})
         return Response({"detail": "Payout is not pending"}, status=status.HTTP_400_BAD_REQUEST)
+
+    @action(detail=True, methods=['post'])
+    def resolve(self, request, pk=None):
+        """Mark an old failed payout as checked/resolved so Needs Attention stays accurate."""
+        payout = self.get_object()
+        payout.admin_resolved = True
+        payout.save(update_fields=['admin_resolved', 'updated_at'])
+        return Response({"status": "resolved", "admin_resolved": True})
 
 
 class AdminReconcilePaymentsView(APIView):
@@ -574,6 +627,16 @@ class AdminOrganizerDetailView(APIView):
             customer_name = o.guest_name or (o.attendee.user.get_full_name() if o.attendee else "Customer")
             customer_email = o.guest_email or (o.attendee.user.email if o.attendee else "")
 
+            order_tickets = list(o.tickets.select_related('ticket_type').all())
+            buyer_phone = o.guest_phone or (
+                o.attendee.user.phone if o.attendee and hasattr(o.attendee.user, 'phone') else ''
+            ) or (getattr(o.attendee, 'phone_number', '') if o.attendee else '')
+            tiers = sorted({
+                (t.ticket_type.name or t.ticket_type.tier).replace('_', ' ').upper()
+                for t in order_tickets if t.ticket_type_id
+            })
+            checked_in = bool(order_tickets) and all(t.status == 'USED' for t in order_tickets)
+
             recent_orders_data.append({
                 "id": o.id,
                 "order_number": f"ORD-{o.id}",
@@ -583,10 +646,15 @@ class AdminOrganizerDetailView(APIView):
                 "attendee_name": customer_name,
                 "customer_email": customer_email,
                 "attendee_email": customer_email,
+                "buyer_phone": buyer_phone or "",
+                "tiers": ", ".join(tiers),
+                "tier": ", ".join(tiers),
+                "checked_in": checked_in,
+                "checkin_status": "Checked in" if checked_in else "Not checked in",
                 "amount": o.total_amount,
                 "total_amount": o.total_amount,
-                "tickets_count": o.tickets.count(),
-                "ticket_count": o.tickets.count(),
+                "tickets_count": len(order_tickets) or o.tickets.count(),
+                "ticket_count": len(order_tickets) or o.tickets.count(),
                 "created_at": o.created_at,
                 "reference": ref,
                 "paystack_reference": ref,

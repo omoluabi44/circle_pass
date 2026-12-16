@@ -210,7 +210,7 @@ class TicketTypeSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'tier', 'name', 'description', 'price',
             'quantity', 'quantity_sold', 'quantity_remaining', 'is_sold_out',
-            'sale_start', 'sale_end', 'is_active', 'sort_order',
+            'sale_start', 'sale_end', 'sale_start_on_previous_sellout', 'is_active', 'sort_order',
         )
         read_only_fields = ('quantity_sold',)
 
@@ -255,7 +255,7 @@ class TicketTypeCreateSerializer(serializers.ModelSerializer):
         model = TicketType
         fields = (
             'id', 'tier', 'name', 'description', 'price',
-            'quantity', 'sale_start', 'sale_end', 'is_active', 'sort_order',
+            'quantity', 'sale_start', 'sale_end', 'sale_start_on_previous_sellout', 'is_active', 'sort_order',
         )
 
     def validate(self, data):
@@ -362,6 +362,43 @@ class EventSerializer(serializers.ModelSerializer):
         return int(sold or 0)
 
 
+RESERVED_EVENT_SLUGS = {
+    'admin', 'login', 'register', 'events', 'event', 'dashboard', 'organizer',
+    'organizers', 'api', 'pricing', 'about', 'privacy', 'terms', 'blog',
+    'checkout', 'payment', 'staff', 'invite', 'findticket', 'find-ticket',
+    'how-it-works', 'coming-soon', 'support', 'tickets', 'wallet', 'payouts',
+    'voting', 'nominations', 'auth', 'e', 't', 'cart', 'saved', 'account',
+    'settings', 'profile', 'new', 'create', 'edit',
+}
+
+
+def normalize_event_slug(value):
+    """Lowercase letters and numbers only: no dashes, no spaces."""
+    import re
+    return re.sub(r'[^a-z0-9]', '', (value or '').lower())
+
+
+def is_reserved_slug(slug):
+    return slug in RESERVED_EVENT_SLUGS or slug.isdigit()
+
+
+def next_available_slug(base, exclude_pk=None):
+    from core.models import Event, EventSlugAlias
+    base = normalize_event_slug(base) or 'myevent'
+    if is_reserved_slug(base):
+        base = f'{base}1'
+    candidate = base
+    n = 2
+    while (
+        Event.objects.filter(slug=candidate).exclude(pk=exclude_pk).exists()
+        or EventSlugAlias.objects.filter(old_slug=candidate).exists()
+        or is_reserved_slug(candidate)
+    ):
+        candidate = f'{base}{n}'
+        n += 1
+    return candidate
+
+
 class EventCreateUpdateSerializer(serializers.ModelSerializer):
     ticket_types = TicketTypeCreateSerializer(many=True, required=False)
     venue_name = serializers.CharField(write_only=True, required=False, allow_blank=True)
@@ -371,11 +408,14 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
     )
     start_time = serializers.DateTimeField(required=False, allow_null=True)
     end_time = serializers.DateTimeField(required=False, allow_null=True)
+    slug = serializers.CharField(required=False, allow_blank=True, max_length=100)
+    latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True, write_only=True)
+    longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True, write_only=True)
 
     class Meta:
         model = Event
         fields = (
-            'id', 'category', 'category_name', 'venue', 'venue_name', 'title', 'description', 'cover_image', 'capacity',
+            'id', 'category', 'category_name', 'venue', 'venue_name', 'latitude', 'longitude', 'title', 'slug', 'description', 'cover_image', 'capacity',
             'event_type', 'country', 'state', 'city', 'location_name', 'organizer_contact', 'notification_email', 'emergency_contact', 
             'instagram_handle', 'tiktok_handle', 'has_onsite_services',
             'age_restriction', 'dress_code', 'lineup', 'personalized_dp_enabled', 'sales_paused', 'waitlist_enabled',
@@ -405,26 +445,48 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             raise serializers.ValidationError({
                 'notification_email': 'An event notification email is required.',
             })
+
+        if 'title' in attrs:
+            attrs['title'] = ' '.join((attrs['title'] or '').split())
+
+        # Four simple statuses for organisers: Draft, Published, Completed, Cancelled.
+        if 'status' in attrs:
+            new_status = attrs['status']
+            allowed = {'DRAFT', 'PUBLISHED', 'COMPLETED', 'CANCELLED'}
+            if new_status not in allowed:
+                raise serializers.ValidationError({'status': 'Choose Draft, Published, Completed or Cancelled.'})
+
+        # Completed events are read-only for sales-related settings (item 23).
+        if self.instance is not None and self.instance.status == 'COMPLETED':
+            locked = {'status', 'sales_paused', 'waitlist_enabled', 'ticket_types', 'absorb_fees'}
+            if locked.intersection(attrs.keys()):
+                raise serializers.ValidationError(
+                    'This event has ended. Ticket sales, waitlist and promo settings are locked.'
+                )
+
+        if 'slug' in attrs:
+            raw_slug = attrs.get('slug') or ''
+            if raw_slug.strip():
+                slug = normalize_event_slug(raw_slug)
+                if not slug:
+                    raise serializers.ValidationError({'slug': 'Use letters and numbers only.'})
+                if is_reserved_slug(slug):
+                    raise serializers.ValidationError({'slug': 'That link is reserved. Please choose another.'})
+                qs = Event.objects.filter(slug=slug)
+                if self.instance is not None:
+                    qs = qs.exclude(pk=self.instance.pk)
+                from core.models import EventSlugAlias
+                if qs.exists() or EventSlugAlias.objects.filter(old_slug=slug).exclude(event=self.instance).exists():
+                    raise serializers.ValidationError({'slug': 'That event link is taken. Try adding a number.'})
+                attrs['slug'] = slug
+            else:
+                attrs.pop('slug', None)
+
         return attrs
 
     def validate_title(self, value):
-        """The public URL is the event name, so names must be unique.
-
-        Existing events keep their slugs; this check only stops a new event
-        from stealing an already-taken link.
-        """
-        from django.utils.text import slugify
-
-        slug = slugify(value) or 'event'
-        qs = Event.objects.filter(slug=slug)
-        if self.instance is not None:
-            qs = qs.exclude(pk=self.instance.pk)
-        if qs.exists():
-            raise serializers.ValidationError(
-                'An event with this name already exists. Please give your event a '
-                'different name so it gets its own link.'
-            )
-        return value
+        """Clean extra spacing; duplicate names get a numbered link instead of failing."""
+        return ' '.join((value or '').split())
 
     def to_internal_value(self, data):
         # In multipart/form-data requests, data is often a QueryDict
@@ -470,12 +532,23 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         ticket_types_data = validated_data.pop('ticket_types', [])
         venue_name = validated_data.pop('venue_name', None)
         category_name = validated_data.pop('category_name', None)
+        latitude = validated_data.pop('latitude', None)
+        longitude = validated_data.pop('longitude', None)
         
         if venue_name:
             venue, _ = Venue.objects.get_or_create(
                 name=venue_name, 
                 defaults={'location': venue_name}
             )
+            changed = []
+            if latitude is not None:
+                venue.latitude = latitude
+                changed.append('latitude')
+            if longitude is not None:
+                venue.longitude = longitude
+                changed.append('longitude')
+            if changed:
+                venue.save(update_fields=changed)
             validated_data['venue'] = venue
             
         if category_name:
@@ -489,11 +562,11 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         # affects newly created ones. Because the URL is now purely the event
         # name, a duplicate name is rejected (see validate_title) rather than
         # hidden behind a suffix.
-        title = validated_data.get('title', '')
-        from django.utils.text import slugify
-        base_slug = slugify(title) or 'event'
-        validated_data['slug'] = base_slug
-            
+        # Short link: lowercase letters and numbers only (no dashes / "event").
+        if not validated_data.get('slug'):
+            title = validated_data.get('title', '')
+            validated_data['slug'] = next_available_slug(title or 'myevent')
+
         event = Event.objects.create(**validated_data)
         for idx, ticket_data in enumerate(ticket_types_data):
             ticket_data.setdefault('sort_order', idx)
@@ -504,12 +577,23 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         ticket_types_data = validated_data.pop('ticket_types', None)
         venue_name = validated_data.pop('venue_name', None)
         category_name = validated_data.pop('category_name', None)
+        latitude = validated_data.pop('latitude', None)
+        longitude = validated_data.pop('longitude', None)
         
         if venue_name:
             venue, _ = Venue.objects.get_or_create(
                 name=venue_name, 
                 defaults={'location': venue_name}
             )
+            changed = []
+            if latitude is not None:
+                venue.latitude = latitude
+                changed.append('latitude')
+            if longitude is not None:
+                venue.longitude = longitude
+                changed.append('longitude')
+            if changed:
+                venue.save(update_fields=changed)
             validated_data['venue'] = venue
             
         if category_name:
@@ -517,9 +601,17 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             cat, _ = EventCategory.objects.get_or_create(slug=slugify(category_name), defaults={'name': category_name.title()})
             validated_data['category'] = cat
 
+        old_slug = instance.slug
         for attr, value in validated_data.items():
             setattr(instance, attr, value)
+        if instance.title:
+            instance.title = ' '.join(instance.title.split())
+        if not instance.slug:
+            instance.slug = next_available_slug(instance.title or 'myevent', exclude_pk=instance.pk)
         instance.save()
+        if old_slug and instance.slug and old_slug != instance.slug:
+            from core.models import EventSlugAlias
+            EventSlugAlias.objects.get_or_create(old_slug=old_slug, defaults={'event': instance})
 
         if ticket_types_data is not None:
             # Only delete ticket types that have zero sales.
@@ -624,6 +716,8 @@ class TicketSerializer(serializers.ModelSerializer):
     event_is_online = serializers.BooleanField(source='order.event.is_online', read_only=True)
     event_image = serializers.SerializerMethodField()
     event_venue = serializers.SerializerMethodField()
+    checked_in_at = serializers.SerializerMethodField()
+    checked_in_by = serializers.SerializerMethodField()
 
     class Meta:
         model = Ticket
@@ -631,8 +725,29 @@ class TicketSerializer(serializers.ModelSerializer):
             'id', 'ticket_type_name', 'ticket_type_tier', 'event_title',
             'event_start_time', 'event_end_time', 'event_is_online', 'event_image', 'event_venue',
             'attendee_name', 'attendee_email', 'status', 'qr_token',
+            'checked_in_at', 'checked_in_by',
             'issued_at', 'created_at',
         )
+
+    def _valid_checkin(self, obj):
+        checkins = getattr(obj, '_serializer_valid_checkins', None)
+        if checkins is None:
+            checkins = list(
+                obj.checkins.filter(status='Valid').select_related('scanned_by').order_by('-scanned_at')
+            )
+            obj._serializer_valid_checkins = checkins
+        return checkins[0] if checkins else None
+
+    def get_checked_in_at(self, obj):
+        checkin = self._valid_checkin(obj)
+        return checkin.scanned_at if checkin else None
+
+    def get_checked_in_by(self, obj):
+        checkin = self._valid_checkin(obj)
+        if not checkin or not checkin.scanned_by:
+            return ''
+        user = checkin.scanned_by
+        return (user.get_full_name() or '').strip() or user.username or user.email
 
     def get_event_venue(self, obj):
         venue = obj.order.event.venue
@@ -746,8 +861,12 @@ class WalletTransactionSerializer(serializers.ModelSerializer):
         read_only_fields = fields
 
 
+FRIENDLY_PAYOUT_FAILED = "Your payout is delayed. We're on it and will update you shortly."
+
+
 class PayoutSerializer(serializers.ModelSerializer):
     masked_account_number = serializers.SerializerMethodField()
+    failure_reason = serializers.SerializerMethodField()
 
     class Meta:
         model = Payout
@@ -758,6 +877,11 @@ class PayoutSerializer(serializers.ModelSerializer):
             'failure_reason', 'requested_at', 'processed_at',
         )
         read_only_fields = fields
+
+    def get_failure_reason(self, obj):
+        if obj.status in ('FAILED', 'REVERSED') and (obj.failure_reason or '').strip():
+            return FRIENDLY_PAYOUT_FAILED
+        return ''
 
     def get_masked_account_number(self, obj):
         num = obj.account_number
@@ -782,6 +906,7 @@ class AdminPayoutSerializer(serializers.ModelSerializer):
             'account_number', 'account_name', 'bank_code',
             'organizer_name', 'organizer_email',
             'failure_reason', 'paystack_transfer_code',
+            'admin_resolved',
             'requested_at', 'processed_at',
         )
         read_only_fields = fields

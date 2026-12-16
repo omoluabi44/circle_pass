@@ -179,20 +179,10 @@ export default function CheckoutPage() {
   const [timeLeft, setTimeLeft] = useState(600);
 
   useEffect(() => {
-    if (!event || success || isWaitlistActive || (allSoldOut && !isClaimingWaitlist) || isSalesPaused) return;
-    const interval = setInterval(() => {
-      setTimeLeft((prev) => {
-        if (prev <= 1) {
-          clearInterval(interval);
-          handleClose();
-          alert("Checkout time limit reached. Please start again.");
-          return 0;
-        }
-        return prev - 1;
-      });
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [event, success, isWaitlistActive, allSoldOut, isClaimingWaitlist, isSalesPaused]);
+    if (success) {
+      window.scrollTo({ top: 0, behavior: "smooth" });
+    }
+  }, [success]);
 
   const [discountCode, setDiscountCode] = useState("");
   const [appliedDiscount, setAppliedDiscount] = useState<{
@@ -242,6 +232,24 @@ export default function CheckoutPage() {
     });
     return { subtotal: sub, totalQuantity: qty };
   }, [selections, event?.ticket_types]);
+
+  useEffect(() => {
+    // Start the 10-minute countdown only once the buyer has picked at least one ticket.
+    if (!event || totalQuantity <= 0 || success || isWaitlistActive || (allSoldOut && !isClaimingWaitlist) || isSalesPaused) return;
+    const interval = setInterval(() => {
+      setTimeLeft((prev) => {
+        if (prev <= 1) {
+          clearInterval(interval);
+          handleClose();
+          alert("Checkout time limit reached. Please start again.");
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(interval);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [event, totalQuantity, success, isWaitlistActive, allSoldOut, isClaimingWaitlist, isSalesPaused]);
 
 
 
@@ -674,7 +682,7 @@ export default function CheckoutPage() {
                     <><Ticket className="w-4 h-4" /> Checkout</>
                   )}
                 </span>
-                {!isWaitlistActive && !allSoldOut && !isSalesPaused && !success && !guestStep && (
+                {!isWaitlistActive && !allSoldOut && !isSalesPaused && !success && !guestStep && totalQuantity > 0 && (
                   <span className="flex items-center gap-1.5 font-semibold bg-white/20 px-2.5 py-1 rounded-md backdrop-blur-sm">
                     Time left: {Math.floor(timeLeft / 60)}:{(timeLeft % 60).toString().padStart(2, '0')}
                   </span>
@@ -728,7 +736,7 @@ export default function CheckoutPage() {
                           ? "We'll notify you if tickets become available."
                           : sendToAttendees
                             ? "Your tickets are confirmed. Each attendee has been emailed their own pass."
-                            : "Your ticket is confirmed and has been sent to your email. You can also access it anytime from My Circle on your attendee dashboard. See you at the experience!"}
+                            : "Your ticket is confirmed and has been sent to your email. You can also access it anytime from Tickets on your dashboard. See you at the experience!"}
                     </p>
                   </>
                 )}
@@ -801,7 +809,7 @@ export default function CheckoutPage() {
                     >
                       {event?.ticket_types?.map((tt: any) => (
                         <option key={tt.id} value={tt.id}>
-                          {tt.name} — {tt.price === 0 ? "Free" : `₦${(tt.price / 100).toLocaleString()}`}
+                          {String(tt.tier && tt.tier !== "CUSTOM" ? tt.tier : (tt.name || tt.tier || "TICKET")).replace(/_/g, " ").trim().toUpperCase()} — {tt.price === 0 ? "Free" : `₦${(tt.price / 100).toLocaleString()}`}
                         </option>
                       ))}
                     </select>
@@ -1044,7 +1052,14 @@ export default function CheckoutPage() {
                   </div>
                 )}
 
-                {event.ticket_types?.map((ticket: any) => {
+                {[...(event.ticket_types || [])].sort((a: any, b: any) => {
+                  const nowSort = new Date();
+                  const sold = (t: any) => {
+                    const saleEnd = t.sale_end ? new Date(t.sale_end) : null;
+                    return (t.is_sold_out || (saleEnd && nowSort > saleEnd) || (t.quantity > 0 && (t.quantity_sold ?? 0) >= t.quantity)) ? 1 : 0;
+                  };
+                  return sold(a) - sold(b);
+                }).map((ticket: any) => {
                   const isReservedTicket = isClaimingWaitlist && waitlistClaimData?.ticket_type_id === ticket.id;
                   const selected = selections[ticket.id] || 0;
                   const now = new Date();
@@ -1065,6 +1080,7 @@ export default function CheckoutPage() {
                       year: "numeric",
                       hour: "numeric",
                       minute: "2-digit",
+                      timeZone: "Africa/Lagos",
                     });
 
                   return (
@@ -1077,8 +1093,8 @@ export default function CheckoutPage() {
                     >
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
-                          <h4 className="font-semibold text-foreground">
-                            {ticket.name}
+                          <h4 className="font-semibold text-foreground uppercase">
+                            {String(ticket.tier && ticket.tier !== "CUSTOM" ? ticket.tier : (ticket.name || ticket.tier || "TICKET")).replace(/_/g, " ").trim().toUpperCase()}
                           </h4>
                           {isReservedTicket && (
                             <span className="px-2 py-0.5 text-xs font-bold bg-primary/10 text-primary rounded-full">

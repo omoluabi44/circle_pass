@@ -9,6 +9,15 @@ import { QRCodeSVG } from "qrcode.react";
 import { MapPin, Calendar, Ticket, Share2, Check, Lock } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import { formatTicketTypeLabel } from "@/lib/tickets";
+import DownloadTicketButton from "@/components/tickets/DownloadTicketButton";
+
+function lagos(d?: string | null, opts?: Intl.DateTimeFormatOptions) {
+  if (!d) return "";
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleString("en-NG", { timeZone: "Africa/Lagos", ...opts });
+}
 
 type AccessState = "checking" | "granted" | "signed-out" | "denied" | "missing";
 
@@ -74,8 +83,11 @@ export default function PublicTicketView() {
     };
 
     fetchTicket();
+    // Live pass: keep polling so the pass turns green as soon as an usher scans it.
+    const interval = setInterval(fetchTicket, 5000);
     return () => {
       cancelled = true;
+      clearInterval(interval);
     };
   }, [qrToken, accessToken, status]);
 
@@ -161,6 +173,11 @@ export default function PublicTicketView() {
 
   const startDate = ticket.event_start_time ? new Date(ticket.event_start_time) : null;
   const hasValidStart = startDate !== null && !Number.isNaN(startDate.getTime());
+  const tierLabel = formatTicketTypeLabel(ticket.ticket_type_tier, ticket.ticket_type_name);
+  const isCheckedIn = ticket.status === "USED" || Boolean(ticket.checked_in_at);
+  const checkedInTime = lagos(ticket.checked_in_at, { hour: "numeric", minute: "2-digit" });
+  const dateText = hasValidStart ? lagos(ticket.event_start_time, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "Date to be announced";
+  const timeText = hasValidStart ? lagos(ticket.event_start_time, { hour: "numeric", minute: "2-digit" }) : "";
 
   const statusStyles: Record<string, string> = {
     ACTIVE: "bg-green-100 text-green-700",
@@ -192,8 +209,8 @@ export default function PublicTicketView() {
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
             <div className="absolute bottom-0 left-0 p-6 w-full">
-              <span className="inline-block px-3 py-1 bg-primary/20 backdrop-blur-sm text-white text-xs font-bold rounded-full mb-2">
-                {ticket.ticket_type_name}
+              <span className="inline-block px-3 py-1 bg-primary/20 backdrop-blur-sm text-white text-xs font-bold rounded-full mb-2 uppercase">
+                {tierLabel}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-white line-clamp-2">
                 {ticket.event_title}
@@ -207,10 +224,8 @@ export default function PublicTicketView() {
                 <div className="flex items-start gap-3 text-muted-foreground">
                   <Calendar className="w-5 h-5 mt-0.5 shrink-0 text-primary" />
                   <div>
-                    <p className="font-semibold text-foreground">
-                      {hasValidStart ? format(startDate as Date, "EEEE, MMMM d, yyyy") : "Date to be announced"}
-                    </p>
-                    {hasValidStart && <p>{format(startDate as Date, "h:mm a")}</p>}
+                    <p className="font-semibold text-foreground">{dateText}</p>
+                    {hasValidStart && <p>{timeText} WAT</p>}
                   </div>
                 </div>
 
@@ -228,12 +243,21 @@ export default function PublicTicketView() {
                 </div>
               </div>
 
-              <div className="flex flex-col items-center p-6 bg-secondary/30 rounded-2xl w-full sm:w-auto">
-                <div className="bg-white p-3 rounded-xl shadow-sm mb-4">
-                  <QRCodeSVG value={ticket.qr_token} size={160} />
-                </div>
-                <span className={`px-4 py-1.5 font-bold rounded-full text-sm ${statusClass}`}>
-                  {ticket.status}
+              <div className={`flex flex-col items-center p-6 rounded-2xl w-full sm:w-auto ${isCheckedIn ? "bg-green-50 border border-green-200" : "bg-secondary/30"}`}>
+                {isCheckedIn ? (
+                  <div className="w-[184px] h-[184px] rounded-xl bg-green-600 text-white flex flex-col items-center justify-center text-center p-4 mb-4">
+                    <Check className="w-12 h-12 mb-2" />
+                    <p className="font-bold text-lg">Checked in</p>
+                    {checkedInTime && <p className="text-2xl font-extrabold">{checkedInTime}</p>}
+                    <p className="text-xs opacity-90 mt-1">Live pass verified</p>
+                  </div>
+                ) : (
+                  <div className="bg-white p-3 rounded-xl shadow-sm mb-4">
+                    <QRCodeSVG value={ticket.qr_token} size={160} />
+                  </div>
+                )}
+                <span className={`px-4 py-1.5 font-bold rounded-full text-sm ${isCheckedIn ? "bg-green-100 text-green-700" : statusClass}`}>
+                  {isCheckedIn ? (checkedInTime ? `Checked in • ${checkedInTime}` : "Checked in") : ticket.status}
                 </span>
               </div>
             </div>
@@ -246,6 +270,15 @@ export default function PublicTicketView() {
                 {shareLabel === "Share" ? <Share2 className="w-4 h-4" /> : <Check className="w-4 h-4 text-green-600" />}
                 {shareLabel}
               </button>
+              <DownloadTicketButton
+                qrToken={ticket.qr_token || ""}
+                eventTitle={ticket.event_title || "Event"}
+                tierLabel={tierLabel}
+                attendeeName={ticket.attendee_name || "Guest"}
+                dateText={hasValidStart ? `${dateText} • ${timeText} WAT` : "Date to be announced"}
+                venueText={ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}
+                filename={`circlepass-${(ticket.event_title || "ticket").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
+              />
               <Link
                 href="/dashboard/tickets"
                 className="inline-block bg-primary text-primary-foreground font-medium px-6 py-2.5 rounded-lg hover:bg-primary/90 transition"

@@ -63,7 +63,6 @@ export function Footer() {
                 <li><Link href="/coming-soon" className="hover:text-primary transition-colors">Voting</Link></li>
                 <li><Link href="/coming-soon" className="hover:text-primary transition-colors">Nominations</Link></li>
                 <li><Link href="/pricing" className="hover:text-primary transition-colors">Pricing</Link></li>
-                <li><Link href="/blog" className="hover:text-primary transition-colors">Blog</Link></li>
               </ul>
             </div>
 
@@ -81,7 +80,8 @@ export function Footer() {
                 <li><Link href="/about" className="hover:text-primary transition-colors">About</Link></li>
                 <li><Link href="/how-it-works" className="hover:text-primary transition-colors">How it works</Link></li>
                 <li><Link href="/#faq" className="hover:text-primary transition-colors">FAQ</Link></li>
-                <li><Link href="/about" className="hover:text-primary transition-colors">Contact</Link></li>
+                <li><Link href="/about#contact" className="hover:text-primary transition-colors">Contact</Link></li>
+                <li><a href="mailto:support@thecirclepass.com" className="hover:text-primary transition-colors">support@thecirclepass.com</a></li>
               </ul>
             </div>
           </div>

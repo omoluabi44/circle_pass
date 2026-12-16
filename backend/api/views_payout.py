@@ -153,7 +153,7 @@ class OrganizerPayoutListCreateView(APIView):
         return Response(serializer.data)
 
     def post(self, request):
-        from api.serializers import PayoutRequestSerializer, PayoutSerializer
+        from api.serializers import PayoutRequestSerializer, PayoutSerializer, FRIENDLY_PAYOUT_FAILED
 
         serializer = PayoutRequestSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
@@ -265,6 +265,13 @@ class OrganizerPayoutListCreateView(APIView):
                 related_payout=payout,
             )
 
+            # Alert admins that a withdrawal was requested (email + dashboard).
+            try:
+                from core.utils.notifications import notify_admins_payout
+                notify_admins_payout(payout, 'requested')
+            except Exception:
+                pass
+
             # Auto-initiate the payout through the currently active gateway.
             try:
                 if gateway == 'NOMBA':
@@ -290,6 +297,11 @@ class OrganizerPayoutListCreateView(APIView):
                         OrganizerWallet.objects.filter(pk=wallet.pk).update(
                             total_payouts=F('total_payouts') + amount
                         )
+                        try:
+                            from core.utils.notifications import notify_admins_payout
+                            notify_admins_payout(payout, 'completed')
+                        except Exception:
+                            pass
                     else:
                         # PENDING_BILLING / NEW — wait for the payout webhook.
                         payout.save(update_fields=['paystack_transfer_code', 'updated_at'])
@@ -326,16 +338,21 @@ class OrganizerPayoutListCreateView(APIView):
                     amount=amount,
                     balance_after=wallet.available_balance,
                     reference=reference,
-                    description=f'Payout initiation failed: {str(transfer_error)}',
+                    description=FRIENDLY_PAYOUT_FAILED,
                     related_payout=payout,
                 )
                 payout.status = 'FAILED'
                 payout.failure_reason = f'Transfer initiation failed: {str(transfer_error)}'
                 payout.processed_at = timezone.now()
                 payout.save(update_fields=['status', 'failure_reason', 'processed_at', 'updated_at'])
+                try:
+                    from core.utils.notifications import notify_admins_payout
+                    notify_admins_payout(payout, 'failed')
+                except Exception:
+                    pass
 
                 return Response(
-                    {'detail': f'Payout could not be initiated: {str(transfer_error)}'},
+                    {'detail': FRIENDLY_PAYOUT_FAILED},
                     status=status.HTTP_502_BAD_GATEWAY,
                 )
 

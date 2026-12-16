@@ -5,6 +5,15 @@ import { getTicketById } from "@/lib/api/tickets";
 import { redirect } from "next/navigation";
 import { format } from "date-fns";
 import { QRCodeSVG } from "qrcode.react";
+import DownloadTicketButton from "@/components/tickets/DownloadTicketButton";
+import { formatTicketTypeLabel } from "@/lib/tickets";
+
+function lagosDate(d?: string | null, opts?: Intl.DateTimeFormatOptions) {
+  if (!d) return "";
+  const dt = new Date(d);
+  if (Number.isNaN(dt.getTime())) return "";
+  return dt.toLocaleString("en-NG", { timeZone: "Africa/Lagos", ...opts });
+}
 
 export default async function TicketDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params;
@@ -36,6 +45,10 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
   const isIssued = ticket.status === "ISSUED";
   const isActive = ticket.status === "ACTIVE";
   const isUsed = ticket.status === "USED";
+  const tierLabel = formatTicketTypeLabel(ticket.ticket_type_tier, ticket.ticket_type_name);
+  const startDateText = lagosDate(ticket.event_start_time, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
+  const startTimeText = lagosDate(ticket.event_start_time, { hour: "numeric", minute: "2-digit" });
+  const checkedInText = lagosDate(ticket.checked_in_at, { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
 
   return (
     <div className="p-8 max-w-2xl mx-auto">
@@ -60,7 +73,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
           <div className="absolute bottom-0 left-0 right-0 p-6 flex justify-between items-end">
             <div>
               <span className="bg-white text-black px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block mb-3">
-                {ticket.ticket_type_tier} - {ticket.ticket_type_name}
+                {tierLabel}
               </span>
               <h2 className="text-2xl font-extrabold text-white mb-1">{ticket.event_title}</h2>
             </div>
@@ -75,7 +88,9 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Date & Time</p>
-              <p className="font-semibold text-foreground">{ticket.event_start_time ? format(new Date(ticket.event_start_time), "EEE, MMM d, yyyy") : "Sat, Oct 10, 2026"} • {ticket.event_start_time ? format(new Date(ticket.event_start_time), "h:mm a") : "10:00 AM"}</p>
+              <p className="font-semibold text-foreground">
+                {startDateText ? `${startDateText} • ${startTimeText} (WAT)` : "Date to be announced"}
+              </p>
             </div>
           </div>
           <div className="flex items-center gap-3">
@@ -84,7 +99,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             </div>
             <div>
               <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">Venue</p>
-              <p className="font-semibold text-foreground">{ticket.event_is_online ? "Online Event" : (ticket.event_venue || ticket.event_location_name || "Eko Convention Center, Lagos")}</p>
+              <p className="font-semibold text-foreground">{ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}</p>
             </div>
           </div>
         </div>
@@ -95,8 +110,8 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             {isUsed ? (
               <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4 text-center z-10">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-3" />
-                <p className="font-bold text-foreground text-lg">Checked In</p>
-                <p className="text-xs text-muted-foreground mt-1">This ticket has been used.</p>
+                <p className="font-bold text-green-700 text-lg">Checked in{checkedInText ? ` • ${checkedInText}` : ""}</p>
+                <p className="text-xs text-muted-foreground mt-1">You&apos;re all set. Show this screen if an usher asks.</p>
               </div>
             ) : null}
             
@@ -131,9 +146,26 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
           <div className="bg-muted p-4 rounded-lg flex items-start gap-3 mt-2">
             <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-sm text-muted-foreground">
-              Please present this QR code at the entrance. Turn up your screen brightness for faster scanning. 
-
+              Please present this QR code at the entrance. Turn up your screen brightness for faster scanning.
+              Save this pass offline before you arrive.
             </p>
+          </div>
+          <div className="flex flex-wrap gap-3">
+            <DownloadTicketButton
+              qrToken={ticket.qr_token || ""}
+              eventTitle={ticket.event_title || "Event"}
+              tierLabel={tierLabel}
+              attendeeName={ticket.attendee_name || "Guest"}
+              dateText={startDateText ? `${startDateText} • ${startTimeText} WAT` : "Date to be announced"}
+              venueText={ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}
+              filename={`circlepass-${(ticket.event_title || "ticket").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
+            />
+            <Link
+              href={`/t/${ticket.qr_token}`}
+              className="inline-flex items-center gap-2 px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition"
+            >
+              Open Live Pass
+            </Link>
           </div>
         </div>
       </div>

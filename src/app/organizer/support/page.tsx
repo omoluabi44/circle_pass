@@ -74,7 +74,7 @@ export default function SupportPage() {
           </div>
           <h2 className="text-xl font-bold text-foreground mb-2">WhatsApp Support</h2>
           <p className="text-sm text-muted-foreground mb-6">
-            Get instant help from our dedicated organizer support team. Available Mon-Fri, 9am - 6pm.
+            Get help from our dedicated Organiser Support team. Available Mon to Sat, 9am to 9pm.
           </p>
           <a href="https://wa.me/2348075003645" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-[#25D366] text-white rounded-xl font-bold hover:bg-[#25D366]/90 transition-colors text-sm">
             Chat on WhatsApp <ExternalLink className="w-4 h-4" />
