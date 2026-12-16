@@ -911,12 +911,16 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   ? (recEvent.cover_image.startsWith('http') 
                       ? recEvent.cover_image 
                       : `${getMediaBaseUrl()}${recEvent.cover_image.startsWith('/media/') ? '' : '/media/'}${recEvent.cover_image}`)
-                  : "https://images.unsplash.com/photo-1540575467063-178a50c2df87?w=500&q=80";
+                  : null;
 
                 return (
-                  <Link key={recEvent.id} href={`/events/${recEvent.slug}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all">
-                    <div className="h-40 bg-muted relative">
-                      <img src={recImage} alt={recEvent.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                  <Link key={recEvent.id} href={`/e/${recEvent.slug}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all">
+                    <div className="h-40 bg-muted relative flex items-center justify-center">
+                      {recImage ? (
+                        <img src={recImage} alt={recEvent.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
+                      ) : (
+                        <span className="text-xs font-medium text-muted-foreground">No flyer uploaded</span>
+                      )}
                     </div>
                     <div className="p-4">
                       <h3 className="font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">{recEvent.title}</h3>

@@ -166,7 +166,7 @@ export default async function AdminVerificationDetailPage({ params }: { params: 
         {verification.status !== 'Verified' && verification.status !== 'Rejected' && (
           <section className="bg-card border border-border rounded-2xl p-6 shadow-sm mt-8">
             <h2 className="text-xl font-bold text-foreground mb-4">Final Decision</h2>
-            <p className="text-muted-foreground mb-6">By approving this organizer, you are granting them permission to host paid events and collect payouts via Paystack on CirclePass.</p>
+            <p className="text-muted-foreground mb-6">By approving this organizer, you are granting them permission to host paid events and collect payouts through Nomba on CirclePass.</p>
             <div className="flex gap-4">
               <ClientVerificationButtons id={verification.id} token={(session as any).accessToken} />
             </div>
