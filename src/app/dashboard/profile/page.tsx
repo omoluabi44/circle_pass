@@ -513,7 +513,7 @@ export default function ProfilePage() {
             <div>
               <h3 className="text-xl font-bold text-foreground">Delete Account?</h3>
               <p className="text-sm text-muted-foreground mt-2 leading-relaxed">
-                Are you sure you want to delete your account? This action is <strong className="text-foreground font-semibold">permanent</strong> and cannot be undone. All your booked tickets, order history, and saved events will be permanently erased.
+                Are you sure you want to delete your account? This action is <strong className="text-foreground font-semibold">permanent</strong> and cannot be undone. Your profile details and saved events will be removed and you will no longer be able to sign in. Order and ticket records are kept where required for financial records.
               </p>
             </div>
             <div className="flex flex-col sm:flex-row gap-3 pt-2">

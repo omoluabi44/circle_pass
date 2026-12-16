@@ -17,20 +17,33 @@ export default async function EventsPage() {
     console.error("Failed to load events", error);
   }
 
-  const getStatusIcon = (status: string) => {
-    switch(status) {
-      case 'PUBLISHED':
-      case 'LIVE':
-        return <CheckCircle className="w-5 h-5 text-success" />;
-      case 'UNDER_REVIEW':
-      case 'SUBMITTED':
-        return <Clock className="w-5 h-5 text-warning" />;
-      case 'CHANGES_REQUIRED':
-        return <AlertCircle className="w-5 h-5 text-destructive" />;
+  const displayStatus = (status: string) => {
+    switch ((status || "").toUpperCase()) {
+      case "PUBLISHED":
+      case "LIVE":
+        return "Published";
+      case "COMPLETED":
+      case "ARCHIVED":
+        return "Completed";
+      case "CANCELLED":
+        return "Cancelled";
       default:
-        return <div className="w-5 h-5 rounded-full border-2 border-border" />;
+        return "Draft";
     }
   };
+
+  const statusIcon = (status: string) => {
+    const label = displayStatus(status);
+    if (label === "Published") return <CheckCircle className="w-5 h-5 text-success" />;
+    if (label === "Completed") return <CheckCircle className="w-5 h-5 text-primary" />;
+    if (label === "Cancelled") return <AlertCircle className="w-5 h-5 text-destructive" />;
+    return <Clock className="w-5 h-5 text-warning" />;
+  };
+
+  const lagosDate = (value: string) =>
+    value ? new Date(value).toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" }) : "Date TBA";
+  const lagosTime = (value: string) =>
+    value ? `${new Date(value).toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit" })} WAT` : "";
 
   return (
     <div className="p-8 max-w-6xl mx-auto flex flex-col">
@@ -62,22 +75,38 @@ export default async function EventsPage() {
             {events.map((event: any) => (
               <div key={event.id} className="bg-card border border-border rounded-xl p-4 shadow-sm flex flex-col gap-3">
                 <div className="flex justify-between items-start gap-2">
-                  <div>
+                  <div className="min-w-0">
                     <h3 className="font-bold text-foreground text-lg leading-tight">{event.title}</h3>
                     <p className="text-xs text-muted-foreground truncate max-w-[200px] mt-1">{event.description || 'No description'}</p>
                   </div>
                   <div className="flex items-center gap-1.5 bg-secondary/80 px-2.5 py-1 rounded-full shrink-0">
-                    {getStatusIcon(event.status)}
+                    {statusIcon(event.status)}
                     <span className="text-[10px] font-bold text-muted-foreground uppercase tracking-wider">
-                      {event.status.replace('_', ' ')}
+                      {displayStatus(event.status)}
                     </span>
                   </div>
                 </div>
+
+                {event.cover_image ? (
+                  <div className="h-36 w-full rounded-lg overflow-hidden bg-secondary">
+                    <img src={event.cover_image} alt={event.title} className="w-full h-full object-cover" />
+                  </div>
+                ) : (
+                  <div className="h-36 w-full rounded-lg border border-dashed border-border bg-secondary/40 flex flex-col items-center justify-center gap-2 text-center px-3">
+                    <p className="text-xs font-medium text-muted-foreground">No flyer uploaded</p>
+                    <Link
+                      href={`/organizer/events/${event.id}/edit`}
+                      className="text-xs font-bold text-primary border border-primary/30 bg-primary/10 px-3 py-1.5 rounded-lg"
+                    >
+                      Upload Flyer
+                    </Link>
+                  </div>
+                )}
                 
                 <div className="flex items-center justify-between mt-2 pt-3 border-t border-border/50">
                   <div className="text-xs text-muted-foreground font-medium">
-                    <span className="block text-foreground">{new Date(event.start_time).toLocaleDateString()}</span>
-                    <span>{new Date(event.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</span>
+                    <span className="block text-foreground">{lagosDate(event.start_time)}</span>
+                    <span>{lagosTime(event.start_time)}</span>
                   </div>
                   <Link 
                     href={`/organizer/events/${event.id}`} 
@@ -105,20 +134,36 @@ export default async function EventsPage() {
                 {events.map((event: any) => (
                   <tr key={event.id} className="hover:bg-secondary/50 transition">
                     <td className="px-6 py-4">
-                      <p className="font-semibold text-foreground">{event.title}</p>
-                      <p className="text-sm text-muted-foreground truncate max-w-xs">{event.description || 'No description'}</p>
+                      <div className="flex items-center gap-3">
+                        {event.cover_image ? (
+                          <img src={event.cover_image} alt={event.title} className="w-12 h-15 aspect-[4/5] object-cover rounded-md border border-border shrink-0" />
+                        ) : (
+                          <div className="w-24 rounded-md border border-dashed border-border bg-secondary/40 p-1.5 text-center shrink-0">
+                            <p className="text-[10px] font-medium text-muted-foreground leading-tight">No flyer uploaded</p>
+                          </div>
+                        )}
+                        <div className="min-w-0">
+                          <p className="font-semibold text-foreground">{event.title}</p>
+                          <p className="text-sm text-muted-foreground truncate max-w-xs">{event.description || 'No description'}</p>
+                          {!event.cover_image && (
+                            <Link href={`/organizer/events/${event.id}/edit`} className="text-xs font-bold text-primary hover:underline mt-1 inline-block">
+                              Upload Flyer
+                            </Link>
+                          )}
+                        </div>
+                      </div>
                     </td>
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-2">
-                        {getStatusIcon(event.status)}
-                        <span className="text-sm font-medium text-muted-foreground capitalize">
-                          {event.status.replace('_', ' ').toLowerCase()}
+                        {statusIcon(event.status)}
+                        <span className="text-sm font-medium text-muted-foreground">
+                          {displayStatus(event.status)}
                         </span>
                       </div>
                     </td>
                     <td className="px-6 py-4 text-sm text-muted-foreground">
-                      <div>{new Date(event.start_time).toLocaleDateString()}</div>
-                      <div className="text-muted-foreground">{new Date(event.start_time).toLocaleTimeString([], {hour: '2-digit', minute:'2-digit'})}</div>
+                      <div>{lagosDate(event.start_time)}</div>
+                      <div className="text-muted-foreground">{lagosTime(event.start_time)}</div>
                     </td>
                     <td className="px-6 py-4 text-right space-x-3">
                       <Link href={`/organizer/events/${event.id}`} className="text-primary hover:text-primary/80 font-bold bg-primary/10 px-4 py-2 rounded-lg transition-colors inline-block">

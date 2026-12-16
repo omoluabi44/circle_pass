@@ -267,54 +267,84 @@ export default function AttendeesDashboard() {
                   </tr>
                 </thead>
                 <tbody className="text-sm divide-y divide-gray-100">
-                  {contacts.map((contact) => (
-                    <tr key={contact.id} className="hover:bg-secondary/50 transition-colors">
-                      <td className="px-6 py-4">
-                        <p className="font-semibold text-foreground">{contact.name || contact.email || "Guest"}</p>
-                        <p className="text-muted-foreground text-xs mt-0.5">{contact.email}</p>
-                        {contact.phone && (
-                          <p className="text-muted-foreground text-xs mt-0.5">{contact.phone}</p>
-                        )}
-                      </td>
-                      <td className="px-6 py-4 font-medium text-foreground">
-                        <Link
-                          href={`/organizer/events/${contact.event_id}/attendees`}
-                          className="hover:text-primary hover:underline transition-colors"
-                        >
-                          {contact.event_title}
-                        </Link>
-                      </td>
-                      <td className="px-6 py-4">
-                        <span className="bg-primary/10 text-primary px-2.5 py-1 rounded-full text-xs font-bold border border-primary/20 whitespace-nowrap">
-                          {contact.ticket_type}
-                        </span>
-                      </td>
-                      <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
-                        {new Date(contact.purchase_date).toLocaleDateString()}
-                      </td>
-                      <td className="px-6 py-4">
-                        {contact.status === 'USED' ? (
-                          <div className="flex flex-col gap-0.5">
-                            <span className="flex w-fit items-center gap-1.5 bg-success/10 text-success px-2.5 py-1 rounded-full text-xs font-bold border border-success/20">
-                              <CheckCircle2 className="w-3 h-3" />
-                              Checked In
-                            </span>
-                            {contact.checked_in_at && (
-                              <span className="text-[11px] text-muted-foreground flex items-center gap-1">
-                                <CalendarDays className="w-3 h-3" />
-                                {new Date(contact.checked_in_at).toLocaleString()}
+                  {(() => {
+                    const groups: Array<{ key: string; tickets: Contact[] }> = [];
+                    const index = new Map<string, number>();
+                    for (const contact of contacts) {
+                      const key = String((contact as any).order_id ?? contact.id);
+                      if (!index.has(key)) {
+                        index.set(key, groups.length);
+                        groups.push({ key, tickets: [] });
+                      }
+                      groups[index.get(key)!].tickets.push(contact);
+                    }
+                    return groups.map(({ key, tickets }) => {
+                      const first = tickets[0];
+                      const qty = tickets.length;
+                      const used = tickets.filter((t) => t.status === "USED");
+                      const allUsed = used.length === qty;
+                      const tierCounts = new Map<string, number>();
+                      tickets.forEach((t) => tierCounts.set(t.ticket_type, (tierCounts.get(t.ticket_type) || 0) + 1));
+                      return (
+                        <tr key={key} className="hover:bg-secondary/50 transition-colors">
+                          <td className="px-6 py-4">
+                            <p className="font-semibold text-foreground">{first.name || first.email || "Guest"}</p>
+                            <p className="text-muted-foreground text-xs mt-0.5">{first.email}</p>
+                            {first.phone && (
+                              <p className="text-muted-foreground text-xs mt-0.5">{first.phone}</p>
+                            )}
+                          </td>
+                          <td className="px-6 py-4 font-medium text-foreground">
+                            <Link
+                              href={`/organizer/events/${first.event_id}/attendees`}
+                              className="hover:text-primary hover:underline transition-colors"
+                            >
+                              {first.event_title}
+                              <span className="text-primary"> · {qty} {qty === 1 ? "ticket" : "tickets"}</span>
+                            </Link>
+                          </td>
+                          <td className="px-6 py-4">
+                            <div className="flex flex-wrap gap-1.5">
+                              {Array.from(tierCounts.entries()).map(([tier, count]) => (
+                                <span key={tier} className="bg-primary/10 text-primary px-2.5 py-1 rounded-full text-xs font-bold border border-primary/20 whitespace-nowrap">
+                                  {count > 1 ? `${count}x ` : ""}{tier}
+                                </span>
+                              ))}
+                            </div>
+                          </td>
+                          <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
+                            {new Date(first.purchase_date).toLocaleDateString("en-NG", { timeZone: "Africa/Lagos" })}
+                          </td>
+                          <td className="px-6 py-4">
+                            {allUsed ? (
+                              <div className="flex flex-col gap-0.5">
+                                <span className="flex w-fit items-center gap-1.5 bg-success/10 text-success px-2.5 py-1 rounded-full text-xs font-bold border border-success/20">
+                                  <CheckCircle2 className="w-3 h-3" />
+                                  {qty > 1 ? `All ${qty} checked in` : "Checked In"}
+                                </span>
+                                {first.checked_in_at && (
+                                  <span className="text-[11px] text-muted-foreground flex items-center gap-1">
+                                    <CalendarDays className="w-3 h-3" />
+                                    {new Date(first.checked_in_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
+                                  </span>
+                                )}
+                              </div>
+                            ) : used.length > 0 ? (
+                              <span className="flex w-fit items-center gap-1.5 bg-warning/10 text-warning px-2.5 py-1 rounded-full text-xs font-bold border border-warning/20">
+                                <CheckCircle2 className="w-3 h-3" />
+                                {used.length} of {qty} checked in
+                              </span>
+                            ) : (
+                              <span className="flex w-fit items-center gap-1.5 bg-secondary text-muted-foreground px-2.5 py-1 rounded-full text-xs font-bold border border-border">
+                                <XCircle className="w-3 h-3" />
+                                Not Checked In
                               </span>
                             )}
-                          </div>
-                        ) : (
-                          <span className="flex w-fit items-center gap-1.5 bg-secondary text-muted-foreground px-2.5 py-1 rounded-full text-xs font-bold border border-border">
-                            <XCircle className="w-3 h-3" />
-                            Not Checked In
-                          </span>
-                        )}
-                      </td>
-                    </tr>
-                  ))}
+                          </td>
+                        </tr>
+                      );
+                    });
+                  })()}
                 </tbody>
               </table>
             </div>

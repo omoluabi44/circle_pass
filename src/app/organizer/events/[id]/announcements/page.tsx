@@ -887,7 +887,7 @@ export default function AnnouncementsPage() {
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-foreground">Announcement Email Preview</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Review the layout and greeting before sending to your recipients.
+                  Review the layout and greeting before sending to your recipients. Your event flyer fills the full email width — upload a 1200 x 600 px (2:1) flyer for the best fit.
                 </p>
               </div>
               <button
@@ -933,7 +933,7 @@ export default function AnnouncementsPage() {
 
             {/* Email Canvas (Light Mode styled email frame matching reference) */}
             <div className="p-3 sm:p-5 overflow-y-auto bg-gray-100 flex justify-center">
-              <div className="w-full max-w-[440px] bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden text-gray-900 font-sans">
+              <div className="w-full max-w-[600px] bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden text-gray-900 font-sans">
                 {/* Header with CirclePass Logo */}
                 <div className="pt-4 pb-2 px-5 text-center">
                   <div className="inline-flex items-center justify-center gap-2">
@@ -947,22 +947,18 @@ export default function AnnouncementsPage() {
                   </div>
                 </div>
 
-                {/* Event Banner (compact & uncropped so all words and details show) */}
+                {/* Event Banner: full 600px width, fixed 2:1 crop preview (matches the email) */}
                 {event?.cover_image ? (
-                  <div className="px-4 flex justify-center">
-                    <div className="bg-slate-50 border border-slate-200/80 rounded-xl p-1.5 max-w-[300px] w-full flex items-center justify-center">
-                      <img
-                        src={event.cover_image}
-                        alt={event.title || "Event Banner"}
-                        className="max-h-[160px] w-auto max-w-full object-contain rounded-lg block"
-                      />
-                    </div>
+                  <div className="w-full bg-slate-100">
+                    <img
+                      src={event.cover_image}
+                      alt={event.title || "Event Banner"}
+                      className="w-full h-auto block"
+                    />
                   </div>
                 ) : (
-                  <div className="px-4 flex justify-center">
-                    <div className="max-w-[300px] w-full h-24 bg-gradient-to-br from-indigo-500 to-purple-600 rounded-xl flex items-center justify-center text-white/90 p-3 text-center font-bold text-sm">
-                      {event?.title || "Event Banner"}
-                    </div>
+                  <div className="w-full aspect-[2/1] bg-gradient-to-br from-indigo-500 to-purple-600 flex items-center justify-center text-white/90 p-4 text-center font-bold text-base">
+                    {event?.title || "Event Banner"}
                   </div>
                 )}
 

@@ -6,6 +6,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import { formatTicketTypeLabel } from "@/lib/tickets";
 
 export default function MyTicketsPage() {
   const { data: session } = useSession();
@@ -35,11 +36,13 @@ export default function MyTicketsPage() {
             const startDate = new Date(t.event_start_time);
             return {
               id: t.id,
+              orderId: t.order_id ?? t.id,
               title: t.event_title,
-              date: startDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric' }),
-              time: startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }),
+              date: startDate.toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", month: "short", day: "2-digit", year: "numeric" }),
+              time: `${startDate.toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit" })} WAT`,
               venue: t.event_venue || "Online",
-              type: t.ticket_type_name || t.ticket_type_tier,
+              type: formatTicketTypeLabel(t.ticket_type_tier, t.ticket_type_name),
+              attendeeName: t.attendee_name || "",
               status: t.status,
               image: t.event_image,
               isPast: startDate < now,
@@ -58,6 +61,18 @@ export default function MyTicketsPage() {
   }, [session]);
 
   const displayedTickets = tickets.filter(t => activeTab === "upcoming" ? !t.isPast : t.isPast);
+
+  // Group tickets from the same order so a group purchase shows as one card.
+  const groupedOrders: Array<{ key: string; tickets: any[] }> = [];
+  const orderIndex = new Map<string, number>();
+  for (const ticket of displayedTickets) {
+    const key = String(ticket.orderId);
+    if (!orderIndex.has(key)) {
+      orderIndex.set(key, groupedOrders.length);
+      groupedOrders.push({ key, tickets: [] });
+    }
+    groupedOrders[orderIndex.get(key)!].tickets.push(ticket);
+  }
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-8">
@@ -107,56 +122,83 @@ export default function MyTicketsPage() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {displayedTickets.map((ticket) => (
-            <div key={ticket.id} className="bg-background border border-border rounded-2xl overflow-hidden shadow-sm flex flex-col hover:border-border/80 transition-colors">
-              <div className="h-32 w-full relative bg-secondary/50 flex items-center justify-center">
-                {ticket.image ? (
-                  <Image src={ticket.image} alt={ticket.title} fill className="object-cover" />
-                ) : (
-                  <ImageIcon className="w-10 h-10 text-muted-foreground/30" />
-                )}
-                <div className="absolute top-3 left-3 bg-background/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-border/50 text-xs font-bold text-foreground">
-                  {ticket.date}
-                </div>
-              </div>
-              <div className="p-5 flex-1 flex flex-col">
-                <div className="flex justify-between items-start mb-2">
-                  <h3 className="font-bold text-foreground text-lg line-clamp-1 flex-1 pr-4">{ticket.title}</h3>
-                  <span className={`text-xs font-bold px-2 py-1 rounded-full whitespace-nowrap ${
-                    ticket.status === 'ACTIVE' || ticket.status === 'ISSUED' 
-                    ? 'bg-success/10 text-success' 
-                    : ticket.status === 'USED' 
-                    ? 'bg-secondary text-muted-foreground' 
-                    : 'bg-primary/10 text-primary'
-                  }`}>
-                    {ticket.status}
-                  </span>
-                </div>
-                
-                <div className="space-y-2 mb-6 flex-1">
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                    <Clock className="w-4 h-4 shrink-0" />
-                    <span>{ticket.time}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                    <MapPin className="w-4 h-4 shrink-0" />
-                    <span className="line-clamp-1">{ticket.venue}</span>
-                  </div>
-                  <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium mt-1">
-                    <div className="w-4 h-4 rounded bg-secondary flex items-center justify-center shrink-0">
-                      <Ticket className="w-2.5 h-2.5" />
-                    </div>
-                    <span className="font-bold text-foreground">{ticket.type}</span>
+          {groupedOrders.map(({ key, tickets: orderTickets }) => {
+            const first = orderTickets[0];
+            const qty = orderTickets.length;
+            return (
+              <div key={key} className="bg-background border border-border rounded-2xl overflow-hidden shadow-sm flex flex-col hover:border-border/80 transition-colors">
+                <div className="h-32 w-full relative bg-secondary/50 flex items-center justify-center">
+                  {first.image ? (
+                    <Image src={first.image} alt={first.title} fill className="object-cover" />
+                  ) : (
+                    <ImageIcon className="w-10 h-10 text-muted-foreground/30" />
+                  )}
+                  <div className="absolute top-3 left-3 bg-background/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-border/50 text-xs font-bold text-foreground">
+                    {first.date}
                   </div>
                 </div>
+                <div className="p-5 flex-1 flex flex-col">
+                  <div className="flex justify-between items-start gap-2 mb-2">
+                    <h3 className="font-bold text-foreground text-lg line-clamp-1 flex-1">
+                      {first.title}
+                      <span className="text-primary"> · {qty} {qty === 1 ? "ticket" : "tickets"}</span>
+                    </h3>
+                  </div>
 
-                <Link href={`/dashboard/tickets/${ticket.qr_token || ticket.id}`} className="w-full flex items-center justify-between bg-secondary hover:bg-secondary/80 text-foreground px-4 py-3 rounded-xl font-bold transition-colors">
-                  View Digital Pass
-                  <ArrowRight className="w-4 h-4" />
-                </Link>
+                  <div className="space-y-2 mb-4">
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
+                      <Clock className="w-4 h-4 shrink-0" />
+                      <span>{first.time}</span>
+                    </div>
+                    <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
+                      <MapPin className="w-4 h-4 shrink-0" />
+                      <span className="line-clamp-1">{first.venue}</span>
+                    </div>
+                  </div>
+
+                  <div className="space-y-2 mb-5 flex-1">
+                    {orderTickets.map((ticket) => (
+                      <div key={ticket.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 px-3 py-2.5">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <div className="w-4 h-4 rounded bg-secondary flex items-center justify-center shrink-0">
+                            <Ticket className="w-2.5 h-2.5" />
+                          </div>
+                          <div className="min-w-0">
+                            <p className="font-bold text-foreground text-sm truncate">{ticket.type}</p>
+                            {ticket.attendeeName && (
+                              <p className="text-xs text-muted-foreground truncate">{ticket.attendeeName}</p>
+                            )}
+                          </div>
+                        </div>
+                        <span className={`text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${
+                          ticket.status === 'ACTIVE' || ticket.status === 'ISSUED'
+                          ? 'bg-success/10 text-success'
+                          : ticket.status === 'USED'
+                          ? 'bg-secondary text-muted-foreground'
+                          : 'bg-primary/10 text-primary'
+                        }`}>
+                          {ticket.status === "ACTIVE" ? "VALID" : ticket.status}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="space-y-2">
+                    {orderTickets.map((ticket) => (
+                      <Link
+                        key={ticket.id}
+                        href={`/dashboard/tickets/${ticket.qr_token || ticket.id}`}
+                        className="w-full flex items-center justify-between bg-secondary hover:bg-secondary/80 text-foreground px-4 py-3 rounded-xl font-bold transition-colors"
+                      >
+                        <span className="truncate">View Pass · {ticket.type}</span>
+                        <ArrowRight className="w-4 h-4 shrink-0" />
+                      </Link>
+                    ))}
+                  </div>
+                </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
     </div>

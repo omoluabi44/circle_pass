@@ -8,10 +8,18 @@ from core.models import Event, EventCustomField, FollowedOrganizer, Ticket
 
 
 def organizer_events_for(user, all_events=False):
-    """Events the user can see on the contacts screen (own events; all only if explicitly requested by admin)."""
+    """Events the user can see on the contacts screen.
+
+    Mirrors the organizer workspace: events you own plus events you actively
+    help run as a team member, so the event count matches the Events page.
+    Admins only see every event when they explicitly request it.
+    """
     if all_events and is_admin_user(user):
         return Event.objects.all()
-    return Event.objects.filter(organizer__user=user)
+    return Event.objects.filter(
+        Q(organizer__user=user) |
+        Q(event_team_members__user=user, event_team_members__status='ACTIVE')
+    ).distinct()
 
 
 class OrganizerContactEventsView(APIView):

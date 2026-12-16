@@ -718,11 +718,12 @@ class TicketSerializer(serializers.ModelSerializer):
     event_venue = serializers.SerializerMethodField()
     checked_in_at = serializers.SerializerMethodField()
     checked_in_by = serializers.SerializerMethodField()
+    order_id = serializers.IntegerField(read_only=True)
 
     class Meta:
         model = Ticket
         fields = (
-            'id', 'ticket_type_name', 'ticket_type_tier', 'event_title',
+            'id', 'order_id', 'ticket_type_name', 'ticket_type_tier', 'event_title',
             'event_start_time', 'event_end_time', 'event_is_online', 'event_image', 'event_venue',
             'attendee_name', 'attendee_email', 'status', 'qr_token',
             'checked_in_at', 'checked_in_by',

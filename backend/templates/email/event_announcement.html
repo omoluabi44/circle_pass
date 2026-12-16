@@ -10,7 +10,7 @@
     <tr>
       <td align="center">
         <!-- Main Card Container -->
-        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 500px; width: 100%; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
+        <table width="100%" cellpadding="0" cellspacing="0" border="0" style="max-width: 600px; width: 100%; background-color: #ffffff; border-radius: 16px; overflow: hidden; box-shadow: 0 4px 12px rgba(0,0,0,0.05); border: 1px solid #e5e7eb;">
           
           <!-- CirclePass Top Header -->
           <tr>
@@ -31,17 +31,11 @@
             </td>
           </tr>
 
-          <!-- Event Banner Image (if available, compact & uncropped so all words show) -->
+          <!-- Event Banner Image: full width of the 600px email, auto height, no cropping or side gaps -->
           {% if event_banner_url %}
           <tr>
-            <td align="center" style="padding: 4px 18px 10px 18px;">
-              <table cellpadding="0" cellspacing="0" border="0" align="center" style="margin: 0 auto; max-width: 320px; width: 100%;">
-                <tr>
-                  <td align="center" style="background-color: #f8fafc; border-radius: 12px; border: 1px solid #e2e8f0; padding: 6px;">
-                    <img src="{{ event_banner_url }}" alt="{{ event_title }}" style="display: block; max-width: 100%; max-height: 180px; width: auto; height: auto; object-fit: contain; border-radius: 8px; margin: 0 auto;" />
-                  </td>
-                </tr>
-              </table>
+            <td style="padding: 0 0 10px 0; line-height: 0;">
+              <img src="{{ event_banner_url }}" alt="{{ event_title }}" width="600" style="display: block; width: 100%; max-width: 600px; height: auto; border: 0; outline: none; text-decoration: none;" />
             </td>
           </tr>
           {% endif %}

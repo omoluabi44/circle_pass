@@ -113,7 +113,13 @@ export default function OrganizerWaitlistPage() {
     }
   }, [id, session?.accessToken, authStatus]);
 
+  const isLocked = ["COMPLETED", "CANCELLED", "ARCHIVED"].includes((event?.status || "").toUpperCase());
+
   const handleToggleWaitlist = async () => {
+    if (isLocked) {
+      toast.error("This event has ended. Waitlist actions are locked.");
+      return;
+    }
     if (!session?.accessToken || !id || !event) return;
     setTogglingWaitlist(true);
     try {
@@ -131,6 +137,10 @@ export default function OrganizerWaitlistPage() {
   };
 
   const handleAccept = async (entry: WaitlistEntry) => {
+    if (isLocked) {
+      toast.error("This event has ended. Waitlist actions are locked.");
+      return;
+    }
     if (!session?.accessToken || !id) return;
 
     // Check client-side inventory
@@ -176,6 +186,10 @@ export default function OrganizerWaitlistPage() {
   };
 
   const handleDecline = async (entry: WaitlistEntry) => {
+    if (isLocked) {
+      toast.error("This event has ended. Waitlist actions are locked.");
+      return;
+    }
     if (!session?.accessToken || !id) return;
 
     const confirmMsg = `Are you sure you want to decline this request for ${entry.name || entry.email}?`;
@@ -262,17 +276,23 @@ export default function OrganizerWaitlistPage() {
             Refresh
           </button>
 
-          <button
-            onClick={handleToggleWaitlist}
-            disabled={togglingWaitlist}
-            className={`px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
-              event?.waitlist_enabled
-                ? "bg-secondary text-foreground hover:bg-secondary/80 border border-border"
-                : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
-            } disabled:opacity-50`}
-          >
-            {event?.waitlist_enabled ? "Pause Waitlist" : "Enable Waitlist"}
-          </button>
+          {isLocked ? (
+            <span className="px-3.5 py-2 rounded-xl text-xs font-bold border border-border bg-secondary text-muted-foreground">
+              Event ended — waitlist locked
+            </span>
+          ) : (
+            <button
+              onClick={handleToggleWaitlist}
+              disabled={togglingWaitlist}
+              className={`px-4 py-2 rounded-xl text-sm font-bold transition flex items-center gap-2 ${
+                event?.waitlist_enabled
+                  ? "bg-secondary text-foreground hover:bg-secondary/80 border border-border"
+                  : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
+              } disabled:opacity-50`}
+            >
+              {event?.waitlist_enabled ? "Pause Waitlist" : "Enable Waitlist"}
+            </button>
+          )}
         </div>
       </div>
 
@@ -502,7 +522,7 @@ export default function OrganizerWaitlistPage() {
                               {/* Accept Button */}
                               <button
                                 onClick={() => handleAccept(entry)}
-                                disabled={isProcessing}
+                                disabled={isProcessing || isLocked}
                                 title={
                                   !canAccept
                                     ? `Tier is sold out: Click to increase capacity by ${entry.quantity - currentAvailable} and approve ${entry.name || entry.email}`
@@ -521,7 +541,7 @@ export default function OrganizerWaitlistPage() {
                               {/* Decline Button */}
                               <button
                                 onClick={() => handleDecline(entry)}
-                                disabled={isProcessing}
+                                disabled={isProcessing || isLocked}
                                 className="px-3 py-1.5 rounded-lg text-xs font-bold bg-secondary hover:bg-destructive/10 text-destructive border border-border hover:border-destructive/20 transition flex items-center gap-1.5 disabled:opacity-50"
                               >
                                 <X className="w-3.5 h-3.5" />

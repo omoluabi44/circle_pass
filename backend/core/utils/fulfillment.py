@@ -88,10 +88,12 @@ def fulfill_order(order, payment=None):
                 # Buyer paid the fee. CirclePass takes exactly what was charged as the fee.
                 cp_fee = order_fresh.fee_amount
                 organizer_credit = gross_amount - cp_fee
+                fee_payer = 'paid by buyer'
             else:
                 # Organizer absorbed the fee. CirclePass takes 5% of the final payment.
                 cp_fee = int(gross_amount * 0.05)
                 organizer_credit = gross_amount - cp_fee
+                fee_payer = 'paid by you'
 
             if not pmt:
                 _log.warning(
@@ -113,10 +115,9 @@ def fulfill_order(order, payment=None):
                 balance_after=wallet.available_balance,
                 reference=f'Order #{order_fresh.pk}',
                 description=(
-                    f'Ticket sale - {order_fresh.event.title}. '
-                    f'Gross: {gross_amount / 100:,.0f}, '
-                    f'CirclePass fee (5%): {cp_fee / 100:,.0f}, '
-                    f'Organizer (95%): {organizer_credit / 100:,.0f}'
+                    f'Ticket sale: ₦{gross_amount / 100:,.2f} paid, '
+                    f'₦{cp_fee / 100:,.2f} CirclePass fee ({fee_payer}), '
+                    f'you received ₦{organizer_credit / 100:,.2f}'
                 ),
             )
         else:

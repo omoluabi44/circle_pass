@@ -245,6 +245,12 @@ class OrganizerWaitlistAcceptView(APIView):
         if not user_can_manage_event(request.user, event):
             return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
 
+        if event.status in ('COMPLETED', 'ARCHIVED', 'CANCELLED'):
+            return Response(
+                {'detail': 'This event has ended. Waitlist actions are locked.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         try:
             with transaction.atomic():
                 entry = WaitlistEntry.objects.select_for_update().get(pk=entry_id, event=event)
@@ -375,6 +381,12 @@ class OrganizerWaitlistDeclineView(APIView):
 
         if not user_can_manage_event(request.user, event):
             return Response({'detail': 'Permission denied.'}, status=status.HTTP_403_FORBIDDEN)
+
+        if event.status in ('COMPLETED', 'ARCHIVED', 'CANCELLED'):
+            return Response(
+                {'detail': 'This event has ended. Waitlist actions are locked.'},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
 
         try:
             entry = WaitlistEntry.objects.get(pk=entry_id, event=event)

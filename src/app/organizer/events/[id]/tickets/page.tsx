@@ -176,18 +176,28 @@ export default function TicketsPage() {
     return <div className="p-8 flex justify-center text-muted-foreground">Loading ticket types...</div>;
   }
 
+  const isLocked = ["COMPLETED", "CANCELLED", "ARCHIVED"].includes((event?.status || "").toUpperCase());
+
   return (
     <div className="p-6">
       <div className="flex justify-between items-center mb-6">
         <h1 className="text-2xl font-bold text-foreground">Ticket Types</h1>
-        <button
-          onClick={() => setShowModal(true)}
-          className="bg-primary text-primary-foreground px-4 py-2 rounded-xl flex items-center"
-        >
-          <Plus className="w-5 h-5 mr-2" />
-          Create Ticket Type
-        </button>
+        {!isLocked && (
+          <button
+            onClick={() => setShowModal(true)}
+            className="bg-primary text-primary-foreground px-4 py-2 rounded-xl flex items-center"
+          >
+            <Plus className="w-5 h-5 mr-2" />
+            Create Ticket Type
+          </button>
+        )}
       </div>
+
+      {isLocked && (
+        <div className="mb-6 p-4 rounded-xl bg-secondary border border-border text-sm text-muted-foreground">
+          This event has ended. Ticket sales and ticket type changes are locked.
+        </div>
+      )}
 
       {fetchError && !event && (
         <div className="mb-6 p-4 rounded-xl bg-destructive/10 text-destructive border border-destructive/20 flex items-center justify-between">
@@ -231,18 +241,24 @@ export default function TicketsPage() {
                     {ticket.quantity_sold || 0} / {ticket.quantity}
                   </td>
                   <td className="p-4 flex items-center space-x-3">
-                    <button 
-                      onClick={() => openEditModal(ticket)}
-                      className="text-primary hover:text-primary/80"
-                    >
-                      <Edit2 className="w-4 h-4" />
-                    </button>
-                    <button 
-                      onClick={() => handleDeleteTicketType(ticket.id)}
-                      className="text-destructive hover:text-destructive/80"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                    {isLocked ? (
+                      <span className="text-xs text-muted-foreground">Locked</span>
+                    ) : (
+                      <>
+                        <button 
+                          onClick={() => openEditModal(ticket)}
+                          className="text-primary hover:text-primary/80"
+                        >
+                          <Edit2 className="w-4 h-4" />
+                        </button>
+                        <button 
+                          onClick={() => handleDeleteTicketType(ticket.id)}
+                          className="text-destructive hover:text-destructive/80"
+                        >
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      </>
+                    )}
                   </td>
                 </tr>
               ))

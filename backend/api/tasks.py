@@ -552,7 +552,7 @@ def send_event_announcement_email(self, announcement_id, include_attendees=True,
 
     frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
     event_slug = getattr(event, 'slug', None) or event.id
-    event_url = f"{frontend_url}/events/{event_slug}"
+    event_url = f"{frontend_url}/e/{event_slug}"
     event_banner_url = getattr(event, 'cover_image', '') or ''
     subject = f"{announcement.title} | {event.title}"
 

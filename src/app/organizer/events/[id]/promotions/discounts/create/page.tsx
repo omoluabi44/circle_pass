@@ -13,15 +13,21 @@ export default function CreateDiscountPage() {
   const id = params?.id as string;
   const { data: session, status } = useSession();
   const [ticketClasses, setTicketClasses] = useState<any[]>([]);
+  const [eventStatus, setEventStatus] = useState<string>("");
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     if (status === "loading" || !session?.accessToken || !id) return;
     getEventById(session.accessToken as string, id)
-      .then((event) => setTicketClasses(event?.ticket_types || []))
+      .then((event) => {
+        setTicketClasses(event?.ticket_types || []);
+        setEventStatus(event?.status || "");
+      })
       .catch(() => setTicketClasses([]))
       .finally(() => setLoading(false));
   }, [id, session?.accessToken, status]);
+
+  const isLocked = ["COMPLETED", "CANCELLED", "ARCHIVED"].includes(eventStatus.toUpperCase());
 
   return (
     <div className="space-y-6">
@@ -43,6 +49,10 @@ export default function CreateDiscountPage() {
 
       {loading ? (
         <p className="text-muted-foreground">Loading ticket classes...</p>
+      ) : isLocked ? (
+        <div className="bg-card border border-border rounded-2xl p-6 text-sm text-muted-foreground">
+          This event has ended. Promo codes are locked.
+        </div>
       ) : (
         <DiscountForm
           token={session?.accessToken as string}

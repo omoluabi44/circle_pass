@@ -182,6 +182,8 @@ class EventDiscountDetailView(APIView):
             return Response({'error': 'Discount not found'}, status=404)
         if not user_can_manage_event(request.user, discount.event):
             return Response({'error': 'You do not have permission to manage discounts for this event.'}, status=403)
+        if discount.event.status in ('COMPLETED', 'CANCELLED', 'ARCHIVED'):
+            return Response({'error': 'This event has ended. Promo codes are locked.'}, status=400)
         discount.delete()
         return Response(status=204)
 
@@ -192,6 +194,8 @@ class EventDiscountDetailView(APIView):
             return Response({'error': 'Discount not found'}, status=404)
         if not user_can_manage_event(request.user, discount.event):
             return Response({'error': 'You do not have permission to manage discounts for this event.'}, status=403)
+        if discount.event.status in ('COMPLETED', 'CANCELLED', 'ARCHIVED'):
+            return Response({'error': 'This event has ended. Promo codes are locked.'}, status=400)
         requested_type = request.data.get('type') or request.data.get('discount_type')
         if requested_type:
             requested_type = str(requested_type).strip().upper()
