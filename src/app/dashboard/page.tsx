@@ -2,10 +2,10 @@
 
 import { useEffect, useState } from "react";
 import { TicketCheck, Compass, Calendar, MapPin, Clock, ChevronRight, Loader2, Image as ImageIcon, ArrowRight } from "lucide-react";
-import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import { EventImage } from "@/components/ui/EventImage";
 
 export default function AttendeeDashboard() {
   const { data: session, status } = useSession();
@@ -87,7 +87,7 @@ export default function AttendeeDashboard() {
             
             <div className="relative w-full md:w-56 h-56 rounded-2xl overflow-hidden shrink-0 bg-secondary/50 flex items-center justify-center">
               {next_event.image ? (
-                <Image src={next_event.image} alt={next_event.title} fill className="object-cover group-hover:scale-105 transition-transform duration-700" />
+                <EventImage src={next_event.image} alt={next_event.title} sizes="(max-width: 768px) 100vw, 224px" className="object-cover group-hover:scale-105 transition-transform duration-700" />
               ) : (
                 <ImageIcon className="w-12 h-12 text-muted-foreground/30" />
               )}
@@ -274,7 +274,7 @@ export default function AttendeeDashboard() {
               <Link href={`/events/${event.slug || event.id}`} key={event.id} className="group bg-card border border-border rounded-3xl overflow-hidden hover:border-primary/30 transition-all shadow-sm hover:shadow-md">
                 <div className="relative h-40 bg-secondary/50 flex items-center justify-center">
                   {event.image ? (
-                    <Image src={event.image} alt={event.title} fill className="object-cover group-hover:scale-105 transition-transform duration-700" />
+                    <EventImage src={event.image} alt={event.title} sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" />
                   ) : (
                     <ImageIcon className="w-10 h-10 text-muted-foreground/30" />
                   )}

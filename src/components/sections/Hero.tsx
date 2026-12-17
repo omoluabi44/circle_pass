@@ -53,6 +53,7 @@ export function Hero() {
             if (el) { el.defaultMuted = true; el.muted = true; } 
           }}
           src="/video1.mp4"
+          poster="/background_A.jpg"
           preload="auto"
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${
             activeVideo === 0 ? 'opacity-100 z-10' : 'opacity-0 z-0'
@@ -69,6 +70,7 @@ export function Hero() {
             if (el) { el.defaultMuted = true; el.muted = true; }
           }}
           src="/video2.mp4"
+          poster="/background_B.jpg"
           preload="auto"
           className={`absolute inset-0 w-full h-full object-cover transition-opacity duration-1000 ease-in-out ${
             activeVideo === 1 ? 'opacity-100 z-10' : 'opacity-0 z-0'

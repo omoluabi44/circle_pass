@@ -8,6 +8,7 @@ import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { toggleFollowOrganizer } from "@/lib/api/engagement";
+import { EventImage } from "@/components/ui/EventImage";
 
 export default function OrganizerProfilePage() {
   const params = useParams();
@@ -100,9 +101,14 @@ export default function OrganizerProfilePage() {
 
   const EventCard = ({ event }: { event: any }) => (
     <Link href={`/events/${event.slug || event.id}`} className={`group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all ${event.status === 'past' ? 'opacity-70 grayscale-[0.2]' : ''}`}>
-      <div className="h-40 bg-muted relative">
-        <img src={event.cover_image} alt={event.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-        {event.status === 'past' && <div className="absolute top-3 left-3 bg-black/80 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">Past Event</div>}
+      <div className="h-40 bg-muted relative overflow-hidden">
+        <EventImage
+          src={event.cover_image}
+          alt={event.title}
+          sizes="(max-width: 768px) 100vw, 50vw"
+          className="object-cover group-hover:scale-105 transition-transform duration-500"
+        />
+        {event.status === 'past' && <div className="absolute z-10 top-3 left-3 bg-black/80 text-white text-[10px] font-bold px-2 py-1 rounded uppercase tracking-wider">Past Event</div>}
       </div>
       <div className="p-5">
         <h3 className="font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1 mb-2">{event.title}</h3>
@@ -127,8 +133,12 @@ export default function OrganizerProfilePage() {
           <div className="absolute top-0 left-0 w-full h-32 bg-primary/10"></div>
           
           <div className="relative z-10 flex flex-col md:flex-row items-center md:items-end gap-6 pt-12">
-            <div className="w-32 h-32 bg-background border-4 border-background rounded-full overflow-hidden shrink-0 shadow-md">
-              <img src={organizer.logo || `https://ui-avatars.com/api/?name=${encodeURIComponent(organizer.name)}&background=6366f1&color=fff&size=128`} alt={organizer.name} className="w-full h-full object-cover" />
+            <div className="w-32 h-32 bg-background border-4 border-background rounded-full overflow-hidden shrink-0 shadow-md relative">
+              {organizer.logo ? (
+                <EventImage src={organizer.logo} alt={organizer.name} sizes="128px" className="object-cover" fallbackText={organizer.name} />
+              ) : (
+                <img src={`https://ui-avatars.com/api/?name=${encodeURIComponent(organizer.name)}&background=6366f1&color=fff&size=128`} alt={organizer.name} className="w-full h-full object-cover" />
+              )}
             </div>
             
             <div className="flex-1 text-center md:text-left">

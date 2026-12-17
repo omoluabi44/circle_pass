@@ -2,10 +2,10 @@
 
 import { useState, useEffect } from "react";
 import { useParams, useRouter } from "next/navigation";
-import Image from "next/image";
 import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Music2, Link as LinkIcon, MessageCircle, QrCode, Mic2, Sparkles, ShieldAlert, Shirt } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
+import { EventImage } from "@/components/ui/EventImage";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { toggleSaveEvent, toggleFollowOrganizer } from "@/lib/api/engagement";
@@ -351,7 +351,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
       <div className="relative w-full h-[70vh] lg:h-screen bg-muted overflow-hidden">
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10" />
         {event.cover_image ? (
-          <Image
+          <EventImage
             src={(() => {
               const img = event.cover_image;
               if (img.startsWith('http')) return img;
@@ -360,9 +360,9 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               return `${getMediaBaseUrl()}${mediaPath}`;
             })()}
             alt={event.title}
-            fill
+            sizes="100vw"
+            preload
             className="object-cover"
-            priority
           />
         ) : (
           <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-sm font-medium">
@@ -823,9 +823,9 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               <div className="p-5 bg-secondary/50 rounded-2xl border border-border/50 space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <Link href={`/organizers/${event.organizer || event.organizer_id}`} className="flex items-center gap-4 min-w-0 group cursor-pointer">
-                    <div className="w-12 h-12 bg-muted rounded-full overflow-hidden shrink-0 group-hover:ring-2 ring-primary transition-all">
+                    <div className="w-12 h-12 bg-muted rounded-full overflow-hidden shrink-0 relative group-hover:ring-2 ring-primary transition-all">
                       {event.organizer_logo ? (
-                        <img src={event.organizer_logo} alt={event.organizer_name} className="w-full h-full object-cover" />
+                        <EventImage src={event.organizer_logo} alt={event.organizer_name} sizes="48px" className="object-cover" fallbackText="" />
                       ) : null}
                     </div>
                     <div className="min-w-0">
@@ -915,12 +915,13 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
 
                 return (
                   <Link key={recEvent.id} href={`/e/${recEvent.slug}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all">
-                    <div className="h-40 bg-muted relative flex items-center justify-center">
-                      {recImage ? (
-                        <img src={recImage} alt={recEvent.title} className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-500" />
-                      ) : (
-                        <span className="text-xs font-medium text-muted-foreground">No flyer uploaded</span>
-                      )}
+                    <div className="h-40 bg-muted relative flex items-center justify-center overflow-hidden">
+                      <EventImage
+                        src={recImage}
+                        alt={recEvent.title}
+                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
+                        className="object-cover group-hover:scale-105 transition-transform duration-500"
+                      />
                     </div>
                     <div className="p-4">
                       <h3 className="font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">{recEvent.title}</h3>

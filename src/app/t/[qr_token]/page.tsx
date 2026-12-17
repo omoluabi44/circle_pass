@@ -11,6 +11,7 @@ import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { formatTicketTypeLabel } from "@/lib/tickets";
 import DownloadTicketButton from "@/components/tickets/DownloadTicketButton";
+import { EventImage } from "@/components/ui/EventImage";
 
 function lagos(d?: string | null, opts?: Intl.DateTimeFormatOptions) {
   if (!d) return "";
@@ -199,9 +200,14 @@ export default function PublicTicketView() {
         </div>
 
         <div className="bg-card rounded-2xl shadow-xl border border-border overflow-hidden">
-          <div className="relative h-48 sm:h-64 w-full bg-muted">
+          <div className="relative h-48 sm:h-64 w-full bg-muted overflow-hidden">
             {ticket.event_image ? (
-              <img src={ticket.event_image} alt={ticket.event_title} className="w-full h-full object-cover" />
+              <EventImage
+                src={ticket.event_image}
+                alt={ticket.event_title}
+                sizes="(max-width: 640px) 100vw, 672px"
+                preload
+              />
             ) : (
               <div className="w-full h-full bg-secondary flex items-center justify-center">
                 <Ticket className="w-16 h-16 text-muted-foreground/30" />

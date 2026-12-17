@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { adminEditEvent, adminCreateTicketType, adminUpdateTicketType, adminDeleteTicketType } from '@/lib/api/admin';
 import { API_URL } from '@/lib/api/config';
+import { EventImage } from '@/components/ui/EventImage';
 
 const TIER_OPTIONS = ['FREE', 'EARLY_BIRD', 'REGULAR', 'VIP', 'VVIP', 'CUSTOM'];
 const STATUS_OPTIONS = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'LIVE', 'COMPLETED', 'ARCHIVED', 'REJECTED'];
@@ -337,7 +338,7 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
 
         {form.cover_image && (
           <div className="relative rounded-xl overflow-hidden aspect-video w-full max-w-sm border border-border">
-            <img src={form.cover_image} alt="Cover" className="w-full h-full object-cover" />
+            <EventImage src={form.cover_image} alt="Cover" sizes="384px" />
           </div>
         )}
 

@@ -3,6 +3,7 @@ import { getOrganizerEvents, submitEvent } from "@/lib/api/events";
 import Link from "next/link";
 import { PlusCircle, AlertCircle, CheckCircle, Clock } from "lucide-react";
 import { redirect } from "next/navigation";
+import { EventImage } from "@/components/ui/EventImage";
 
 export default async function EventsPage() {
   const session = await getSession();
@@ -88,8 +89,8 @@ export default async function EventsPage() {
                 </div>
 
                 {event.cover_image ? (
-                  <div className="h-36 w-full rounded-lg overflow-hidden bg-secondary">
-                    <img src={event.cover_image} alt={event.title} className="w-full h-full object-cover" />
+                  <div className="h-36 w-full rounded-lg overflow-hidden bg-secondary relative">
+                    <EventImage src={event.cover_image} alt={event.title} sizes="(max-width: 768px) 100vw, 400px" />
                   </div>
                 ) : (
                   <div className="h-36 w-full rounded-lg border border-dashed border-border bg-secondary/40 flex flex-col items-center justify-center gap-2 text-center px-3">
@@ -136,7 +137,9 @@ export default async function EventsPage() {
                     <td className="px-6 py-4">
                       <div className="flex items-center gap-3">
                         {event.cover_image ? (
-                          <img src={event.cover_image} alt={event.title} className="w-12 h-15 aspect-[4/5] object-cover rounded-md border border-border shrink-0" />
+                          <div className="relative w-12 h-15 aspect-[4/5] rounded-md border border-border overflow-hidden shrink-0 bg-muted">
+                            <EventImage src={event.cover_image} alt={event.title} sizes="48px" />
+                          </div>
                         ) : (
                           <div className="w-24 rounded-md border border-dashed border-border bg-secondary/40 p-1.5 text-center shrink-0">
                             <p className="text-[10px] font-medium text-muted-foreground leading-tight">No flyer uploaded</p>

@@ -26,6 +26,7 @@ import { useParams } from "next/navigation";
 import { useSession } from "@/context/AuthContext";
 import { toast } from "react-hot-toast";
 import { getEventAnnouncements, createEventAnnouncement, getEventById } from "@/lib/api/events";
+import { EventImage } from "@/components/ui/EventImage";
 
 // ── Types ─────────────────────────────────────────────────────────────────────
 
@@ -949,11 +950,12 @@ export default function AnnouncementsPage() {
 
                 {/* Event Banner: full 600px width, fixed 2:1 crop preview (matches the email) */}
                 {event?.cover_image ? (
-                  <div className="w-full bg-slate-100">
-                    <img
+                  <div className="relative w-full aspect-[2/1] bg-slate-100 overflow-hidden">
+                    <EventImage
                       src={event.cover_image}
                       alt={event.title || "Event Banner"}
-                      className="w-full h-auto block"
+                      sizes="(max-width: 640px) 100vw, 600px"
+                      className="object-cover"
                     />
                   </div>
                 ) : (

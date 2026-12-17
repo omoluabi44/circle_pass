@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { MapPin, Calendar } from "lucide-react";
+import { EventImage } from "@/components/ui/EventImage";
 
 interface DiscoverySectionProps {
   limit?: number;
@@ -284,19 +285,11 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
 
                   {/* Image */}
                   <div className="w-[100px] h-[100px] md:w-[130px] md:h-[130px] shrink-0 bg-muted rounded-xl overflow-hidden relative shadow-sm">
-                    {event.image ? (
-                      <img
-                        src={event.image}
-                        alt={event.title}
-                        loading="lazy"
-                        decoding="async"
-                        className="w-full h-full object-cover"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex items-center justify-center text-[10px] text-muted-foreground text-center px-2">
-                        No flyer uploaded
-                      </div>
-                    )}
+                    <EventImage
+                      src={event.image}
+                      alt={event.title}
+                      sizes="(max-width: 768px) 100px, 130px"
+                    />
                   </div>
                 </Link>
               ))}

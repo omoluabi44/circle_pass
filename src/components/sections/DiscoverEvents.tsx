@@ -4,6 +4,7 @@
 import Link from 'next/link';
 import { Music, Mic, Trophy, Sparkles, Wine, Briefcase } from 'lucide-react';
 import { HorizontalCarousel } from '@/components/ui/HorizontalCarousel';
+import { EventImage } from '@/components/ui/EventImage';
 
 // Single category card
 function CategoryCard({ cat }: { cat: { name: string; sub: string; img: string; icon: React.ComponentType<{ className?: string }> } }) {
@@ -14,10 +15,11 @@ function CategoryCard({ cat }: { cat: { name: string; sub: string; img: string; 
         href={`/events?category=${cat.name.toUpperCase()}`}
         className="group relative block w-full aspect-[3/4.5] rounded-3xl overflow-hidden bg-muted border border-border hover:border-primary/50 transition-all duration-300 shadow-sm hover:shadow-xl"
       >
-        <img
+        <EventImage
           src={cat.img}
           alt={cat.name}
-          className="absolute inset-0 w-full h-full object-cover group-hover:scale-105 transition-transform duration-700"
+          sizes="(max-width: 640px) 160px, (max-width: 1024px) 220px, 240px"
+          className="object-cover group-hover:scale-105 transition-transform duration-700"
         />
         {/* Bottom Gradient overlay */}
         <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/40 to-transparent" />

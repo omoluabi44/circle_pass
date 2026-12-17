@@ -4,6 +4,7 @@ import React from "react";
 import Link from "next/link";
 import { ShoppingCart, ArrowRight, Trash2, Calendar, MapPin } from "lucide-react";
 import { useCart } from "@/context/CartContext";
+import { EventImage } from "@/components/ui/EventImage";
 
 export default function CartPage() {
   const { cartItems, removeFromCart } = useCart();
@@ -50,8 +51,8 @@ export default function CartPage() {
               <div key={item.id} className="p-4 sm:p-6 flex flex-col sm:flex-row gap-6 items-start sm:items-center">
                 
                 {/* Event Image */}
-                <div className="w-full sm:w-32 h-32 shrink-0 rounded-xl overflow-hidden bg-muted">
-                  <img src={item.image} alt={item.title} className="w-full h-full object-cover" />
+                <div className="w-full sm:w-32 h-32 shrink-0 rounded-xl overflow-hidden bg-muted relative">
+                  <EventImage src={item.image} alt={item.title} sizes="(max-width: 640px) 100vw, 128px" />
                 </div>
 
                 {/* Event Details */}

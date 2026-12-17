@@ -10,6 +10,7 @@ import { API_URL } from "@/lib/api/config";
 import { usePaystack } from "@/hooks/usePaystack";
 import { useCart } from "@/context/CartContext";
 import { emailSuggestion } from "@/lib/email";
+import { EventImage } from "@/components/ui/EventImage";
 
 type AttendeeFormState = {
   first_name: string;
@@ -644,8 +645,8 @@ export default function CheckoutPage() {
     );
   }
 
-  let imageUrl = event?.cover_image || '/image-folders/event-images/photo_2026-09-17_16-13-26.jpg';
-  if (typeof imageUrl === 'string') {
+  let imageUrl = event?.cover_image || '';
+  if (typeof imageUrl === 'string' && imageUrl) {
     if (imageUrl.startsWith('http://localhost:')) {
       imageUrl = imageUrl.replace('http://localhost:', 'http://127.0.0.1:');
     } else if (imageUrl.startsWith('/media/')) {
@@ -667,7 +668,12 @@ export default function CheckoutPage() {
         <div className="bg-card rounded-2xl shadow-xl overflow-hidden border border-border">
           {/* Header with Background Image */}
           <div className="relative h-48 sm:h-56 w-full bg-muted overflow-hidden">
-            <img src={imageUrl} alt={event.title} className="w-full h-full object-cover" />
+            <EventImage
+              src={imageUrl}
+              alt={event.title}
+              sizes="(max-width: 640px) 100vw, 768px"
+              preload
+            />
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
 
             <div className="absolute bottom-0 left-0 w-full p-6 sm:p-8">

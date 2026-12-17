@@ -7,6 +7,7 @@ import { format } from "date-fns";
 import { QRCodeSVG } from "qrcode.react";
 import DownloadTicketButton from "@/components/tickets/DownloadTicketButton";
 import { formatTicketTypeLabel } from "@/lib/tickets";
+import { EventImage } from "@/components/ui/EventImage";
 
 function lagosDate(d?: string | null, opts?: Intl.DateTimeFormatOptions) {
   if (!d) return "";
@@ -61,14 +62,13 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
 
       <div className="bg-background border border-border rounded-3xl overflow-hidden shadow-sm flex flex-col">
         {/* Ticket Header & Image */}
-        <div className="relative h-48 bg-primary">
-          {ticket.event_image ? (
-            <img src={ticket.event_image} alt={ticket.event_title} className="w-full h-full object-cover" />
-          ) : (
-            <div className="w-full h-full bg-primary/20 flex items-center justify-center">
-              <span className="text-primary/50 font-bold">No Image Available</span>
-            </div>
-          )}
+        <div className="relative h-48 bg-primary overflow-hidden">
+          <EventImage
+            src={ticket.event_image}
+            alt={ticket.event_title}
+            sizes="(max-width: 768px) 100vw, 672px"
+            fallbackText="No Image Available"
+          />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
           <div className="absolute bottom-0 left-0 right-0 p-6 flex justify-between items-end">
             <div>

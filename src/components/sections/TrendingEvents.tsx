@@ -1,11 +1,11 @@
 "use client";
 
 import { useState, useEffect } from 'react';
-import Image from 'next/image';
 import Link from 'next/link';
 import { MapPin, Clock, Crown, ShoppingCart, Check } from 'lucide-react';
 import { useCart } from '@/context/CartContext';
 import { HorizontalCarousel } from '@/components/ui/HorizontalCarousel';
+import { EventImage } from '@/components/ui/EventImage';
 
 export function TrendingEvents() {
   const { cartItems, addToCart } = useCart();
@@ -47,8 +47,8 @@ export function TrendingEvents() {
              if (minPrice > 0) priceStr = `₦${(minPrice / 100).toLocaleString()}`;
           }
 
-          let imageUrl = e.cover_image || '/image-folders/event-images/photo_2026-09-17_16-13-26.jpg';
-          if (typeof imageUrl === 'string') {
+          let imageUrl = e.cover_image || '';
+          if (typeof imageUrl === 'string' && imageUrl) {
             if (imageUrl.startsWith('http://localhost:')) {
               imageUrl = imageUrl.replace('http://localhost:', 'http://127.0.0.1:');
             } else if (imageUrl.startsWith('/media/')) {
@@ -104,17 +104,26 @@ export function TrendingEvents() {
             <Link href={`/events/${event.slug}`} key={event.id} className="shrink-0 snap-start w-[85vw] sm:w-[60vw] md:w-[340px] lg:w-[380px] group flex flex-col bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-xl transition-all duration-300">
               {/* Image Area */}
               <div className="relative w-full aspect-[4/3] bg-muted overflow-hidden">
-                {/* Blurred Background */}
-                <div 
-                  className="absolute inset-0 bg-cover bg-center blur-sm scale-110"
-                  style={{ backgroundImage: `url(${event.image})` }}
-                />
-                {/* Main Image */}
-                <img 
-                  src={event.image}
-                  alt={event.title}
-                  className="relative w-full h-full object-contain z-10"
-                />
+                {event.image ? (
+                  <>
+                    {/* Blurred Background (optimised, low-res) */}
+                    <EventImage
+                      src={event.image}
+                      alt=""
+                      sizes="(max-width: 640px) 85vw, (max-width: 768px) 60vw, 380px"
+                      className="object-cover blur-sm scale-110 opacity-80"
+                    />
+                    {/* Main Image */}
+                    <EventImage
+                      src={event.image}
+                      alt={event.title}
+                      sizes="(max-width: 640px) 85vw, (max-width: 768px) 60vw, 380px"
+                      className="object-contain z-10"
+                    />
+                  </>
+                ) : (
+                  <EventImage src={event.image} alt={event.title} />
+                )}
                 {/* Status Badge */}
                 <div className={`absolute z-20 top-4 left-4 text-xs font-bold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1.5 ${
                   event.status === 'live' 

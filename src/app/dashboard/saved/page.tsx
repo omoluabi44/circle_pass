@@ -3,8 +3,8 @@ import { useSession } from "@/context/AuthContext";
 import { useEffect, useState } from "react";
 import { Bookmark, Calendar, MapPin } from "lucide-react";
 import Link from "next/link";
-import Image from "next/image";
 import { API_URL, getMediaBaseUrl } from "@/lib/api/config";
+import { EventImage } from "@/components/ui/EventImage";
 
 export default function SavedEventsPage() {
   const { data: session } = useSession();
@@ -57,22 +57,19 @@ export default function SavedEventsPage() {
             return (
               <Link key={event.id || item.id} href={`/events/${event.slug || event.id}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all">
                 <div className="relative h-40 bg-muted">
-                  {event.cover_image && (
-                    <Image 
-                      src={
-                        typeof event.cover_image === 'string' 
-                          ? event.cover_image.startsWith('/media/')
-                            ? `${mediaBase}${event.cover_image}`
-                            : !event.cover_image.startsWith('http') && !event.cover_image.startsWith('/')
-                              ? `${mediaBase}/media/${event.cover_image}`
-                              : event.cover_image
-                          : event.cover_image
-                      } 
-                      alt={event.title} 
-                      fill 
-                      className="object-cover" 
-                    />
-                  )}
+                  <EventImage
+                    src={
+                      typeof event.cover_image === 'string'
+                        ? event.cover_image.startsWith('/media/')
+                          ? `${mediaBase}${event.cover_image}`
+                          : !event.cover_image.startsWith('http') && !event.cover_image.startsWith('/')
+                            ? `${mediaBase}/media/${event.cover_image}`
+                            : event.cover_image
+                        : null
+                    }
+                    alt={event.title}
+                    sizes="(max-width: 768px) 100vw, 50vw"
+                  />
                 </div>
                 <div className="p-5">
                   <h3 className="font-bold text-foreground group-hover:text-primary transition-colors mb-2 line-clamp-1">{event.title}</h3>
