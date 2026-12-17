@@ -360,7 +360,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               return `${getMediaBaseUrl()}${mediaPath}`;
             })()}
             alt={event.title}
-            sizes="100vw"
+            sizes="(max-width: 1024px) 100vw, 1200px"
             preload
             className="object-cover"
           />
