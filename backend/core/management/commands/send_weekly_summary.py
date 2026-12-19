@@ -42,7 +42,7 @@ class Command(BaseCommand):
             return
 
         organizers = OrganizerProfile.objects.filter(weekly_summary=True)
-        self.stdout.write(f"Found {organizers.count()} organizers with weekly_summary enabled.")
+        self.stdout.write(f"Found {organizers.count()} organisers with weekly_summary enabled.")
 
         count = 0
         for org in organizers:

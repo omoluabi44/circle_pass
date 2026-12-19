@@ -66,7 +66,7 @@ export default function StaffAccessPage() {
                   <p className="text-sm text-gray-500">{role.organizer_name}</p>
                 </div>
                 <span className="px-2.5 py-1 bg-blue-50 text-blue-700 rounded-lg text-xs font-semibold whitespace-nowrap">
-                  {role.role === 'ORGANIZER_ADMIN' ? 'Organizer / Admin' : 'Scanner / Staff'}
+                  {role.role === 'ORGANIZER_ADMIN' ? 'Organiser / Admin' : 'Scanner / Staff'}
                 </span>
               </div>
               

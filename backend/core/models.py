@@ -7,7 +7,7 @@ from django.contrib.auth.models import AbstractUser
 class User(AbstractUser):
     ROLE_CHOICES = (
         ('ADMIN', 'Admin'),
-        ('ORGANIZER', 'Organizer'),
+        ('ORGANIZER', 'Organiser'),
         ('ATTENDEE', 'Attendee'),
     )
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='ATTENDEE')
@@ -378,7 +378,7 @@ class CheckIn(models.Model):
 
 class TeamMember(models.Model):
     ROLE_CHOICES = (
-        ('ORGANIZER_ADMIN', 'Organizer/Admin'),
+        ('ORGANIZER_ADMIN', 'Organiser/Admin'),
         ('SCANNER_STAFF', 'Scanner/Staff'),
     )
     STATUS_CHOICES = (
@@ -1102,3 +1102,31 @@ class TrackingRollup(models.Model):
 
     def __str__(self):
         return f'{self.event_id} {self.granularity} {self.bucket_start:%Y-%m-%d %H}'
+
+
+class LegalAcceptance(models.Model):
+    """Record of which legal document version a person accepted, and when."""
+
+    DOCUMENT_CHOICES = (
+        ('terms', 'Terms of Service'),
+        ('privacy', 'Privacy Policy'),
+        ('ambassador_terms', 'Ambassador Terms'),
+        ('promoter_terms', 'Promoter Terms'),
+    )
+
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='legal_acceptances')
+    email = models.EmailField()
+    document = models.CharField(max_length=40, choices=DOCUMENT_CHOICES)
+    version = models.CharField(max_length=40, default='2026-12')
+    context = models.CharField(max_length=50, blank=True, default='')
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-accepted_at']
+        indexes = [
+            models.Index(fields=['email', 'document'], name='legal_email_doc_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.email} accepted {self.document} {self.version}'

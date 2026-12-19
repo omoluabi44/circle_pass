@@ -1046,7 +1046,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
           <div className="bg-background rounded-2xl p-6 w-full max-w-md shadow-xl border border-border">
             <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-foreground">
-              <MessageCircle className="w-5 h-5 text-primary" /> Message Organizer
+              <MessageCircle className="w-5 h-5 text-primary" /> Message Organiser
             </h3>
             <textarea
               className="w-full bg-secondary text-foreground p-3 rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition min-h-[120px] mb-4 resize-none"

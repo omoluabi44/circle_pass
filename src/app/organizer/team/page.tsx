@@ -15,7 +15,7 @@ export default function TeamPage() {
       <header className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Team Management</h1>
-          <p className="text-muted-foreground mt-2">Manage your organization members and their access levels.</p>
+          <p className="text-muted-foreground mt-2">Manage your organisation members and their access levels.</p>
         </div>
         <button className="inline-flex items-center justify-center gap-2 bg-primary text-primary-foreground px-6 py-3 rounded-xl font-bold hover:bg-primary/90 transition-colors">
           <UserPlus className="w-5 h-5" /> Invite Member

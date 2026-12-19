@@ -317,7 +317,7 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
         </div>
 
         <div>
-          <label className="text-xs font-medium text-muted-foreground block mb-1">Reassign Organizer</label>
+          <label className="text-xs font-medium text-muted-foreground block mb-1">Reassign Organiser</label>
           <select
             className="w-full px-3 py-2 rounded-lg border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/40"
             value={form.organizer_id}
@@ -392,7 +392,7 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
         </h2>
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <Input label="Capacity" field="capacity" type="number" placeholder="0 = unlimited" />
-          <Input label="Organizer Contact (phone/email)" field="organizer_contact" />
+          <Input label="Organiser Contact (phone/email)" field="organizer_contact" />
           <Input label="Instagram Handle" field="instagram_handle" placeholder="@handle" />
           <Input label="TikTok Handle" field="tiktok_handle" placeholder="@handle" />
           <Input label="Age Restriction" field="age_restriction" placeholder="e.g. 18+" />
@@ -419,7 +419,7 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
         <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <div className="space-y-1">
             <p className="text-sm font-medium text-foreground">Absorb Fees</p>
-            <p className="text-xs text-muted-foreground mb-2">Organizer pays the 5% CirclePass fee</p>
+            <p className="text-xs text-muted-foreground mb-2">Organiser pays the 5% CirclePass fee</p>
             <Toggle field="absorb_fees" />
           </div>
           <div className="space-y-1">

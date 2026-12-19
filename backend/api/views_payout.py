@@ -203,7 +203,7 @@ class OrganizerPayoutListCreateView(APIView):
                     )
                 else:
                     err_msg = (
-                        'Set your Organizer Name in Account Settings so we can verify '
+                        'Set your Organiser Name in Account Settings so we can verify '
                         'your payout account before withdrawing.'
                     )
                 return Response(
@@ -260,7 +260,7 @@ class OrganizerPayoutListCreateView(APIView):
                     f'Payout to {bank_account.bank_name} ••••{bank_account.account_number[-4:]}. '
                     f'Requested: ₦{amount / 100:,.0f}, '
                     f'Charge: ₦{payout_charge / 100:,.0f}, '
-                    f'Organizer receives: ₦{amount_received / 100:,.0f}'
+                    f'Organiser receives: ₦{amount_received / 100:,.0f}'
                 ),
                 related_payout=payout,
             )

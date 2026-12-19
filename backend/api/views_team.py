@@ -100,7 +100,7 @@ class TeamMemberManagementView(APIView):
         
         display_name = email.split('@')[0]
         event_name = event.title if event else "All Events"
-        role_name = "Staff Scanner" if role == "SCANNER_STAFF" else "Organizer/Admin"
+        role_name = "Staff Scanner" if role == "SCANNER_STAFF" else "Organiser/Admin"
         
         # HTML Template for the email
         html_content = f"""
@@ -134,7 +134,7 @@ class TeamMemberManagementView(APIView):
                     </p>
                     
                     <p style="color: #6b7280; font-size: 14px; margin-bottom: 30px; font-style: italic; line-height: 1.5; padding-left: 15px; border-left: 4px solid #e5e7eb;">
-                        Please note that your access is limited to the PassControl scanning function for this event. You will not have access to the Organizer's other dashboard features or settings.
+                        Please note that your access is limited to the PassControl scanning function for this event. You will not have access to the Organiser's other dashboard features or settings.
                     </p>
                     
                     <p style="color: #111827; font-size: 16px; margin-bottom: 5px;">Thank you,</p>

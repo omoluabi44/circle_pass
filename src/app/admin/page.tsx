@@ -209,7 +209,7 @@ export default function AdminDashboardPage() {
               <table className="w-full text-sm text-left">
                 <thead className="bg-muted/50 text-muted-foreground text-xs uppercase tracking-wider">
                   <tr>
-                    <th className="px-4 py-3">Organizer</th>
+                    <th className="px-4 py-3">Organiser</th>
                     <th className="px-4 py-3">Amount</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3">Reference</th>

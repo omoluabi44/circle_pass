@@ -16,7 +16,7 @@ export function RoleSwitcher() {
     tabs.push({ label: "Admin", href: "/admin", match: "/admin" });
   }
   if (role === "ADMIN" || role === "ORGANIZER") {
-    tabs.push({ label: "Organizer", href: "/organizer", match: "/organizer" });
+    tabs.push({ label: "Organiser", href: "/organizer", match: "/organizer" });
   }
   tabs.push({ label: "Attendee", href: "/dashboard", match: "/dashboard" });
 

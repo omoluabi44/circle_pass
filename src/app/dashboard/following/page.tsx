@@ -44,7 +44,7 @@ export default function FollowingPage() {
         <div className="text-center py-20">
           <Users className="w-12 h-12 text-muted-foreground mx-auto mb-4" />
           <h3 className="text-lg font-bold text-foreground mb-2">Not following anyone yet</h3>
-          <p className="text-muted-foreground mb-6">Follow organizers to stay updated on their events.</p>
+          <p className="text-muted-foreground mb-6">Follow organisers to stay updated on their events.</p>
           <Link href="/events" className="inline-flex px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 transition-colors">
             Discover Events
           </Link>
@@ -59,7 +59,7 @@ export default function FollowingPage() {
                   {(org.company_name || 'O')[0].toUpperCase()}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-bold text-foreground truncate">{org.company_name || 'Organizer'}</h3>
+                  <h3 className="font-bold text-foreground truncate">{org.company_name || 'Organiser'}</h3>
                   <div className="flex items-center gap-4 text-sm text-muted-foreground">
                     {item.follower_count !== undefined && <span>{item.follower_count} followers</span>}
                     {item.upcoming_event_count !== undefined && (

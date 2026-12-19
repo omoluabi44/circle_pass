@@ -21,7 +21,7 @@ export function LiveVotingNominations() {
                   : 'text-white/70 hover:text-white'
               }`}
             >
-              Voting
+              E-Voting
             </button>
             <button
               onClick={() => setActiveTab('nomination')}

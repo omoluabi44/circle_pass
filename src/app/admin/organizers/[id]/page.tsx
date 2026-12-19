@@ -54,13 +54,13 @@ export default async function AdminOrganizerDashboardPage({
             href="/admin/users"
             className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium transition-colors w-fit"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Organizers & Users
+            <ArrowLeft className="w-4 h-4" /> Back to Organisers & Users
           </Link>
           <div className="bg-destructive/10 border border-destructive/20 text-destructive p-6 rounded-2xl space-y-2">
             <h1 className="text-xl font-bold flex items-center gap-2">
-              <AlertCircle className="w-5 h-5" /> Error Loading Organizer
+              <AlertCircle className="w-5 h-5" /> Error Loading Organiser
             </h1>
-            <p className="text-sm">{error || "Organizer profile not found."}</p>
+            <p className="text-sm">{error || "Organiser profile not found."}</p>
           </div>
         </div>
       </div>
@@ -97,7 +97,7 @@ export default async function AdminOrganizerDashboardPage({
             href="/admin/users"
             className="text-muted-foreground hover:text-foreground flex items-center gap-2 text-sm font-medium transition-colors w-fit"
           >
-            <ArrowLeft className="w-4 h-4" /> Back to Organizers & Users
+            <ArrowLeft className="w-4 h-4" /> Back to Organisers & Users
           </Link>
 
           <div className="bg-card border border-border rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
@@ -351,7 +351,7 @@ export default async function AdminOrganizerDashboardPage({
           <div className="flex items-center justify-between">
             <h2 className="text-xl font-bold text-foreground flex items-center gap-2">
               <Calendar className="w-5 h-5 text-primary" />
-              Organizer Events ({events.length})
+              Organiser Events ({events.length})
             </h2>
           </div>
 

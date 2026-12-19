@@ -440,7 +440,7 @@ export default function ProfilePage() {
               {/* Organizer Announcements */}
               <div className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/40 border border-border/50">
                 <div className="pr-4">
-                  <p className="font-bold text-sm text-foreground">Organizer Announcements</p>
+                  <p className="font-bold text-sm text-foreground">Organiser Announcements</p>
                   <p className="text-xs text-muted-foreground mt-0.5">Venue updates, schedule changes & emergency info</p>
                 </div>
                 <button
@@ -455,8 +455,8 @@ export default function ProfilePage() {
               {/* Followed Organizers */}
               <div className="flex items-center justify-between p-3.5 rounded-2xl bg-secondary/40 border border-border/50">
                 <div className="pr-4">
-                  <p className="font-bold text-sm text-foreground">Followed Organizers</p>
-                  <p className="text-xs text-muted-foreground mt-0.5">Alerts when organizers you follow launch new events</p>
+                  <p className="font-bold text-sm text-foreground">Followed Organisers</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">Alerts when organisers you follow launch new events</p>
                 </div>
                 <button
                   type="button"

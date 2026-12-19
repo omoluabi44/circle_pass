@@ -57,7 +57,7 @@ export function Features() {
       icon: <Star className="w-4 h-4 md:w-5 md:h-5" />,
       title: <>Beyond Tickets,<br/>Beyond Events.</>,
       desc: "CirclePass isn't limited to ticketed experiences. Its voting and nomination capabilities can power elections, awards, competitions, and other campaigns.",
-      img: <img src="/image-folders/why-circlepass/card5-ui.png" alt="CirclePass Live Voting" className="w-full h-full object-contain object-bottom rounded-b-2xl" />
+      img: <img src="/image-folders/why-circlepass/card5-ui.png" alt="CirclePass Live E-Voting" className="w-full h-full object-contain object-bottom rounded-b-2xl" />
     }
   ];
 

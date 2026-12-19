@@ -25,7 +25,7 @@ export function WhatsAppWidget() {
     HIDDEN_PREFIXES.some((prefix) => pathname.startsWith(prefix)) ||
     /^\/events\/[^/]+/.test(pathname) ||
     /^\/e\/[^/]+/.test(pathname) ||
-    /^\/organizers\/[^/]+/.test(pathname);
+    /^\/organisers\/[^/]+/.test(pathname);
 
   if (hidden) return null;
 

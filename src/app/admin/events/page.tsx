@@ -71,7 +71,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
             <thead className="bg-muted text-muted-foreground font-bold text-xs uppercase tracking-wider">
               <tr>
                 <th className="px-4 py-3">Event Name</th>
-                <th className="px-4 py-3">Organizer</th>
+                <th className="px-4 py-3">Organiser</th>
                 <th className="px-4 py-3">Date</th>
                 <th className="px-4 py-3">Status</th>
                 <th className="px-4 py-3 text-right">Actions</th>

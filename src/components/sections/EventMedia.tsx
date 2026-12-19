@@ -52,7 +52,7 @@ export function EventMedia() {
 
             {/* Description */}
             <p className="text-lg md:text-[1.15rem] text-muted-foreground mb-10 leading-relaxed max-w-lg">
-              After the night ends, organizers upload photos and videos in one place. Attendees come back to browse, download, and share the moments from events they were part of.
+              After the night ends, organisers upload photos and videos in one place. Attendees come back to browse, download, and share the moments from events they were part of.
             </p>
 
             {/* Button */}

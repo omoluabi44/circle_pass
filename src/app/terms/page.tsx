@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
+import { LegalAcceptBox } from "@/components/legal/LegalAcceptBox";
 
 export const metadata: Metadata = {
   title: "Terms of Service",
@@ -51,7 +52,7 @@ export default function TermsOfServicePage() {
             Terms of Service
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Last Updated: October 2026
+            Last Updated: December 2026 (Version 2026-12)
           </p>
         </header>
 
@@ -112,14 +113,32 @@ export default function TermsOfServicePage() {
             </p>
           </Section>
 
-          <Section title="Cancellations and Refunds">
+          <Section title="Cancellations and Event Changes">
             <p>
-              Cancellations, postponements, rescheduling, and refund requests
-              are governed by our Refund Policy, the applicable event policy, and
-              relevant laws. Organisers are responsible for communicating event
+              Cancellations, postponements, rescheduling, and any refunds are
+              handled by the organiser under the event policy they publish and
+              applicable law. Organisers are responsible for communicating event
               changes and fulfilling their obligations to ticket holders.
-              Refunds are subject to the applicable policy and legal
-              requirements.
+            </p>
+          </Section>
+
+          <Section title="Organisers, Imported Contacts and Teams">
+            <p>
+              Organisers must have the necessary permission and a lawful basis
+              before importing, uploading or messaging any contacts, email
+              lists, phone numbers or attendee details. Organisers are
+              responsible for their own use of that data and must comply with
+              the Nigeria Data Protection Act 2023 and applicable marketing
+              rules.
+            </p>
+            <p>
+              Organisers are responsible for the actions of their team members,
+              co-hosts, scanners, promoters, affiliates and anyone given access
+              to their event or private links. Team roles and private access
+              codes must be managed carefully, and access should be removed
+              promptly when it is no longer needed. Organisers must not use
+              team or promoter access for fraud, spam or unauthorised data
+              collection.
             </p>
           </Section>
 
@@ -171,7 +190,11 @@ export default function TermsOfServicePage() {
           </Section>
         </div>
 
-        <section className="mt-14 rounded-2xl border border-border bg-card p-6 md:p-8">
+        <div className="mt-12">
+          <LegalAcceptBox document="terms" documentLabel="Terms of Service" contextLabel="terms_page" />
+        </div>
+
+        <section className="mt-8 rounded-2xl border border-border bg-card p-6 md:p-8">
           <h2 className="text-xl font-bold text-foreground mb-3">
             Contact CirclePass
           </h2>

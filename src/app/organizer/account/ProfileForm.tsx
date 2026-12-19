@@ -119,13 +119,13 @@ export function ProfileForm() {
   return (
     <form className="space-y-4" onSubmit={handleSubmit}>
       <div>
-        <label className="block text-sm font-medium text-muted-foreground mb-2">Organizer Logo</label>
+        <label className="block text-sm font-medium text-muted-foreground mb-2">Organiser Logo</label>
         <div className="flex items-center gap-6">
           <div className="relative h-24 w-24 rounded-full overflow-hidden border bg-muted flex items-center justify-center shrink-0">
             {profile.logo ? (
               <Image 
                 src={profile.logo} 
-                alt="Organizer Logo" 
+                alt="Organiser Logo" 
                 fill 
                 className="object-cover"
                 unoptimized
@@ -207,7 +207,7 @@ export function ProfileForm() {
           onChange={(e) => setProfile({ ...profile, bio: e.target.value })}
           className="mt-1 w-full border rounded px-3 py-2" 
           rows={4}
-          placeholder="Tell attendees about your organization..." 
+          placeholder="Tell attendees about your organisation..." 
         />
       </div>
 

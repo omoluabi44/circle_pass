@@ -24,12 +24,12 @@ export default async function AdminUsersPage() {
   return (
     <div className="p-8 max-w-6xl mx-auto">
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">Organizers & Users</h1>
+        <h1 className="text-3xl font-bold text-foreground">Organisers & Users</h1>
       </header>
 
       <div className="space-y-8">
         <section>
-          <h2 className="text-xl font-bold mb-4">Organizer Verifications</h2>
+          <h2 className="text-xl font-bold mb-4">Organiser Verifications</h2>
           <div className="bg-background border border-border rounded-xl shadow-sm overflow-hidden overflow-x-auto">
             {verifications.length === 0 ? (
               <div className="p-4 text-muted-foreground text-sm">No verifications found.</div>

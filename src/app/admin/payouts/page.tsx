@@ -105,7 +105,7 @@ export default function AdminPayoutsPage() {
               <thead className="bg-gray-50 text-gray-500 font-bold text-xs uppercase tracking-wider">
                 <tr>
                   <th className="px-4 py-3">Reference</th>
-                  <th className="px-4 py-3">Organizer</th>
+                  <th className="px-4 py-3">Organiser</th>
                   <th className="px-4 py-3">Deducted</th>
                   <th className="px-4 py-3">Charge</th>
                   <th className="px-4 py-3">Received</th>
@@ -173,7 +173,7 @@ export default function AdminPayoutsPage() {
               </div>
               {[
                 ["Reference",       selectedPayout.reference],
-                ["Organizer",       selectedPayout.organizer_name],
+                ["Organiser",       selectedPayout.organizer_name],
                 ["Email",           selectedPayout.organizer_email],
                 ["Amount Deducted", formatCurrency(selectedPayout.amount)],
                 ["Payout Charge",   formatCurrency(selectedPayout.payout_charge || 0)],

@@ -102,7 +102,7 @@ export default function OrganizerLayout({
 
           {/* Organization */}
           <div>
-            <h3 className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-3 px-4">Organization</h3>
+            <h3 className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-3 px-4">Organisation</h3>
             <nav className="space-y-1">
               {orgNav.map(item => <NavItem key={item.name} item={item} />)}
             </nav>
@@ -164,7 +164,7 @@ export default function OrganizerLayout({
                 </nav>
               </div>
               <div>
-                <h3 className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-3 px-4">Organization</h3>
+                <h3 className="text-[10px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-3 px-4">Organisation</h3>
                 <nav className="space-y-1" onClick={() => setMobileMenuOpen(false)}>
                   {orgNav.map(item => <NavItem key={item.name} item={item} />)}
                 </nav>

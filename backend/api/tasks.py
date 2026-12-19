@@ -787,7 +787,7 @@ def send_organizer_weekly_summary(organizer_id, test_recipient=None):
         last_week_start = now - timedelta(days=7)
         previous_week_start = now - timedelta(days=14)
 
-        first_name = (organizer.user.first_name if organizer.user and organizer.user.first_name else None) or organizer.company_name or 'Organizer'
+        first_name = (organizer.user.first_name if organizer.user and organizer.user.first_name else None) or organizer.company_name or 'Organiser'
         date_range = f"{last_week_start.strftime('%b %d')} - {now.strftime('%b %d, %Y')}"
 
         events_qs = Event.objects.filter(organizer=organizer)
@@ -883,7 +883,7 @@ def send_all_weekly_summaries():
     for org in organizers:
         send_organizer_weekly_summary.delay(org.id)
         sent_count += 1
-    return f"Triggered weekly summaries for {sent_count} organizers."
+    return f"Triggered weekly summaries for {sent_count} organisers."
 
 
 from celery import shared_task as _tracking_shared_task

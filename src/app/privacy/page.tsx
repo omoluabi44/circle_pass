@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
+import { LegalAcceptBox } from "@/components/legal/LegalAcceptBox";
 
 export const metadata: Metadata = {
   title: "Privacy Policy",
@@ -51,7 +52,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
-            Last Updated: October 2026
+            Last Updated: December 2026 (Version 2026-12)
           </p>
         </header>
 
@@ -98,13 +99,54 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
-          <Section title="Cookies, Security and Data Retention">
+          <Section title="Cookies, Tracking and Analytics">
             <p>
               We may use cookies and similar technologies to maintain sessions,
               remember preferences, support security, and improve our services.
-              You can manage cookies through your browser settings or dismiss
-              the cookie notice shown on the site.
+              A short cookie notice is shown on your first visit in line with
+              the Nigeria Data Protection Act 2023. You can manage cookies
+              through your browser settings.
             </p>
+            <p>
+              We use an anonymous first-party visitor ID (stored for up to 12
+              months) and record aggregated interaction events such as event
+              page views, ticket selection, checkout steps, shares, saves and
+              completed purchases. This helps organisers understand how their
+              events perform. Organisers only see aggregated totals and
+              percentages, never the identity of an individual visitor. When
+              you sign in, your visitor ID may be linked to your account so your
+              visits before and after login are counted once. We exclude bots
+              and link-preview fetchers, and organisers&apos; own visits are not
+              counted in their event totals.
+            </p>
+            <p>
+              Where an organiser uses advertising pixels or similar tools on
+              their event pages, those tools are controlled by the organiser
+              and operate under their own privacy notices.
+            </p>
+          </Section>
+
+          <Section title="WhatsApp, SMS, Marketing and Feedback">
+            <p>
+              Where you provide a phone number, we use a standard international
+              format so we can contact you about your tickets, account and
+              events, and about CirclePass updates where you have opted in or
+              where the law permits. Marketing messages by email, WhatsApp or
+              SMS can be stopped at any time using the unsubscribe link in an
+              email or by contacting support. Service messages about tickets you
+              bought, check-in confirmation and security notices are not
+              marketing and will still be sent.
+            </p>
+            <p>
+              If you send feedback, a support request, an event message or a
+              waitlist request, we store that content and your contact details
+              so we can respond and improve the service. When you upload a
+              gallery image, profile photo or organiser logo, we store and
+              display it as part of the event or profile you choose.
+            </p>
+          </Section>
+
+          <Section title="Security and Data Retention">
             <p>
               You can request deletion of your account and personal data from
               your Profile page (&ldquo;Delete my account&rdquo;) or by
@@ -140,6 +182,16 @@ export default function PrivacyPolicyPage() {
             </p>
           </Section>
 
+          <Section title="Your NDPA Rights">
+            <p>
+              Under the Nigeria Data Protection Act 2023 you may ask for access
+              to your personal data, correction, deletion, restriction or
+              objection to certain processing, and you may withdraw consent for
+              marketing at any time. Send requests to support@thecirclepass.com
+              and we will verify your identity before acting.
+            </p>
+          </Section>
+
           <Section title="Children, Updates and Contact">
             <p>
               Users must meet the age requirements stated in our Terms of
@@ -153,7 +205,11 @@ export default function PrivacyPolicyPage() {
           </Section>
         </div>
 
-        <section className="mt-14 rounded-2xl border border-border bg-card p-6 md:p-8">
+        <div className="mt-12">
+          <LegalAcceptBox document="privacy" documentLabel="Privacy Policy" contextLabel="privacy_page" />
+        </div>
+
+        <section className="mt-8 rounded-2xl border border-border bg-card p-6 md:p-8">
           <h2 className="text-xl font-bold text-foreground mb-3">
             Contact CirclePass
           </h2>

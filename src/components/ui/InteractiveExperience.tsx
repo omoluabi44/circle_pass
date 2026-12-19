@@ -421,7 +421,7 @@ export function InteractiveExperience() {
           </span>
         </div>
         <p className="text-purple-300/50 text-xs font-medium tracking-wide">
-          Your pass to the next experience.
+          Your Pass to the Next Experience.
         </p>
       </div>
 

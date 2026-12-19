@@ -29,7 +29,7 @@ export function CookieNotice() {
     <div className="fixed bottom-0 left-0 right-0 z-[60] bg-foreground text-background px-4 py-3 shadow-2xl">
       <div className="container mx-auto max-w-6xl flex flex-col sm:flex-row items-center justify-between gap-3 text-sm">
         <p className="text-background/90">
-          We use cookies to keep you signed in and improve CirclePass. See our{" "}
+          We use cookies to keep you signed in and anonymous analytics to improve CirclePass. See our{" "}
           <Link href="/privacy" className="underline font-semibold">
             Privacy Policy
           </Link>

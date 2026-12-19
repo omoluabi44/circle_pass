@@ -539,7 +539,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       }
     }
 if (!formData.title || !formData.start_time || !formData.end_time || !formData.organizer_contact || !formData.notification_email || !formData.category) {
-      toast.error("Please fill out all required fields (Title, Category, Start Time, End Time, Organizer Contact, Event Notification Email).");
+      toast.error("Please fill out all required fields (Title, Category, Start Time, End Time, Organiser Contact, Event Notification Email).");
       return false;
     }
     if (slugState.available === false) {
@@ -1086,7 +1086,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
               </p>
             </div>
             <div>
-              <label className="block text-sm font-medium text-muted-foreground mb-1">Organizer Contact Info <span className="text-primary">*</span></label>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Organiser Contact Info <span className="text-primary">*</span></label>
               <input type="text" placeholder="Email or Phone number" className="w-full border border-border rounded-lg p-2.5 outline-none"
                 value={formData.organizer_contact} onChange={e => setFormData({...formData, organizer_contact: e.target.value})} />
             </div>

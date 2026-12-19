@@ -523,7 +523,7 @@ class AdminOrganizerDetailView(APIView):
     def get(self, request, pk):
         organizer = _organizer_by_ref(pk)
         if not organizer:
-            return Response({"detail": "Organizer not found."}, status=status.HTTP_404_NOT_FOUND)
+            return Response({"detail": "Organiser not found."}, status=status.HTTP_404_NOT_FOUND)
 
         # 1. Wallet & Bank Info
         try:
@@ -741,7 +741,7 @@ class AdminOrganizerEditView(APIView):
         try:
             organizer = OrganizerProfile.objects.select_related('user').get(pk=pk)
         except OrganizerProfile.DoesNotExist:
-            return Response({'error': 'Organizer not found'}, status=status.HTTP_404_NOT_FOUND)
+            return Response({'error': 'Organiser not found'}, status=status.HTTP_404_NOT_FOUND)
 
         data = request.data
         user = organizer.user
@@ -775,7 +775,7 @@ class AdminOrganizerEditView(APIView):
         if org_changed:
             organizer.save()
 
-        return Response({'success': True, 'message': 'Organizer updated successfully'})
+        return Response({'success': True, 'message': 'Organiser updated successfully'})
 
 
 class AdminOrganizerWalletView(APIView):
@@ -1549,7 +1549,7 @@ class AdminEventTransferView(APIView):
             try:
                 target_org = OrganizerProfile.objects.select_related('user').get(pk=target_org_id)
             except OrganizerProfile.DoesNotExist:
-                return Response({'error': 'Organizer profile not found'}, status=400)
+                return Response({'error': 'Organiser profile not found'}, status=400)
         elif target_email:
             try:
                 user = User.objects.get(email__iexact=target_email)

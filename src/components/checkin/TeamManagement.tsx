@@ -160,7 +160,7 @@ export function TeamManagement({ eventId }: { eventId: string }) {
                     <div className="flex items-center gap-1.5">
                       <Shield size={14} className={member.role === 'ORGANIZER_ADMIN' ? 'text-purple-500' : 'text-blue-500'} />
                       <span className="font-medium text-gray-700">
-                        {member.role === 'ORGANIZER_ADMIN' ? 'Organizer / Admin' : 'Scanner / Staff'}
+                        {member.role === 'ORGANIZER_ADMIN' ? 'Organiser / Admin' : 'Scanner / Staff'}
                       </span>
                     </div>
                   </td>
@@ -237,7 +237,7 @@ export function TeamManagement({ eventId }: { eventId: string }) {
                   className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-[#6366f1] focus:border-[#6366f1] sm:text-sm"
                 >
                   <option value="SCANNER_STAFF">Scanner / Staff (Scan tickets only)</option>
-                  <option value="ORGANIZER_ADMIN">Organizer / Admin (Full access)</option>
+                  <option value="ORGANIZER_ADMIN">Organiser / Admin (Full access)</option>
                 </select>
               </div>
 

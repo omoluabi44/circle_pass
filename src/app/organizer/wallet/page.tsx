@@ -356,7 +356,7 @@ export default function WalletPage() {
               {mismatchedAccounts.length === 1
                 ? "One saved bank account is not in your name."
                 : `${mismatchedAccounts.length} saved bank accounts are not in your name.`}{" "}
-              Withdrawals are blocked until your Organizer Name matches the account name
+              Withdrawals are blocked until your Organiser Name matches the account name
               {mismatchedAccounts[0]?.expected_account_name
                 ? ` (expected: ${mismatchedAccounts[0].expected_account_name})`
                 : ""}.

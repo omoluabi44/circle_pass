@@ -269,7 +269,7 @@ function BusinessDetailsForm() {
 
       <div className="grid md:grid-cols-2 gap-6">
         <div className="space-y-2">
-          <label className="text-sm font-bold text-foreground">Organization Name</label>
+          <label className="text-sm font-bold text-foreground">Organisation Name</label>
           <input
             type="text"
             required
@@ -774,7 +774,7 @@ function PayoutSettingsTab() {
                   </p>
                   {acct.name_matches_organizer === false && (
                     <p className="text-xs text-red-600 mt-1">
-                      Name does not match your Organizer Name
+                      Name does not match your Organiser Name
                       {acct.expected_account_name ? ` (${acct.expected_account_name})` : ""} - withdrawals are blocked.
                     </p>
                   )}
@@ -932,7 +932,7 @@ export default function AccountSettingsPage() {
     <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
       <header>
         <h1 className="text-3xl font-bold text-foreground">Account Settings</h1>
-        <p className="text-muted-foreground mt-2">Manage your organization profile, verification, and payout details.</p>
+        <p className="text-muted-foreground mt-2">Manage your organisation profile, verification, and payout details.</p>
       </header>
 
       {/* Tabs */}

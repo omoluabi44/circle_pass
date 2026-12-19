@@ -34,7 +34,7 @@ export default function OrganizerProfilePage() {
             res = await fetch(`${API_URL}/organizers/${id}/`);
         }
         
-        if (!res.ok) throw new Error("Organizer not found");
+        if (!res.ok) throw new Error("Organiser not found");
         const data = await res.json();
         
         setOrganizer(data);
@@ -94,7 +94,7 @@ export default function OrganizerProfilePage() {
   };
 
   if (loading) return <div className="min-h-screen flex items-center justify-center"><div className="animate-spin rounded-full h-8 w-8 border-t-2 border-primary"></div></div>;
-  if (!organizer) return <div className="min-h-screen flex items-center justify-center">Organizer not found</div>;
+  if (!organizer) return <div className="min-h-screen flex items-center justify-center">Organiser not found</div>;
 
   const upcomingEvents = events.filter(e => e.status === "upcoming");
   const pastEvents = events.filter(e => e.status === "past");

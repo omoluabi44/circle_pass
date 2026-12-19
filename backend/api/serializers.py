@@ -454,7 +454,7 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             })
 
         if 'title' in attrs:
-            attrs['title'] = ' '.join((attrs['title'] or '').split())
+            attrs['title'] = ' '.join((attrs['title'] or '').split()).strip(' .')
 
         if 'tags' in attrs:
             raw_tags = attrs.get('tags') or []
@@ -535,7 +535,8 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             if isinstance(venue_val, list):
                 venue_val = venue_val[0] if venue_val else ''
             if isinstance(venue_val, str) and not venue_val.isdigit():
-                clean_data['venue_name'] = venue_val.strip()
+                cleaned_venue = ' '.join(str(venue_val).split()).strip(' .')
+                clean_data['venue_name'] = cleaned_venue
             elif isinstance(venue_val, (int, str)) and str(venue_val).isdigit():
                 clean_data['venue'] = int(venue_val)
                 

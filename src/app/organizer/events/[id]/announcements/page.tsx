@@ -1008,7 +1008,7 @@ export default function AnnouncementsPage() {
                 {/* Footer */}
                 <div className="px-4 pb-3 pt-1 border-t border-gray-100 text-center">
                   <p className="text-[10px] text-gray-500">
-                    Sent via CirclePass on behalf of {event?.organizer_name || "The Organizer"}
+                    Sent via CirclePass on behalf of {event?.organizer_name || "The Organiser"}
                   </p>
                 </div>
               </div>

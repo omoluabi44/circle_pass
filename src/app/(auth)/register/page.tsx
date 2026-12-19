@@ -36,6 +36,7 @@ function RegisterForm() {
   const [error, setError] = useState("");
   const [isLoading, setIsLoading] = useState(false);
   const [showResend, setShowResend] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   // Carry the original destination (e.g. /invite?token=...) all the way through
   // email verification so a newly invited user lands back on the invitation.
@@ -53,6 +54,10 @@ function RegisterForm() {
     if (isLoading) return;
     setError("");
     setShowResend(false);
+    if (!acceptedTerms) {
+      setError("Please agree to the Terms of Service and Privacy Policy to create an account.");
+      return;
+    }
     setIsLoading(true);
 
     try {
@@ -64,6 +69,8 @@ function RegisterForm() {
           email: email.trim().toLowerCase(),
           password,
           role,
+          accepted_terms: true,
+          terms_version: "2026-12",
         }),
       });
 
@@ -188,7 +195,7 @@ function RegisterForm() {
                     <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M21 13.255A23.931 23.931 0 0112 15c-3.183 0-6.22-.62-9-1.745M16 6V4a2 2 0 00-2-2h-4a2 2 0 00-2 2v2m4 6h.01M5 20h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
                   </div>
                 </div>
-                <h3 className="font-bold text-center text-foreground mb-1 text-sm">Organizer</h3>
+                <h3 className="font-bold text-center text-foreground mb-1 text-sm">Organiser</h3>
                 <p className="text-xs text-muted-foreground text-center leading-relaxed">
                   Create your events, sell tickets & manage everything in one place.
                 </p>
@@ -251,10 +258,30 @@ function RegisterForm() {
               </div>
             </div>
 
+            <label className="flex items-start gap-2.5 text-xs text-muted-foreground cursor-pointer">
+              <input
+                type="checkbox"
+                checked={acceptedTerms}
+                onChange={(e) => setAcceptedTerms(e.target.checked)}
+                className="mt-0.5 w-4 h-4 accent-primary shrink-0"
+              />
+              <span>
+                I agree to the{" "}
+                <Link href="/terms" target="_blank" className="font-semibold text-primary underline">
+                  Terms of Service
+                </Link>{" "}
+                and{" "}
+                <Link href="/privacy" target="_blank" className="font-semibold text-primary underline">
+                  Privacy Policy
+                </Link>
+                , including how CirclePass uses cookies and tracking to improve events.
+              </span>
+            </label>
+
             <div>
               <button
                 type="submit"
-                disabled={isLoading}
+                disabled={isLoading || !acceptedTerms}
                 className="group relative flex w-full justify-center rounded-xl border border-transparent bg-primary px-4 py-3.5 text-sm font-bold text-primary-foreground hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 disabled:opacity-50 transition-colors shadow-sm"
               >
                 {isLoading ? "Signing up..." : "Sign up"}

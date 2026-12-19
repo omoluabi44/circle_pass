@@ -68,7 +68,7 @@ class FollowOrganizerToggleView(APIView):
             organizer = OrganizerProfile.objects.get(pk=pk)
         except OrganizerProfile.DoesNotExist:
             return Response(
-                {'detail': 'Organizer not found.'},
+                {'detail': 'Organiser not found.'},
                 status=status.HTTP_404_NOT_FOUND,
             )
 

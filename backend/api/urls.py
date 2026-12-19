@@ -68,6 +68,7 @@ admin_router.register(r'payouts', AdminPayoutViewSet, basename='admin-payouts')
 from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView
 from .views_checkin import CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView
 from .views_tracking import TrackEventView, IdentifyVisitorView
+from .views_legal import LegalAcceptView, AdminLegalAcceptancesView
 from .views_team import TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView
 from .views import SupportTicketViewSet
 
@@ -132,6 +133,10 @@ urlpatterns = [
     # Tracking (Part 2 item 74)
     path('tracking/events/', TrackEventView.as_view(), name='tracking_events'),
     path('tracking/identify/', IdentifyVisitorView.as_view(), name='tracking_identify'),
+
+    # Legal acceptance records
+    path('legal/accept/', LegalAcceptView.as_view(), name='legal_accept'),
+    path('admin/legal/acceptances/', AdminLegalAcceptancesView.as_view(), name='admin_legal_acceptances'),
     
     # Team Management
     path('events/<int:event_id>/team/', TeamMemberManagementView.as_view(), name='team_management'),

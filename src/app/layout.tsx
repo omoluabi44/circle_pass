@@ -6,12 +6,14 @@ import StyledComponentsRegistry from "@/lib/registry";
 const fredoka = Fredoka({
   variable: "--font-fredoka",
   subsets: ["latin"],
+  adjustFontFallback: false,
 });
 
 const roboto = Roboto({
   weight: ["300", "400", "500", "700"],
   variable: "--font-roboto",
   subsets: ["latin"],
+  adjustFontFallback: false,
 });
 
 export const metadata: Metadata = {

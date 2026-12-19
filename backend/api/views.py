@@ -67,6 +67,18 @@ def google_auth(request):
 
     user, created = _get_or_create_google_user(email, role)
 
+    if created:
+        try:
+            from api.views_legal import record_signup_consent, client_ip
+            record_signup_consent(
+                user,
+                context='google_signup',
+                version='2026-12',
+                ip_address=client_ip(request),
+            )
+        except Exception:
+            pass
+
     # A user was found by email but an earlier sign-in may have failed before the
     # account was fully set up, so fall through to the normalisation below.
     
@@ -169,6 +181,19 @@ class CustomUserViewSet(UserViewSet):
     def perform_create(self, serializer, *args, **kwargs):
         user = serializer.save(*args, **kwargs)
         self._generate_code(user)
+
+        try:
+            accepted = str(self.request.data.get('accepted_terms', '')).lower() in ('true', '1', 'yes', 'on')
+            if accepted:
+                from api.views_legal import record_signup_consent, client_ip
+                record_signup_consent(
+                    user,
+                    context='registration',
+                    version=str(self.request.data.get('terms_version') or '2026-12')[:40],
+                    ip_address=client_ip(self.request),
+                )
+        except Exception:
+            pass
         
         from djoser import signals
         from djoser.compat import get_user_email
@@ -408,7 +433,7 @@ class PublicOrganizerProfileView(APIView):
         try:
             profile = OrganizerProfile.objects.get(pk=pk)
         except OrganizerProfile.DoesNotExist:
-            return Response({'error': 'Organizer not found'}, status=404)
+            return Response({'error': 'Organiser not found'}, status=404)
             
         # Get active events (Upcoming)
         from core.models import Event, FollowedOrganizer

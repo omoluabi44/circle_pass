@@ -83,7 +83,7 @@ export default function EditOrganizerModal({ organizer, token: propToken, onClos
           <div>
             <h2 className="text-lg font-bold text-foreground flex items-center gap-2">
               <Building2 className="w-5 h-5 text-primary" />
-              Edit Organizer Profile
+              Edit Organiser Profile
             </h2>
             <p className="text-xs text-muted-foreground mt-0.5">{organizer.company_name}</p>
           </div>
@@ -161,7 +161,7 @@ export default function EditOrganizerModal({ organizer, token: propToken, onClos
           {/* Organizer Profile */}
           <section className="space-y-4">
             <h3 className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-2">
-              <Building2 className="w-3.5 h-3.5" /> Organizer Profile
+              <Building2 className="w-3.5 h-3.5" /> Organiser Profile
             </h3>
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-1">Company / Brand Name</label>
@@ -189,7 +189,7 @@ export default function EditOrganizerModal({ organizer, token: propToken, onClos
                 rows={3}
                 value={form.bio}
                 onChange={e => set('bio', e.target.value)}
-                placeholder="Organizer bio / description"
+                placeholder="Organiser bio / description"
               />
             </div>
             <div>

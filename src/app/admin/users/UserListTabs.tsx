@@ -151,7 +151,7 @@ export default function UserListTabs({ users: initialUsers }: { users: User[] })
                         <Link
                           href={`/admin/organizers/${u.organizer_id}`}
                           className="px-2.5 py-1.5 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1.5"
-                          title="View Organizer Dashboard"
+                          title="View Organiser Dashboard"
                         >
                           <BarChart3 className="w-3.5 h-3.5" />
                           <span>View Dashboard</span>

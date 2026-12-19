@@ -87,7 +87,7 @@ export default function TransferEventModal({
             </div>
             {currentOrganizerName && (
               <div className="flex justify-between items-center">
-                <span className="text-muted-foreground font-medium">Current Organizer:</span>
+                <span className="text-muted-foreground font-medium">Current Organiser:</span>
                 <span className="font-semibold text-foreground">{currentOrganizerName}</span>
               </div>
             )}
@@ -102,7 +102,7 @@ export default function TransferEventModal({
                 mode === 'select' ? 'bg-background text-foreground shadow-sm' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
-              <Building2 className="w-3.5 h-3.5" /> Choose Existing Organizer
+              <Building2 className="w-3.5 h-3.5" /> Choose Existing Organiser
             </button>
             <button
               type="button"
@@ -119,11 +119,11 @@ export default function TransferEventModal({
           {mode === 'select' ? (
             <div>
               <label className="text-xs font-medium text-muted-foreground block mb-1.5">
-                Select New Organizer
+                Select New Organiser
               </label>
               {allOrganizers.length === 0 ? (
                 <p className="text-xs text-muted-foreground italic">
-                  No organizers loaded. Switch to "Enter User Email" above to transfer by email.
+                  No organisers loaded. Switch to "Enter User Email" above to transfer by email.
                 </p>
               ) : (
                 <select

@@ -66,7 +66,7 @@ export default function PricingPage() {
             </div>
 
             <Link href="/organizer/events/create" className="mt-8 block w-full bg-secondary text-secondary-foreground text-center font-medium py-3 rounded-xl border border-border hover:bg-secondary/80 transition-colors">
-              Create a Free Event
+              Create Event
             </Link>
           </div>
 
@@ -123,7 +123,7 @@ export default function PricingPage() {
             </div>
 
             <Link href="/organizer/events/create" className="mt-8 block w-full bg-white text-primary text-center font-bold py-3 rounded-xl hover:bg-gray-50 transition-colors">
-              Create Your Event
+              Create Event
             </Link>
           </div>
         </div>
