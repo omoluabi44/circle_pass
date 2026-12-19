@@ -1,5 +1,7 @@
+from django.contrib.auth import get_user_model
 from rest_framework_simplejwt.authentication import JWTAuthentication
 from rest_framework_simplejwt.exceptions import AuthenticationFailed, InvalidToken
+from rest_framework_simplejwt.settings import api_settings
 
 
 class AllowInactiveJWTAuthentication(JWTAuthentication):
@@ -10,14 +12,15 @@ class AllowInactiveJWTAuthentication(JWTAuthentication):
     """
 
     def get_user(self, validated_token):
+        user_model = get_user_model()
         try:
-            user_id = validated_token[self.user_id_claim]
+            user_id = validated_token[api_settings.USER_ID_CLAIM]
         except KeyError:
             raise InvalidToken("Token contained no recognizable user identification")
 
         try:
-            user = self.user_model.objects.get(**{self.user_id_field: user_id})
-        except self.user_model.DoesNotExist:
+            user = user_model.objects.get(**{api_settings.USER_ID_FIELD: user_id})
+        except user_model.DoesNotExist:
             raise AuthenticationFailed("User not found", code="user_not_found")
 
         # Deliberately do not reject inactive (unverified) users here.
