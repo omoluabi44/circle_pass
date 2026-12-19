@@ -40,6 +40,11 @@ class EmailUnsubscribeView(APIView):
     """
     permission_classes = [AllowAny]
 
+    def _newsletter_inactive(self, email):
+        from core.models import NewsletterSubscriber
+        sub = NewsletterSubscriber.objects.filter(email__iexact=email).first()
+        return bool(sub and not sub.is_active)
+
     def get(self, request):
         email = read_unsubscribe_token(request.query_params.get('token', ''))
         if not email:
@@ -49,7 +54,7 @@ class EmailUnsubscribeView(APIView):
             )
         return Response({
             'email': mask_email(email),
-            'unsubscribed': is_email_opted_out(email),
+            'unsubscribed': is_email_opted_out(email) or self._newsletter_inactive(email),
         })
 
     def post(self, request):
@@ -63,6 +68,11 @@ class EmailUnsubscribeView(APIView):
 
         EmailOptOut.objects.get_or_create(
             email=email, defaults={'reason': 'Unsubscribed from email link'},
+        )
+        from django.utils import timezone
+        from core.models import NewsletterSubscriber
+        NewsletterSubscriber.objects.filter(email__iexact=email).update(
+            is_active=False, unsubscribed_at=timezone.now(),
         )
         return Response({
             'detail': 'You have been unsubscribed from CirclePass emails.',

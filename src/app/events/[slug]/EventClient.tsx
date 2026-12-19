@@ -482,9 +482,18 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   </div>
                 </div>
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-6 leading-tight uppercase">
+              <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-4 leading-tight">
                 {event.title}
               </h1>
+              {Array.isArray(event.tags) && event.tags.length > 0 && (
+                <div className="flex flex-wrap gap-2 mb-6">
+                  {event.tags.map((tag: string) => (
+                    <span key={tag} className="px-3 py-1 rounded-full bg-secondary text-foreground text-xs font-semibold border border-border">
+                      {tag}
+                    </span>
+                  ))}
+                </div>
+              )}
               
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-border">
                 <div className="flex items-start gap-4">
@@ -943,7 +952,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   <button 
                     onClick={() => {
                       if (!session?.accessToken) {
-                        toast.error("Please login to message the organizer.");
+                        toast.error("Please login to message the organiser.");
                         router.push("/login");
                         return;
                       }

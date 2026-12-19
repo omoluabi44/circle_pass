@@ -19,7 +19,7 @@ export function FooterNewsletter() {
       const res = await fetch(`${API_URL}/newsletter/subscribe/`, {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ email }),
+        body: JSON.stringify({ email, source_page: typeof window !== "undefined" ? window.location.pathname : "/" }),
       });
       const data = await res.json();
       

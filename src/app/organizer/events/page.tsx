@@ -4,6 +4,7 @@ import Link from "next/link";
 import { PlusCircle, AlertCircle, CheckCircle, Clock } from "lucide-react";
 import { redirect } from "next/navigation";
 import { EventImage } from "@/components/ui/EventImage";
+import { DuplicateEventButton } from "@/components/organizer/DuplicateEventButton";
 
 export default async function EventsPage() {
   const session = await getSession();
@@ -104,17 +105,20 @@ export default async function EventsPage() {
                   </div>
                 )}
                 
-                <div className="flex items-center justify-between mt-2 pt-3 border-t border-border/50">
+                <div className="flex items-center justify-between mt-2 pt-3 border-t border-border/50 gap-2">
                   <div className="text-xs text-muted-foreground font-medium">
                     <span className="block text-foreground">{lagosDate(event.start_time)}</span>
                     <span>{lagosTime(event.start_time)}</span>
                   </div>
-                  <Link 
-                    href={`/organizer/events/${event.id}`} 
-                    className="bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold transition-colors"
-                  >
-                    Manage Event
-                  </Link>
+                  <div className="flex items-center gap-2">
+                    <DuplicateEventButton eventId={event.id} eventTitle={event.title} token={session.accessToken} compact />
+                    <Link 
+                      href={`/organizer/events/${event.id}`} 
+                      className="bg-primary/10 text-primary hover:bg-primary hover:text-primary-foreground px-4 py-2 rounded-lg text-sm font-bold transition-colors"
+                    >
+                      Manage Event
+                    </Link>
+                  </div>
                 </div>
               </div>
             ))}
@@ -168,10 +172,13 @@ export default async function EventsPage() {
                       <div>{lagosDate(event.start_time)}</div>
                       <div className="text-muted-foreground">{lagosTime(event.start_time)}</div>
                     </td>
-                    <td className="px-6 py-4 text-right space-x-3">
-                      <Link href={`/organizer/events/${event.id}`} className="text-primary hover:text-primary/80 font-bold bg-primary/10 px-4 py-2 rounded-lg transition-colors inline-block">
-                        Manage
-                      </Link>
+                    <td className="px-6 py-4 text-right">
+                      <div className="inline-flex items-center gap-2 justify-end">
+                        <DuplicateEventButton eventId={event.id} eventTitle={event.title} token={session.accessToken} compact />
+                        <Link href={`/organizer/events/${event.id}`} className="text-primary hover:text-primary/80 font-bold bg-primary/10 px-4 py-2 rounded-lg transition-colors inline-block">
+                          Manage
+                        </Link>
+                      </div>
                     </td>
                   </tr>
                 ))}

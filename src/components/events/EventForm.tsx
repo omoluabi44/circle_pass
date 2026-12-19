@@ -34,6 +34,7 @@ function getLocalDatetimeString(dateString: string | null | undefined): string {
 }
 
 export default function EventForm({ initialData, eventId }: { initialData?: any; eventId?: string }) {
+  const { data: session } = useSession();
   const [locationQuery, setLocationQuery] = useState("");
   const [isTBA, setIsTBA] = useState(false);
   const [suggestions, setSuggestions] = useState<any[]>([]);
@@ -44,7 +45,23 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
   const [slugEdited, setSlugEdited] = useState(false);
   const [slugState, setSlugState] = useState<{ checking: boolean; available: boolean | null; reason?: string; suggestion?: string }>({ checking: false, available: null });
   const [coverPreview, setCoverPreview] = useState<string>("");
+  const [copiedCoverUrl, setCopiedCoverUrl] = useState<string>("");
   const [showPreview, setShowPreview] = useState(false);
+  const [savedVenues, setSavedVenues] = useState<any[]>([]);
+  const [organizerEvents, setOrganizerEvents] = useState<any[]>([]);
+  const [copySourceId, setCopySourceId] = useState<string>("");
+  const [copying, setCopying] = useState(false);
+  const [copyParts, setCopyParts] = useState<Record<string, boolean>>({
+    flyer_banner: true,
+    description: true,
+    tickets: true,
+    lineup: true,
+    event_tags: true,
+    social_links: true,
+    faqs: true,
+    settings: true,
+  });
+  const [customTag, setCustomTag] = useState("");
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -66,6 +83,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     age_restriction: "",
     dress_code: "",
     lineup: "",
+    tags: [] as string[],
+    waitlist_enabled: false,
     personalized_dp_enabled: false,
     has_onsite_services: false,
   instagram_handle: "",
@@ -115,6 +134,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         age_restriction: initialData.age_restriction || "",
         dress_code: initialData.dress_code || "",
         lineup: initialData.lineup || "",
+        tags: Array.isArray(initialData.tags) ? initialData.tags : [],
+        waitlist_enabled: Boolean(initialData.waitlist_enabled),
         personalized_dp_enabled: initialData.personalized_dp_enabled || false,
         has_onsite_services: initialData.has_onsite_services || false,
         instagram_handle: initialData.instagram_handle || "",
@@ -144,11 +165,63 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     }
   }, [initialData]);
 
+  // Load previously used venues and (on Create Event) the organiser's other events.
   useEffect(() => {
-    if (!locationQuery || locationQuery.length < 3 || locationQuery === formData.venue) {
+    const token = (session as any)?.accessToken;
+    if (!token) return;
+    let cancelled = false;
+    fetch(`${API}/organizer/venues/`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        if (!cancelled && Array.isArray(data)) setSavedVenues(data);
+      })
+      .catch(() => {});
+    if (!eventId) {
+      fetch(`${API}/events/`, { headers: { Authorization: `Bearer ${token}` } })
+        .then((res) => (res.ok ? res.json() : []))
+        .then((data) => {
+          const list = Array.isArray(data) ? data : (data.results || []);
+          if (!cancelled) setOrganizerEvents(list);
+        })
+        .catch(() => {});
+    }
+    return () => {
+      cancelled = true;
+    };
+  }, [session, eventId]);
+
+  const savedVenueSuggestions = (query: string) => {
+    const needle = query.trim().toLowerCase();
+    return savedVenues
+      .filter((v) => {
+        if (!needle) return true;
+        return `${v.name || ""} ${v.address || ""} ${v.city || ""} ${v.state || ""}`.toLowerCase().includes(needle);
+      })
+      .slice(0, 5)
+      .map((v) => ({
+        id: `venue-${v.id}`,
+        displayName: v.name,
+        fullText: [v.address, v.city, v.state].filter(Boolean).join(", "),
+        venue: v,
+      }));
+  };
+
+  useEffect(() => {
+    if (!locationQuery || locationQuery === formData.venue) {
       setSuggestions([]);
       return;
     }
+
+    const query = locationQuery.trim();
+    const savedMatches = savedVenueSuggestions(query);
+    if (query.length < 3) {
+      setSuggestions(savedMatches);
+      setShowSuggestions(savedMatches.length > 0);
+      return;
+    }
+
+    setSuggestions(savedMatches);
+    setShowSuggestions(savedMatches.length > 0);
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
@@ -164,7 +237,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
               "X-Goog-Api-Key": googleKey,
             },
             body: JSON.stringify({
-              input: locationQuery,
+              input: query,
               includedRegionCodes: ["ng"],
               languageCode: "en",
             }),
@@ -182,7 +255,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
                   "",
                 fullText: s.placePrediction.text?.text || "",
               }));
-            setSuggestions(list);
+            setSuggestions([...savedMatches, ...list]);
             setShowSuggestions(true);
             setIsSearching(false);
             return;
@@ -194,7 +267,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
 
       // OpenStreetMap fallback (works without an API key).
       try {
-        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationQuery)}&addressdetails=1&limit=5`);
+        const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(query)}&addressdetails=1&limit=5`);
         const data = await res.json();
         const list = (Array.isArray(data) ? data : []).map((place: any) => ({
           id: String(place.place_id || place.osm_id || place.display_name),
@@ -202,7 +275,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
           fullText: place.display_name,
           raw: place,
         }));
-        setSuggestions(list);
+        setSuggestions([...savedMatches, ...list]);
         setShowSuggestions(true);
       } catch (err) {
         console.error("Location search failed", err);
@@ -212,10 +285,27 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     }, 450);
 
     return () => clearTimeout(timer);
-  }, [locationQuery, formData.venue]);
+  }, [locationQuery, formData.venue, savedVenues]);
 
   const handleSelectLocation = async (place: any) => {
     setShowSuggestions(false);
+
+    // Previously used venue picked from the organiser's saved list.
+    if (place.venue) {
+      const v = place.venue;
+      setFormData(prev => ({
+        ...prev,
+        venue: v.name || "",
+        location_name: prev.location_name || v.name || "",
+        city: v.city || "",
+        state: v.state || "",
+        country: v.country || "Nigeria",
+        latitude: v.latitude ?? null,
+        longitude: v.longitude ?? null,
+      }));
+      setLocationQuery(v.name || "");
+      return;
+    }
 
     // Google Places details: name, full address, city, state, country, pin.
     if (place.placeId) {
@@ -325,7 +415,6 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     return () => clearTimeout(timer);
   }, [slug, eventId]);
 
-  const { data: session } = useSession();
   const [resendStatus, setResendStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
@@ -393,6 +482,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
 
   const handleFileChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     if (e.target.files && e.target.files[0]) {
+      setCopiedCoverUrl("");
       setFormData({ ...formData, cover_image: e.target.files[0] });
       try {
         setCoverPreview(URL.createObjectURL(e.target.files[0]));
@@ -556,6 +646,13 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('age_restriction', formData.age_restriction);
       payload.append('dress_code', formData.dress_code);
       payload.append('lineup', formData.lineup);
+      const effectiveTags = Array.from(new Set([
+        ...(formData.tags || []),
+        formData.age_restriction.trim(),
+        formData.dress_code.trim(),
+      ].filter(Boolean)));
+      payload.append('tags', JSON.stringify(effectiveTags));
+      payload.append('waitlist_enabled', String(Boolean(formData.waitlist_enabled)));
       payload.append('personalized_dp_enabled', String(formData.personalized_dp_enabled));
       payload.append('has_onsite_services', String(formData.has_onsite_services));
       payload.append('instagram_handle', formData.instagram_handle);
@@ -566,6 +663,8 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       if (formData.cover_image) {
         const coverImageUrl = await uploadToS3(formData.cover_image as File, 'event_covers', session.accessToken as string);
         payload.append('cover_image', coverImageUrl);
+      } else if (copiedCoverUrl) {
+        payload.append('cover_image', copiedCoverUrl);
       }
       
       payload.append('ticket_types', JSON.stringify(ticketsWithKobo));
@@ -603,9 +702,125 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       </Link>
       
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">Create Event</h1>
+        <h1 className="text-3xl font-bold text-foreground">{eventId ? "Edit Event" : "Create Event"}</h1>
         <p className="text-muted-foreground mt-2">Fill in the details below to draft or publish your new event.</p>
       </header>
+
+      {!eventId && organizerEvents.length > 0 && (
+        <div className="bg-background border border-border rounded-xl p-4 mb-6">
+          <h3 className="text-sm font-bold text-foreground mb-1">Copy from another event</h3>
+          <p className="text-xs text-muted-foreground mb-3">Pick an event you ran before and tick the parts to bring in.</p>
+          <select
+            value={copySourceId}
+            onChange={(e) => setCopySourceId(e.target.value)}
+            className="w-full sm:max-w-sm border border-border rounded-lg p-2.5 text-sm bg-background mb-3"
+          >
+            <option value="">Select an event...</option>
+            {organizerEvents.map((ev: any) => (
+              <option key={ev.id} value={ev.id}>{ev.title}</option>
+            ))}
+          </select>
+          <div className="flex flex-wrap gap-x-5 gap-y-2 mb-3">
+            {[
+              ["flyer_banner", "Flyer and banner"],
+              ["description", "Description"],
+              ["tickets", "Tickets and tiers"],
+              ["lineup", "Lineup"],
+              ["event_tags", "Event tags"],
+              ["social_links", "Social links"],
+              ["faqs", "FAQs"],
+              ["settings", "Settings"],
+            ].map(([key, label]) => (
+              <label key={key} className="inline-flex items-center gap-2 text-xs font-medium text-foreground cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={Boolean(copyParts[key])}
+                  onChange={(e) => setCopyParts({ ...copyParts, [key]: e.target.checked })}
+                  className="w-4 h-4 accent-primary"
+                />
+                {label}
+              </label>
+            ))}
+          </div>
+          <button
+            type="button"
+            disabled={!copySourceId || copying}
+            onClick={async () => {
+              if (!copySourceId || !session?.accessToken) return;
+              setCopying(true);
+              try {
+                const parts = Object.entries(copyParts).filter(([, v]) => v).map(([k]) => k).join(",");
+                if (!parts) throw new Error("Tick at least one part to copy.");
+                const res = await fetch(`${API}/events/${copySourceId}/copy-data/?parts=${encodeURIComponent(parts)}`, {
+                  headers: { Authorization: `Bearer ${session.accessToken}` },
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.detail || "Could not load event data.");
+                setFormData(prev => {
+                  const next: any = { ...prev };
+                  if ("description" in data) next.description = data.description || "";
+                  if ("lineup" in data) next.lineup = data.lineup || "";
+                  if ("age_restriction" in data) next.age_restriction = data.age_restriction || "";
+                  if ("dress_code" in data) next.dress_code = data.dress_code || "";
+                  if (Array.isArray(data.tags)) next.tags = data.tags;
+                  if ("instagram_handle" in data) next.instagram_handle = data.instagram_handle || "";
+                  if ("tiktok_handle" in data) next.tiktok_handle = data.tiktok_handle || "";
+                  if ("whatsapp_group_link" in data) next.whatsapp_group_link = data.whatsapp_group_link || "";
+                  if (data.settings) {
+                    const st = data.settings;
+                    if (st.category) next.category = String(st.category);
+                    if (st.event_type) next.event_type = st.event_type;
+                    next.is_online = Boolean(st.is_online || st.event_type === "ONLINE");
+                    if (st.capacity !== undefined) next.capacity = st.capacity;
+                    next.absorb_fees = Boolean(st.absorb_fees);
+                    next.personalized_dp_enabled = Boolean(st.personalized_dp_enabled);
+                    next.waitlist_enabled = Boolean(st.waitlist_enabled);
+                    next.has_onsite_services = Boolean(st.has_onsite_services);
+                    if (st.venue) {
+                      next.venue = st.venue.name || "";
+                      next.country = st.country || next.country;
+                      next.state = st.state || next.state;
+                      next.city = st.city || next.city;
+                      next.location_name = st.location_name || next.location_name;
+                      next.latitude = st.venue.latitude ?? next.latitude;
+                      next.longitude = st.venue.longitude ?? next.longitude;
+                    }
+                  }
+                  return next;
+                });
+                if (data.cover_image) {
+                  setCopiedCoverUrl(data.cover_image);
+                  setCoverPreview(data.cover_image);
+                }
+                if (Array.isArray(data.ticket_types) && data.ticket_types.length > 0) {
+                  setTicketTypes(data.ticket_types.map((t: any) => ({
+                    name: t.name || "General Admission",
+                    tier: t.tier || "REGULAR",
+                    description: t.description || "",
+                    price: String(Math.round(Number(t.price || 0) / 100)),
+                    quantity: t.quantity ?? 100,
+                    sale_start: "",
+                    sale_end: "",
+                    sale_start_on_previous_sellout: Boolean(t.sale_start_on_previous_sellout),
+                    is_active: t.is_active !== false,
+                  })));
+                }
+                if (data.settings?.venue?.name) {
+                  setLocationQuery(data.settings.venue.name);
+                }
+                toast.success("Selected parts copied. Review the details and save your event.");
+              } catch (err: any) {
+                toast.error(err.message || "Could not copy event details.");
+              } finally {
+                setCopying(false);
+              }
+            }}
+            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-50"
+          >
+            {copying ? "Copying..." : "Copy selected"}
+          </button>
+        </div>
+      )}
 
       {session?.user && (session.user as any).isEmailVerified === false && (
         <div className="bg-amber-500/10 text-amber-800 dark:text-amber-300 p-4 rounded-lg mb-6 flex flex-col sm:flex-row sm:items-center gap-3 border border-amber-500/30">
@@ -905,6 +1120,92 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
               <label className="block text-sm font-medium text-muted-foreground mb-1">Dress Code</label>
               <input type="text" placeholder="e.g. Casual, Black Tie" className="w-full border border-border rounded-lg p-2.5 outline-none"
                 value={formData.dress_code} onChange={e => setFormData({...formData, dress_code: e.target.value})} />
+            </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Event Tags</label>
+              <p className="text-xs text-muted-foreground mb-2">
+                Age restriction and dress code are added automatically. Add extra tags so people can search and filter events.
+              </p>
+              <div className="flex flex-wrap gap-2">
+                {["18+", "21+", "Outdoor", "Free drinks", "Parking", "Free entry", "Family friendly", "Live music", "Networking", "Food & drinks"].map((tag) => {
+                  const isAge = tag === "18+" || tag === "21+";
+                  const active = isAge
+                    ? formData.age_restriction.trim().toLowerCase() === tag.toLowerCase()
+                    : formData.tags.some((t) => t.toLowerCase() === tag.toLowerCase());
+                  return (
+                    <button
+                      key={tag}
+                      type="button"
+                      onClick={() => {
+                        if (isAge) {
+                          setFormData({ ...formData, age_restriction: active ? "" : tag });
+                        } else {
+                          const exists = formData.tags.some((t) => t.toLowerCase() === tag.toLowerCase());
+                          setFormData({
+                            ...formData,
+                            tags: exists
+                              ? formData.tags.filter((t) => t.toLowerCase() !== tag.toLowerCase())
+                              : [...formData.tags, tag],
+                          });
+                        }
+                      }}
+                      className={`px-3 py-1 rounded-full text-xs font-semibold border transition-colors ${
+                        active
+                          ? "bg-primary text-primary-foreground border-primary"
+                          : "bg-background text-muted-foreground border-border hover:border-primary/50"
+                      }`}
+                    >
+                      {tag}
+                    </button>
+                  );
+                })}
+              </div>
+              <div className="flex flex-wrap items-center gap-2 mt-3">
+                {formData.tags.filter((t) => !["18+", "21+", "Outdoor", "Free drinks", "Parking", "Free entry", "Family friendly", "Live music", "Networking", "Food & drinks"].some((s) => s.toLowerCase() === t.toLowerCase())).map((tag) => (
+                  <span key={tag} className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-semibold bg-primary/10 text-primary border border-primary/20">
+                    {tag}
+                    <button
+                      type="button"
+                      onClick={() => setFormData({ ...formData, tags: formData.tags.filter((t) => t !== tag) })}
+                      className="text-primary/70 hover:text-primary"
+                      aria-label={`Remove ${tag}`}
+                    >
+                      ×
+                    </button>
+                  </span>
+                ))}
+                <input
+                  type="text"
+                  value={customTag}
+                  onChange={(e) => setCustomTag(e.target.value)}
+                  placeholder="Add a custom tag..."
+                  maxLength={40}
+                  className="flex-1 min-w-[180px] border border-border rounded-lg p-2 outline-none text-sm"
+                  onKeyDown={(e) => {
+                    if (e.key === "Enter") {
+                      e.preventDefault();
+                      const value = customTag.trim();
+                      if (value && !formData.tags.some((t) => t.toLowerCase() === value.toLowerCase())) {
+                        setFormData({ ...formData, tags: [...formData.tags, value] });
+                      }
+                      setCustomTag("");
+                    }
+                  }}
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    const value = customTag.trim();
+                    if (value && !formData.tags.some((t) => t.toLowerCase() === value.toLowerCase())) {
+                      setFormData({ ...formData, tags: [...formData.tags, value] });
+                    }
+                    setCustomTag("");
+                  }}
+                  className="px-3 py-2 rounded-lg bg-secondary border border-border text-xs font-bold text-foreground hover:bg-secondary/70"
+                >
+                  Add tag
+                </button>
+              </div>
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-muted-foreground mb-1">Lineup / Artists</label>

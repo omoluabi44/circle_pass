@@ -49,7 +49,7 @@ export default function AdminLayout({
             <h4 className="px-3 text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Platform</h4>
             <Link href="/admin/users" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${(pathname.startsWith('/admin/users') || pathname.startsWith('/admin/organizers')) ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <Users className="w-5 h-5" />
-              Users & Organizers
+              Users & Organisers
             </Link>
             <Link href="/admin/events" className={`flex items-center justify-between px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/events') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <div className="flex items-center gap-3">
@@ -83,6 +83,10 @@ export default function AdminLayout({
             <Link href="/admin/support" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/support') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <HeartHandshake className="w-5 h-5" />
               Support
+            </Link>
+            <Link href="/admin/newsletter" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/newsletter') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+              <Mail className="w-5 h-5" />
+              Newsletter
             </Link>
             <Link href="/admin/passcontrol" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/passcontrol') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <ScanLine className="w-5 h-5" />
@@ -188,6 +192,9 @@ export default function AdminLayout({
                 <h4 className="px-3 text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Operations</h4>
                 <Link href="/admin/support" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/support') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                   <HeartHandshake className="w-5 h-5" /> Support
+                </Link>
+                <Link href="/admin/newsletter" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/newsletter') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+                  <Mail className="w-5 h-5" /> Newsletter
                 </Link>
                 <Link href="/admin/passcontrol" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/passcontrol') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                   <ScanLine className="w-5 h-5" /> PassControl Scanner

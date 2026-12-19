@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Activity, PauseCircle, PlayCircle, ListPlus, Users, ArrowLeft, Ticket, RefreshCw, Share2, Link as LinkIcon, MessageCircle, Music2, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { ShareLinksPanel } from "@/components/organizer/ShareLinksPanel";
+import { DuplicateEventButton } from "@/components/organizer/DuplicateEventButton";
 import { formatLagosDate } from "@/lib/time";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import Link from "next/link";
@@ -189,6 +190,9 @@ export default function RealTimeEventDashboard() {
           </div>
           
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {id && session?.accessToken && (
+              <DuplicateEventButton eventId={id} eventTitle={overview.title} token={session.accessToken} />
+            )}
             <div className="relative">
               <button
                 onClick={() => {

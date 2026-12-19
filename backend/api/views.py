@@ -591,6 +591,10 @@ class EventViewSet(viewsets.ModelViewSet):
             is_online_bool = is_online.lower() == 'true'
             qs = qs.filter(is_online=is_online_bool)
 
+        tag = self.request.query_params.get('tag', None)
+        if tag:
+            qs = qs.filter(tags__contains=[tag.strip()])
+
         upcoming = self.request.query_params.get('upcoming', None)
         if upcoming and upcoming.lower() == 'true':
             from django.utils import timezone
@@ -694,6 +698,177 @@ class EventViewSet(viewsets.ModelViewSet):
 
         return qs
 
+    @action(detail=True, methods=['post'], permission_classes=[IsOrganizerOrAdmin], url_path='duplicate')
+    def duplicate(self, request, pk=None):
+        """Create a new draft copied from this event (Part 2 item 31).
+
+        Copies event details, flyer, ticket tiers and custom fields. Clears the
+        dates, sales and attendee data. With as_new_edition=true the copy joins
+        the same series so editions can be compared later.
+        """
+        from core.models import Event as EventModel, TicketType, EventCustomField
+        from api.serializers import normalize_event_slug, next_available_slug
+
+        source = self.get_object()
+        as_new_edition = bool(request.data.get('as_new_edition'))
+        series_name = (source.series_name or '').strip()
+        edition_number = 1
+        if as_new_edition:
+            if not series_name:
+                series_name = source.title
+                source.series_name = series_name
+                source.edition_number = source.edition_number or 1
+                source.save(update_fields=['series_name', 'edition_number'])
+            last = (
+                EventModel.objects.filter(series_name=series_name)
+                .order_by('-edition_number')
+                .values_list('edition_number', flat=True)
+                .first()
+            ) or 1
+            edition_number = max(int(last or 1), int(source.edition_number or 1)) + 1
+
+        base_slug = normalize_event_slug(source.slug or source.title)
+        new_slug = next_available_slug(base_slug)
+        if as_new_edition:
+            title = f"{source.title} - Edition {edition_number}"
+        else:
+            title = f"{source.title} (Copy)"
+
+        new_event = EventModel.objects.create(
+            organizer=source.organizer,
+            category=source.category,
+            venue=source.venue,
+            title=title[:255],
+            slug=new_slug,
+            description=source.description,
+            cover_image=source.cover_image,
+            event_type=source.event_type,
+            country=source.country,
+            state=source.state,
+            city=source.city,
+            start_time=None,
+            end_time=None,
+            capacity=source.capacity,
+            organizer_contact=source.organizer_contact,
+            notification_email=source.notification_email,
+            instagram_handle=source.instagram_handle,
+            tiktok_handle=source.tiktok_handle,
+            whatsapp_group_link=source.whatsapp_group_link,
+            location_name=source.location_name,
+            emergency_contact=source.emergency_contact,
+            age_restriction=source.age_restriction,
+            dress_code=source.dress_code,
+            lineup=source.lineup,
+            tags=list(source.tags or []),
+            series_name=series_name,
+            edition_number=edition_number,
+            status='DRAFT',
+            is_online=source.is_online,
+            absorb_fees=source.absorb_fees,
+            personalized_dp_enabled=source.personalized_dp_enabled,
+            sales_paused=False,
+            waitlist_enabled=source.waitlist_enabled,
+            has_onsite_services=source.has_onsite_services,
+            page_views=0,
+        )
+
+        for tt in source.ticket_types.all():
+            TicketType.objects.create(
+                event=new_event,
+                tier=tt.tier,
+                name=tt.name,
+                description=tt.description,
+                price=tt.price,
+                quantity=tt.quantity,
+                quantity_sold=0,
+                sale_start=None,
+                sale_end=None,
+                sale_start_on_previous_sellout=tt.sale_start_on_previous_sellout,
+                is_active=tt.is_active,
+                sort_order=tt.sort_order,
+            )
+
+        for field in source.custom_fields.all():
+            EventCustomField.objects.create(
+                event=new_event,
+                label=field.label,
+                field_type=field.field_type,
+                options=list(field.options or []),
+                required=field.required,
+                position=field.position,
+            )
+
+        from api.serializers import EventSerializer
+        data = EventSerializer(new_event, context={'request': request}).data
+        return Response(data, status=status.HTTP_201_CREATED)
+
+    @action(detail=True, methods=['get'], permission_classes=[IsOrganizerOrAdmin], url_path='copy-data')
+    def copy_data(self, request, pk=None):
+        """Return selected parts of an event for Create Event -> Copy from another event."""
+        source = self.get_object()
+        parts = {
+            part.strip()
+            for part in (request.query_params.get('parts') or '').split(',')
+            if part.strip()
+        }
+        data = {'id': source.id, 'title': source.title}
+        if 'flyer_banner' in parts:
+            data['cover_image'] = source.cover_image or ''
+        if 'description' in parts:
+            data['description'] = source.description or ''
+        if 'lineup' in parts:
+            data['lineup'] = source.lineup or ''
+        if 'event_tags' in parts:
+            data['age_restriction'] = source.age_restriction or ''
+            data['dress_code'] = source.dress_code or ''
+            data['tags'] = list(source.tags or [])
+        if 'social_links' in parts:
+            data['instagram_handle'] = source.instagram_handle or ''
+            data['tiktok_handle'] = source.tiktok_handle or ''
+            data['whatsapp_group_link'] = source.whatsapp_group_link or ''
+        if 'faqs' in parts:
+            data['faqs'] = []
+        if 'tickets' in parts:
+            data['ticket_types'] = [
+                {
+                    'name': tt.name,
+                    'tier': tt.tier,
+                    'description': tt.description,
+                    'price': tt.price,
+                    'quantity': tt.quantity,
+                    'sort_order': tt.sort_order,
+                    'sale_start_on_previous_sellout': tt.sale_start_on_previous_sellout,
+                    'is_active': tt.is_active,
+                }
+                for tt in source.ticket_types.all()
+            ]
+        if 'settings' in parts:
+            venue = source.venue
+            data['settings'] = {
+                'category': source.category_id,
+                'event_type': source.event_type,
+                'is_online': source.is_online,
+                'capacity': source.capacity,
+                'absorb_fees': source.absorb_fees,
+                'personalized_dp_enabled': source.personalized_dp_enabled,
+                'waitlist_enabled': source.waitlist_enabled,
+                'has_onsite_services': source.has_onsite_services,
+                'venue': (
+                    {
+                        'name': venue.name,
+                        'location': venue.location,
+                        'latitude': float(venue.latitude) if venue.latitude is not None else None,
+                        'longitude': float(venue.longitude) if venue.longitude is not None else None,
+                    }
+                    if venue else None
+                ),
+                'city': source.city,
+                'state': source.state,
+                'country': source.country,
+                'location_name': source.location_name,
+            }
+        return Response(data)
+
     @action(detail=False, methods=['get'], permission_classes=[AllowAny], url_path='check-slug')
     def check_slug(self, request):
         """Real-time availability for the custom event link box."""
@@ -750,7 +925,7 @@ class EventViewSet(viewsets.ModelViewSet):
     def get_object(self):
         obj = super().get_object()
         user = self.request.user
-        manage_only_actions = {'overview', 'analytics'}
+        manage_only_actions = {'overview', 'analytics', 'copy_data'}
         if user.is_authenticated and (
             self.request.method not in permissions.SAFE_METHODS
             or getattr(self, 'action', None) in manage_only_actions

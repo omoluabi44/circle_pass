@@ -39,6 +39,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
   const locationParam = (searchParams?.location || "any").toLowerCase();
   const dateParam = (searchParams?.date || "any").toLowerCase();
   const tabParam = (searchParams?.tab || "").toLowerCase();
+  const tagParam = (searchParams?.tag || "").trim();
 
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">(tabParam === "past" ? "past" : "upcoming");
   const [activeCategory, setActiveCategory] = useState<string>(
@@ -107,6 +108,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             price: formatPrice(e.ticket_types),
             image: imageUrl,
             category: catName.toUpperCase(),
+            tags: Array.isArray(e.tags) ? e.tags : [],
             almostSoldOut: (() => {
               const tiers = e.ticket_types || [];
               const cap = tiers.reduce((s: number, t: any) => s + (t.quantity || 0), 0);
@@ -166,6 +168,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
     .filter(e => {
       if (e.status !== activeTab) return false;
       if (activeCategory !== "ALL" && e.category !== activeCategory) return false;
+      if (tagParam && !(e.tags || []).some((t: string) => t.toLowerCase() === tagParam.toLowerCase())) return false;
       if (locationParam && locationParam !== "any") {
         const haystack = `${e.venueName} ${e.venueLocation} ${e.location} ${e.city} ${e.state}`.toLowerCase();
         const stateStr = (e.state || "").toLowerCase();
@@ -232,6 +235,28 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                 <option key={state} value={state.toLowerCase()}>{state}</option>
               ))}
             </select>
+          </div>
+          <div className="mb-8 flex flex-col items-center w-full max-w-4xl">
+            <span className="text-xs text-muted-foreground mb-2 font-medium">Filter by event tag:</span>
+            <div className="flex items-center gap-2 bg-card border border-border/80 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm text-foreground">
+              <select
+                aria-label="Filter events by tag"
+                value={tagParam}
+                onChange={(e) => {
+                  const params = new URLSearchParams(window.location.search);
+                  if (!e.target.value) params.delete("tag");
+                  else params.set("tag", e.target.value);
+                  const qs = params.toString();
+                  window.location.href = qs ? `/events?${qs}` : "/events";
+                }}
+                className="bg-transparent border-none outline-none cursor-pointer text-foreground font-semibold"
+              >
+                <option value="">All tags</option>
+                {Array.from(new Set(events.flatMap((e: any) => e.tags || []))).map((tag: any) => (
+                  <option key={tag} value={tag}>{tag}</option>
+                ))}
+              </select>
+            </div>
           </div>
         </div>
 

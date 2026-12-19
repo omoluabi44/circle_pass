@@ -43,7 +43,7 @@ from .views_discount import EventDiscountListCreateView, EventDiscountDetailView
 from .views_referral import EventReferralListCreateView, EventReferralDetailView
 from .views_announcement import EventAnnouncementListCreateView
 from .views_custom_fields import EventCustomFieldListCreateView, EventCustomFieldDetailView, PublicEventCustomFieldListView
-from .views_newsletter import NewsletterSubscribeView
+from .views_newsletter import NewsletterSubscribeView, AdminNewsletterSubscribersView, AdminNewsletterCampaignsView
 from .views_upload import PresignedUrlView
 
 from .views_admin import (
@@ -190,6 +190,8 @@ urlpatterns = [
     
     # Newsletter
     path('newsletter/subscribe/', NewsletterSubscribeView.as_view(), name='newsletter_subscribe'),
+    path('admin/newsletter/subscribers/', AdminNewsletterSubscribersView.as_view(), name='admin_newsletter_subscribers'),
+    path('admin/newsletter/campaigns/', AdminNewsletterCampaignsView.as_view(), name='admin_newsletter_campaigns'),
 
     # Email preferences (unsubscribe links)
     path('email/unsubscribe/', EmailUnsubscribeView.as_view(), name='email_unsubscribe'),

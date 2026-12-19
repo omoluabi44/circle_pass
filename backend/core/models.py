@@ -154,6 +154,11 @@ class Event(models.Model):
     age_restriction = models.CharField(max_length=50, blank=True, help_text="e.g., '18+', 'None', '21 and over'")
     dress_code = models.CharField(max_length=100, blank=True, help_text="e.g., 'Casual', 'Black Tie', 'No specific dress code'")
     lineup = models.TextField(blank=True, help_text="Lineup or artists where applicable")
+    # Event tags (Part 2 item 32): age limit, dress code, Outdoor, Free drinks, Parking...
+    tags = models.JSONField(default=list, blank=True, help_text="Event tags for display, search and filters.")
+    # Event series (Part 2 item 31): links repeated editions for Event Intelligence.
+    series_name = models.CharField(max_length=255, blank=True, default='')
+    edition_number = models.PositiveIntegerField(default=1)
     
     # Settings & Status
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='DRAFT')
@@ -886,9 +891,40 @@ class WaitlistEntry(models.Model):
 class NewsletterSubscriber(models.Model):
     email = models.EmailField(unique=True)
     subscribed_at = models.DateTimeField(auto_now_add=True)
+    source_page = models.CharField(max_length=255, blank=True, default='')
+    is_active = models.BooleanField(default=True)
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
 
     def __str__(self):
         return self.email
+
+
+class NewsletterCampaign(models.Model):
+    STATUS_CHOICES = (
+        ('DRAFT', 'Draft'),
+        ('SENDING', 'Sending'),
+        ('SENT', 'Sent'),
+        ('FAILED', 'Failed'),
+    )
+    subject = models.CharField(max_length=255)
+    banner_url = models.URLField(max_length=500, blank=True, default='')
+    body_text = models.TextField()
+    button_text = models.CharField(max_length=100, blank=True, default='')
+    button_url = models.URLField(max_length=500, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')
+    recipients_count = models.PositiveIntegerField(default=0)
+    sent_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    error_message = models.TextField(blank=True, default='')
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='newsletter_campaigns')
+    sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.subject} ({self.status})'
 
 
 class EmailOptOut(models.Model):

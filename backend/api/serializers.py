@@ -302,7 +302,7 @@ class EventSerializer(serializers.ModelSerializer):
             'id', 'organizer', 'organizer_name', 'organizer_logo', 'organizer_instagram', 'organizer_website', 'category', 'venue',
             'title', 'slug', 'description', 'cover_image', 'capacity', 'event_type',
             'country', 'state', 'city', 'location_name', 'organizer_contact', 'emergency_contact', 
-            'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'age_restriction', 'dress_code', 'lineup', 'personalized_dp_enabled',
+            'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number', 'personalized_dp_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
             'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email'
@@ -423,8 +423,9 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'category', 'category_name', 'venue', 'venue_name', 'latitude', 'longitude', 'title', 'slug', 'description', 'cover_image', 'capacity',
             'event_type', 'country', 'state', 'city', 'location_name', 'organizer_contact', 'notification_email', 'emergency_contact', 
-            'instagram_handle', 'tiktok_handle', 'has_onsite_services',
-            'age_restriction', 'dress_code', 'lineup', 'personalized_dp_enabled', 'sales_paused', 'waitlist_enabled',
+            'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'has_onsite_services',
+            'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number',
+            'personalized_dp_enabled', 'sales_paused', 'waitlist_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
         )
 
@@ -454,6 +455,31 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
 
         if 'title' in attrs:
             attrs['title'] = ' '.join((attrs['title'] or '').split())
+
+        if 'tags' in attrs:
+            raw_tags = attrs.get('tags') or []
+            if isinstance(raw_tags, str):
+                import json
+                try:
+                    raw_tags = json.loads(raw_tags)
+                except Exception:
+                    raw_tags = [t.strip() for t in raw_tags.split(',')]
+            if not isinstance(raw_tags, list):
+                raw_tags = []
+            cleaned = []
+            seen = set()
+            for tag in raw_tags:
+                text = ' '.join(str(tag or '').split()).strip()[:40]
+                if not text:
+                    continue
+                key = text.lower()
+                if key in seen:
+                    continue
+                seen.add(key)
+                cleaned.append(text)
+                if len(cleaned) >= 20:
+                    break
+            attrs['tags'] = cleaned
 
         # Four simple statuses for organisers: Draft, Published, Completed, Cancelled.
         if 'status' in attrs:
