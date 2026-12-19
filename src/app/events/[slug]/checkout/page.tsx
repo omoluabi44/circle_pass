@@ -1,6 +1,6 @@
 "use client";
 
-import React, { useState, useMemo, useEffect } from "react";
+import React, { useState, useMemo, useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { X, Ticket, Minus, Plus, AlertCircle, CheckCircle2, ArrowLeft, Users, Mail, Loader2 } from "lucide-react";
 import Link from "next/link";
@@ -12,6 +12,7 @@ import { usePaystack } from "@/hooks/usePaystack";
 import { useCart } from "@/context/CartContext";
 import { emailSuggestion } from "@/lib/email";
 import { EventImage } from "@/components/ui/EventImage";
+import { trackEvent, getTrackingAttribution } from "@/lib/tracking";
 
 type AttendeeFormState = {
   first_name: string;
@@ -303,6 +304,50 @@ export default function CheckoutPage() {
     if (totalQuantity === 0 && sendToAttendees) setSendToAttendees(false);
   }, [totalQuantity, sendToAttendees]);
 
+  // ── Conversion tracking (Part 2 item 74) ──────────────────────────────
+  const checkoutTrackedRef = useRef<string | null>(null);
+  const soldOutTrackedRef = useRef<string | null>(null);
+  const qtyTrackedRef = useRef<number>(0);
+
+  useEffect(() => {
+    if (!event?.id) return;
+    const key = `checkout:${event.id}`;
+    if (checkoutTrackedRef.current === key) return;
+    checkoutTrackedRef.current = key;
+    trackEvent("checkout_started", { eventId: event.id });
+  }, [event?.id]);
+
+  useEffect(() => {
+    if (!event?.id) return;
+    const key = String(event.id);
+    if (soldOutTrackedRef.current === key) return;
+    soldOutTrackedRef.current = key;
+    const now = new Date();
+    (event.ticket_types || []).forEach((t: any) => {
+      const saleEnded = Boolean(t.sale_end && now > new Date(t.sale_end));
+      const isSoldOut = Boolean(
+        t.is_sold_out || saleEnded || (t.quantity > 0 && (t.quantity_sold ?? 0) >= t.quantity)
+      );
+      if (isSoldOut) {
+        trackEvent("soldout_seen", {
+          eventId: event.id,
+          metadata: { tier: t.id, tier_name: t.name },
+        });
+      }
+    });
+  }, [event?.id]);
+
+  useEffect(() => {
+    if (!event?.id) return;
+    if (totalQuantity > 0 && qtyTrackedRef.current === 0) {
+      trackEvent("tickets_selected", {
+        eventId: event.id,
+        metadata: { quantity: totalQuantity },
+      });
+    }
+    qtyTrackedRef.current = totalQuantity;
+  }, [totalQuantity, event?.id]);
+
   const getAttendeeForm = (key: string): AttendeeFormState =>
     attendeeForms[key] || EMPTY_ATTENDEE;
 
@@ -403,6 +448,10 @@ export default function CheckoutPage() {
       if (!res.ok) {
         throw new Error(data.detail || "Failed to join waitlist.");
       }
+      trackEvent("waitlist_join", {
+        eventId: event.id,
+        metadata: { tier: waitlistTicketType, quantity: waitlistQuantity },
+      });
       setSuccessData({
         isWaitlist: true,
         message: data.detail || "You've been added to the waitlist! We will notify you if your request is accepted."
@@ -513,15 +562,18 @@ export default function CheckoutPage() {
         custom_field_responses: {
           ...customFieldValues,
         },
+        tracking: getTrackingAttribution(),
       } as any);
 
       if (response.payment_required && response.gateway === 'NOMBA' && response.nomba?.checkout_link) {
+        trackEvent("payment_started", { eventId: event.id, metadata: { gateway: "nomba" } });
         removeFromCart(event.id);
         window.location.href = response.nomba.checkout_link;
         return;
       }
 
       if (response.payment_required && (response as any).paystack?.access_code) {
+        trackEvent("payment_started", { eventId: event.id, metadata: { gateway: "paystack" } });
         initializePaystack({
           accessCode: (response as any).paystack.access_code,
           reference: (response as any).paystack.reference,
@@ -532,10 +584,12 @@ export default function CheckoutPage() {
             setIsLoading(false);
           },
           onClose: () => {
+            trackEvent("payment_failed", { eventId: event.id, metadata: { gateway: "paystack", reason: "cancelled" } });
             setError("Payment was cancelled. Please try again.");
             setIsLoading(false);
           },
           onError: () => {
+            trackEvent("payment_failed", { eventId: event.id, metadata: { gateway: "paystack", reason: "error" } });
             setError("Payment verification failed. Please try again.");
             setIsLoading(false);
           }
@@ -624,15 +678,18 @@ export default function CheckoutPage() {
         custom_field_responses: {
           ...customFieldValues,
         },
+        tracking: getTrackingAttribution(),
       } as any, token);
 
       if (response.payment_required && response.gateway === 'NOMBA' && response.nomba?.checkout_link) {
+        trackEvent("payment_started", { eventId: event.id, metadata: { gateway: "nomba" } });
         removeFromCart(event.id);
         window.location.href = response.nomba.checkout_link;
         return;
       }
 
       if (response.payment_required && (response as any).paystack?.access_code) {
+        trackEvent("payment_started", { eventId: event.id, metadata: { gateway: "paystack" } });
         initializePaystack({
           accessCode: (response as any).paystack.access_code,
           reference: (response as any).paystack.reference,
@@ -643,10 +700,12 @@ export default function CheckoutPage() {
             setIsLoading(false);
           },
           onClose: () => {
+            trackEvent("payment_failed", { eventId: event.id, metadata: { gateway: "paystack", reason: "cancelled" } });
             setError("Payment was cancelled. You can resume it from your dashboard.");
             setIsLoading(false);
           },
           onError: () => {
+            trackEvent("payment_failed", { eventId: event.id, metadata: { gateway: "paystack", reason: "error" } });
             setError("Payment verification failed. Please check your order history.");
             setIsLoading(false);
           }

@@ -3,6 +3,7 @@
 import { useState, useEffect, useCallback } from "react";
 import { Activity, PauseCircle, PlayCircle, ListPlus, Users, ArrowLeft, Ticket, RefreshCw, Share2, Link as LinkIcon, MessageCircle, Music2, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
+import { ShareLinksPanel } from "@/components/organizer/ShareLinksPanel";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import Link from "next/link";
 import { useParams } from 'next/navigation';
@@ -51,7 +52,7 @@ export default function RealTimeEventDashboard() {
   // opening the public event page first.
   useEffect(() => {
     if (overview?.slug && typeof window !== "undefined") {
-      setPublicUrl(`${window.location.origin}/events/${overview.slug}`);
+      setPublicUrl(`${window.location.origin}/e/${overview.slug}`);
     }
   }, [overview?.slug]);
 
@@ -132,7 +133,7 @@ export default function RealTimeEventDashboard() {
 
   const handleCopyLink = async () => {
     try {
-      await navigator.clipboard.writeText(publicUrl);
+      await navigator.clipboard.writeText(`${publicUrl}?src=other`);
       toast.success("Link copied!");
       setIsShareOpen(false);
     } catch {
@@ -161,7 +162,7 @@ export default function RealTimeEventDashboard() {
       <div style={{ display: 'none' }}>
         <QRCodeCanvas
           id="organizer-event-qr-code"
-          value={publicUrl || `https://thecirclepass.com/events/${overview?.slug || ''}`}
+          value={publicUrl ? `${publicUrl}?src=qr` : `https://thecirclepass.com/e/${overview?.slug || ''}?src=qr`}
           size={512}
           level={"H"}
           includeMargin={true}
@@ -214,7 +215,7 @@ export default function RealTimeEventDashboard() {
                     <LinkIcon className="w-4 h-4 text-muted-foreground" /> Copy Link
                   </button>
                   <a
-                    href={`https://wa.me/?text=${encodeURIComponent('Check out this event: ' + publicUrl)}`}
+                    href={`https://wa.me/?text=${encodeURIComponent('Check out this event: ' + `${publicUrl}?src=whatsapp`)}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
@@ -300,6 +301,8 @@ export default function RealTimeEventDashboard() {
           </div>
         </div>
       </header>
+
+      {overview.slug && <ShareLinksPanel slug={overview.slug} />}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {/* Main Stats Card */}

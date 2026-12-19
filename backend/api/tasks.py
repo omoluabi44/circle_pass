@@ -552,7 +552,7 @@ def send_event_announcement_email(self, announcement_id, include_attendees=True,
 
     frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
     event_slug = getattr(event, 'slug', None) or event.id
-    event_url = f"{frontend_url}/e/{event_slug}"
+    event_url = f"{frontend_url}/e/{event_slug}?src=announcement&c={announcement.id}"
     event_banner_url = getattr(event, 'cover_image', '') or ''
     subject = f"{announcement.title} | {event.title}"
 
@@ -884,3 +884,19 @@ def send_all_weekly_summaries():
         send_organizer_weekly_summary.delay(org.id)
         sent_count += 1
     return f"Triggered weekly summaries for {sent_count} organizers."
+
+
+from celery import shared_task as _tracking_shared_task
+
+
+@_tracking_shared_task
+def rollup_tracking_events_task():
+    """Roll raw tracking events into hourly and daily totals (every 15 minutes)."""
+    from core.utils.tracking import rollup_tracking_events
+    try:
+        result = rollup_tracking_events()
+        return result
+    except Exception as exc:  # pragma: no cover - logged by celery
+        import logging
+        logging.getLogger(__name__).exception("Tracking rollup failed: %s", exc)
+        return {'error': str(exc)}

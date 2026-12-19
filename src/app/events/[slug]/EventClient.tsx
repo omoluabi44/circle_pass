@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Music2, Link as LinkIcon, MessageCircle, QrCode, Mic2, Sparkles, ShieldAlert, Shirt } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
@@ -11,6 +11,7 @@ import { useSession } from "@/context/AuthContext";
 import { toggleSaveEvent, toggleFollowOrganizer } from "@/lib/api/engagement";
 import { API_URL, getMediaBaseUrl } from "@/lib/api/config";
 import { getPublicEvents } from "@/lib/api/events";
+import { trackEvent } from "@/lib/tracking";
 import toast from "react-hot-toast";
 
 function EventCountdown({ targetDate, endDate }: { targetDate?: string; endDate?: string }) {
@@ -140,6 +141,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   const [isFollowing, setIsFollowing] = useState(false);
   const [followerCount, setFollowerCount] = useState(0);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const viewedEventRef = useRef<string | null>(null);
   const [recommendedEvents, setRecommendedEvents] = useState<any[]>([]);
   
   const [isMessageModalOpen, setIsMessageModalOpen] = useState(false);
@@ -226,6 +228,15 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     }
   }, [slug, session]);
 
+  // Conversion tracking: one event_view per event page load.
+  useEffect(() => {
+    if (!event?.id) return;
+    const key = String(event.id);
+    if (viewedEventRef.current === key) return;
+    viewedEventRef.current = key;
+    trackEvent("event_view", { eventId: event.id });
+  }, [event?.id]);
+
   const handleSaveEvent = async () => {
     if (!session?.accessToken) {
       router.push("/login");
@@ -237,6 +248,9 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     
     try {
       await toggleSaveEvent(Number(event.id), session.accessToken);
+      if (newIsSaved) {
+        trackEvent("save_event", { eventId: event.id });
+      }
     } catch (err) {
       console.error(err);
       setIsSaved(!newIsSaved);
@@ -309,6 +323,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     );
   }
 
+  const eventPublicUrl = typeof window !== 'undefined'
+    ? `${window.location.origin}/e/${event.slug || slug}`
+    : `https://thecirclepass.com/e/${event.slug || slug}`;
+
   // Format dates
   const startDate = new Date(event.start_time);
   const endDate = new Date(event.end_time);
@@ -341,7 +359,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
       <div style={{ display: 'none' }}>
         <QRCodeCanvas 
           id="event-qr-code" 
-          value={typeof window !== 'undefined' ? window.location.href : `https://thecirclepass.com/events/${event.slug}`} 
+          value={`${eventPublicUrl}?src=qr`}
           size={512} 
           level={"H"}
           includeMargin={true}
@@ -413,7 +431,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       <div className="absolute right-0 mt-2 w-48 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
                         <button 
                           onClick={() => {
-                            navigator.clipboard.writeText(window.location.href);
+                            navigator.clipboard.writeText(`${eventPublicUrl}?src=other`);
+                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "copy" } });
                             setIsShareOpen(false);
                             alert("Link copied!");
                           }}
@@ -422,7 +441,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           <LinkIcon className="w-4 h-4 text-muted-foreground" /> Copy Link
                         </button>
                         <a 
-                          href={`https://wa.me/?text=${encodeURIComponent('Check out this event: ' + window.location.href)}`}
+                          href={`https://wa.me/?text=${encodeURIComponent('Check out this event: ' + `${eventPublicUrl}?src=whatsapp`)}`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "whatsapp" } })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
@@ -430,7 +450,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           <MessageCircle className="w-4 h-4 text-green-500" /> WhatsApp
                         </a>
                         <a 
-                          href={`https://www.instagram.com/`} // Instagram doesn't have a direct share URL like this for arbitrary links, so we just link to IG or they copy link.
+                          href={`${eventPublicUrl}?src=instagram`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "instagram" } })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
@@ -438,7 +459,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           <InstagramIcon className="w-4 h-4 text-pink-500" /> Instagram
                         </a>
                         <a 
-                          href={`https://www.tiktok.com/`}
+                          href={`${eventPublicUrl}?src=tiktok`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "tiktok" } })}
                           target="_blank"
                           rel="noopener noreferrer"
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
@@ -447,7 +469,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                         </a>
                           <div className="h-px bg-border my-1" />
                           <button 
-                            onClick={downloadQRCode}
+                            onClick={() => {
+                              trackEvent("share_click", { eventId: event.id, metadata: { channel: "qr" } });
+                              downloadQRCode();
+                            }}
                             className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors text-primary"
                           >
                             <QrCode className="w-4 h-4" /> Download QR Code
@@ -729,6 +754,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           ) : (
                             <Link 
                               href={checkoutHref}
+                              onClick={() => trackEvent("get_tickets_click", { eventId: event.id })}
                               className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-bold text-lg hover:bg-primary/90 transition shadow-[0_4px_14px_0_rgba(99,102,241,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
                             >
                               <div className="absolute inset-0 w-full h-full bg-white/20 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300" />

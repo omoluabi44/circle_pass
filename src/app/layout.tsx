@@ -55,6 +55,7 @@ import { Toaster } from "react-hot-toast";
 import { WhatsAppWidget } from "@/components/ui/WhatsAppWidget";
 import { CookieNotice } from "@/components/ui/CookieNotice";
 import { TawkChat } from "@/components/providers/TawkChat";
+import { TrackingProvider } from "@/components/providers/TrackingProvider";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
@@ -63,6 +64,7 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
         <StyledComponentsRegistry>
           <AuthProvider>
             <CartProvider>
+              <TrackingProvider />
               <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
                 <LayoutRouter>
                   {children}

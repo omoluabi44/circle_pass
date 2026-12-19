@@ -142,6 +142,13 @@ def fulfill_order(order, payment=None):
         except Exception as e:
             pass
 
+        # Server-side conversion tracking (one order_paid event per order).
+        try:
+            from core.utils.tracking import record_order_paid
+            record_order_paid(order_fresh)
+        except Exception:
+            pass
+
     return tickets
 
 def fail_order(order):
@@ -164,6 +171,12 @@ def fail_order(order):
 
         order_fresh.status = 'FAILED'
         order_fresh.save(update_fields=['status', 'updated_at'])
+
+        try:
+            from core.utils.tracking import record_payment_failed
+            record_payment_failed(order_fresh)
+        except Exception:
+            pass
 
         # Expire linked waitlist entries if any
         order_fresh.waitlist_entries.filter(status='ACCEPTED').update(status='EXPIRED')

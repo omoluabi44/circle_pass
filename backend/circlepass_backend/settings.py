@@ -210,5 +210,9 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.send_checkout_reminder_sweep',
         'schedule': 600.0,
     },
+    'rollup-tracking': {
+        'task': 'api.tasks.rollup_tracking_events_task',
+        'schedule': 900.0,
+    },
 }
 

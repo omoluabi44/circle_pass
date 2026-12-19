@@ -121,11 +121,15 @@ class CheckInScanView(APIView):
                 http_status = status.HTTP_200_OK
                 response_detail = "Ticket successfully checked in."
                 
-            # Create Audit Record
+            # Create Audit Record (method: scan, manual search or self check-in)
+            method = str(request.data.get('method') or '').strip().upper()
+            if method not in ('SCAN', 'MANUAL', 'SELF'):
+                method = 'MANUAL' if ticket_id else 'SCAN'
             checkin = CheckIn.objects.create(
                 ticket=ticket,
                 status=scan_status,
-                scanned_by=request.user
+                scanned_by=request.user,
+                method=method,
             )
 
             if scan_status == 'Valid':

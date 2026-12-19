@@ -312,6 +312,11 @@ class Order(models.Model):
         null=True, blank=True,
         help_text='When the organizer was told about this sale. Resends never repeat it.',
     )
+    # Tracking attribution (Part 2 item 74): first and last touch source.
+    first_source = models.CharField(max_length=50, blank=True, default='')
+    last_source = models.CharField(max_length=50, blank=True, default='')
+    source_campaign = models.CharField(max_length=100, blank=True, default='')
+    visitor_id = models.CharField(max_length=64, blank=True, default='')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
 
@@ -355,10 +360,16 @@ class Ticket(models.Model):
 # CHECK-INS & OPERATIONS
 # ==========================================
 class CheckIn(models.Model):
+    METHOD_CHOICES = (
+        ('SCAN', 'QR scan'),
+        ('MANUAL', 'Manual search'),
+        ('SELF', 'Self check-in'),
+    )
     ticket = models.ForeignKey(Ticket, on_delete=models.CASCADE, related_name='checkins')
     scanned_at = models.DateTimeField(auto_now_add=True)
     status = models.CharField(max_length=50) # Valid, Already Used, Invalid
     scanned_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='scans_performed')
+    method = models.CharField(max_length=20, choices=METHOD_CHOICES, default='SCAN')
 
 class TeamMember(models.Model):
     ROLE_CHOICES = (
@@ -754,7 +765,8 @@ class Referral(models.Model):
         base = getattr(
             settings, 'FRONTEND_URL', 'https://thecirclepass.com'
         ).rstrip('/')
-        return f'{base}/events/{self.event.slug}?ref={quote(self.code)}'
+        slug = self.event.slug or str(self.event.id)
+        return f'{base}/e/{slug}?src=promoter&ref={quote(self.code)}'
 
     def __str__(self):
         return f'{self.name} ({self.code}) - {self.event.title}'
@@ -961,3 +973,96 @@ class SupportTicket(models.Model):
 
     def __str__(self):
         return f"{self.issue_type} - {self.user.email} - {self.status}"
+
+
+# ==========================================
+# TRACKING (Part 2 item 74 / Attachment B)
+# ==========================================
+class VisitorLink(models.Model):
+    """Links an anonymous browser visitor ID to a signed-in account."""
+
+    visitor_id = models.CharField(max_length=64, unique=True)
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='tracking_visitors')
+    first_seen = models.DateTimeField(auto_now_add=True)
+    last_seen = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.visitor_id} -> {self.user_id}'
+
+
+class TrackingEvent(models.Model):
+    EVENT_CHOICES = (
+        ('event_view', 'Event view'),
+        ('get_tickets_click', 'Get tickets click'),
+        ('tickets_selected', 'Tickets selected'),
+        ('checkout_started', 'Checkout started'),
+        ('payment_started', 'Payment started'),
+        ('order_paid', 'Order paid'),
+        ('payment_failed', 'Payment failed'),
+        ('share_click', 'Share click'),
+        ('save_event', 'Save event'),
+        ('calendar_add', 'Calendar add'),
+        ('waitlist_join', 'Waitlist join'),
+        ('presale_join', 'Presale join'),
+        ('soldout_seen', 'Sold out seen'),
+    )
+
+    name = models.CharField(max_length=40, choices=EVENT_CHOICES, db_index=True)
+    visitor_id = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='tracking_events')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, null=True, blank=True, related_name='tracking_events')
+    order = models.ForeignKey(Order, on_delete=models.SET_NULL, null=True, blank=True, related_name='tracking_events')
+    session_id = models.CharField(max_length=64, blank=True, default='')
+    device_type = models.CharField(max_length=20, blank=True, default='')
+    state = models.CharField(max_length=120, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    source = models.CharField(max_length=50, blank=True, default='Direct')
+    campaign = models.CharField(max_length=100, blank=True, default='')
+    path = models.CharField(max_length=500, blank=True, default='')
+    referrer = models.CharField(max_length=500, blank=True, default='')
+    metadata = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['event', 'created_at'], name='track_event_created_idx'),
+            models.Index(fields=['event', 'name', 'created_at'], name='track_event_name_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.name} - event {self.event_id or "-"} ({self.source})'
+
+
+class TrackingRollup(models.Model):
+    GRANULARITY_CHOICES = (
+        ('HOURLY', 'Hourly'),
+        ('DAILY', 'Daily'),
+    )
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='tracking_rollups')
+    granularity = models.CharField(max_length=10, choices=GRANULARITY_CHOICES)
+    bucket_start = models.DateTimeField()
+    visits = models.PositiveIntegerField(default=0)
+    unique_visitors = models.PositiveIntegerField(default=0)
+    get_tickets_clicks = models.PositiveIntegerField(default=0)
+    tickets_selected = models.PositiveIntegerField(default=0)
+    checkout_started = models.PositiveIntegerField(default=0)
+    payment_started = models.PositiveIntegerField(default=0)
+    orders_paid = models.PositiveIntegerField(default=0)
+    payment_failed = models.PositiveIntegerField(default=0)
+    share_clicks = models.PositiveIntegerField(default=0)
+    save_events = models.PositiveIntegerField(default=0)
+    calendar_adds = models.PositiveIntegerField(default=0)
+    waitlist_joins = models.PositiveIntegerField(default=0)
+    presale_joins = models.PositiveIntegerField(default=0)
+    soldout_seen = models.PositiveIntegerField(default=0)
+    source_counts = models.JSONField(default=dict, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = ('event', 'granularity', 'bucket_start')
+        ordering = ['-bucket_start']
+
+    def __str__(self):
+        return f'{self.event_id} {self.granularity} {self.bucket_start:%Y-%m-%d %H}'

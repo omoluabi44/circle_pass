@@ -383,6 +383,17 @@ class CheckoutView(APIView):
                     valid_discount.usage_count += 1
                     valid_discount.save(update_fields=['usage_count'])
 
+                # Tracking attribution (Part 2 item 74): first/last source, campaign, visitor.
+                try:
+                    from core.utils.tracking import apply_order_attribution
+                    apply_order_attribution(
+                        order,
+                        request.data.get('tracking'),
+                        discount_used=bool(valid_discount),
+                    )
+                except Exception as e:
+                    logger.warning("Failed to save order attribution: %s", e)
+
                 # Note: Inventory quantity_sold is recorded only upon successful payment fulfillment
                 # (in fulfill_order). Free orders fulfill immediately below.
                 # Link any matched waitlist entry to this order so fulfill_order marks it COMPLETED
