@@ -76,8 +76,7 @@ export function TrendingEvents() {
               const tiers = e.ticket_types || [];
               const cap = tiers.reduce((s: number, t: any) => s + (t.quantity || 0), 0);
               const sold = tiers.reduce((s: number, t: any) => s + (t.quantity_sold || 0), 0);
-              const remaining = cap - sold;
-              return cap > 0 && remaining > 0 && (remaining <= 10 || remaining / cap <= 0.15);
+              return cap > 0 && sold > 0 && sold < cap && sold / cap >= 0.8;
             })(),
           };
         });
@@ -166,7 +165,7 @@ export function TrendingEvents() {
 
                 {/* Details */}
                 <div className="flex flex-col flex-grow min-w-0">
-                  <h3 className="font-bold text-lg text-foreground uppercase truncate mb-2 group-hover:text-primary transition-colors">
+                  <h3 className="font-bold text-lg text-foreground truncate mb-2 group-hover:text-primary transition-colors">
                     {event.title}
                   </h3>
                   

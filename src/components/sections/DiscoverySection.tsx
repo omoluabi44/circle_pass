@@ -107,6 +107,12 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             price: formatPrice(e.ticket_types),
             image: imageUrl,
             category: catName.toUpperCase(),
+            almostSoldOut: (() => {
+              const tiers = e.ticket_types || [];
+              const cap = tiers.reduce((s: number, t: any) => s + (t.quantity || 0), 0);
+              const sold = tiers.reduce((s: number, t: any) => s + (t.quantity_sold || 0), 0);
+              return cap > 0 && sold > 0 && sold < cap && sold / cap >= 0.8;
+            })(),
             status: isPast ? 'past' : 'upcoming'
           };
         });
@@ -290,7 +296,10 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                           ENDED
                         </div>
                       )}
-                      <h3 className="font-bold text-[15px] md:text-base text-foreground mb-3 leading-tight line-clamp-2 group-hover:text-primary transition-colors uppercase">
+                      {event.almostSoldOut && activeTab !== "past" && (
+                        <span className="almost-sold-out-pill mb-2">Almost sold out</span>
+                      )}
+                      <h3 className="font-bold text-[15px] md:text-base text-foreground mb-3 leading-tight line-clamp-2 group-hover:text-primary transition-colors">
                         {event.title}
                       </h3>
                       <div className="flex items-center gap-2 text-[11px] md:text-xs text-muted-foreground mb-2">

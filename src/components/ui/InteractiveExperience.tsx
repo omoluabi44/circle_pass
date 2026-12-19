@@ -281,7 +281,7 @@ function VIPPass({
 
           {/* Details */}
           <div className="space-y-1">
-            <p className="text-[11px] text-white/50 font-medium">Admit One</p>
+            <p className="text-[11px] text-white/50 font-medium">Tickets</p>
             <p className="text-base font-mono font-bold text-white tracking-wide">
               #CP-84920
             </p>

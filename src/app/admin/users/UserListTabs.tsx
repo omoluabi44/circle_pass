@@ -6,6 +6,7 @@ import { toast } from "react-hot-toast";
 import { useSession } from "@/context/AuthContext";
 import { deleteAdminUser } from "@/lib/api/admin";
 import Link from "next/link";
+import { formatLagosDate } from "@/lib/time";
 
 interface User {
   id: number;
@@ -142,7 +143,7 @@ export default function UserListTabs({ users: initialUsers }: { users: User[] })
                     </span>
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {new Date(u.date_joined).toLocaleDateString()}
+                    {formatLagosDate(u.date_joined)}
                   </td>
                   <td className="px-4 py-3 text-right whitespace-nowrap">
                     <div className="flex items-center justify-end gap-2">

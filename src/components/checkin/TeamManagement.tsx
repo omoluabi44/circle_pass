@@ -3,6 +3,7 @@
 import { useState, useEffect } from 'react';
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import { formatLagosTime } from "@/lib/time";
 import { Users, UserPlus, Trash2, Shield, User, Mail } from 'lucide-react';
 
 export function TeamManagement({ eventId }: { eventId: string }) {
@@ -317,7 +318,7 @@ export function TeamManagement({ eventId }: { eventId: string }) {
                         <div key={scan.id} className="flex justify-between items-center p-3 rounded-lg border border-gray-100 bg-gray-50/50">
                           <div>
                             <p className="text-sm font-medium text-gray-900">{scan.attendee_name || 'Guest'}</p>
-                            <p className="text-xs text-gray-500">{scan.ticket_type} • {new Date(scan.scanned_at).toLocaleTimeString()}</p>
+                            <p className="text-xs text-gray-500">{scan.ticket_type} • {formatLagosTime(scan.scanned_at)}</p>
                           </div>
                           <span className={`text-[11px] font-medium px-2 py-1 rounded-md ${
                             scan.status === 'Valid' ? 'bg-green-50 text-green-700' :

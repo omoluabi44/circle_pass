@@ -1172,11 +1172,7 @@ export default function CheckoutPage() {
                 <button
                   onClick={handleGuestCheckout}
                   disabled={isLoading}
-                  className={`w-full py-3.5 px-4 rounded-xl font-medium text-white shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed
-                    ${total === 0
-                      ? "bg-green-600 hover:bg-green-700 shadow-green-600/20"
-                      : "bg-primary hover:bg-primary/90 shadow-primary/20"
-                    }`}
+                  className="w-full py-3.5 px-4 rounded-xl font-medium text-white shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:opacity-50 disabled:cursor-not-allowed bg-primary hover:bg-primary/90 shadow-primary/20"
                 >
                   {isLoading ? (
                     <span className="flex items-center gap-2">
@@ -1278,6 +1274,9 @@ export default function CheckoutPage() {
                               Sales Not Started
                             </span>
                           )}
+                          {!isTierSoldOut && ticket.quantity > 0 && (ticket.quantity_sold ?? 0) < ticket.quantity && (ticket.quantity_sold ?? 0) / ticket.quantity >= 0.8 && (
+                            <span className="almost-sold-out-pill">Almost sold out</span>
+                          )}
                         </div>
                         {ticket.description && (
                           <p className="text-sm text-muted-foreground mb-2 line-clamp-2">
@@ -1288,12 +1287,7 @@ export default function CheckoutPage() {
                           <span className="font-medium text-foreground">
                             {ticket.price === 0 ? "Free" : formatNaira(ticket.price)}
                           </span>
-                          {!isDisabled && (
-                            <>
-                              <span>&bull;</span>
-                              <span>{ticket.quantity_remaining} remaining</span>
-                            </>
-                          )}
+
                           {!isTierSoldOut && waitingPrev && (
                             <>
                               <span>&bull;</span>
@@ -1621,11 +1615,7 @@ export default function CheckoutPage() {
               <button
                 onClick={handleSubmit}
                 disabled={totalQuantity === 0 || isLoading || isVerifying}
-                className={`w-full py-3.5 px-4 rounded-xl font-medium text-white shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:active:scale-100 disabled:opacity-50 disabled:cursor-not-allowed
-                  ${total === 0
-                    ? "bg-green-600 hover:bg-green-700 shadow-green-600/20"
-                    : "bg-primary hover:bg-primary/90 shadow-primary/20"
-                  }`}
+                className="w-full py-3.5 px-4 rounded-xl font-medium text-white shadow-sm flex items-center justify-center gap-2 transition-all active:scale-[0.98] disabled:active:scale-100 disabled:opacity-50 disabled:cursor-not-allowed bg-primary hover:bg-primary/90 shadow-primary/20"
               >
                 {isLoading || isVerifying ? (
                   <span className="flex items-center gap-2">

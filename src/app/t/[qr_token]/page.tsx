@@ -17,7 +17,7 @@ function lagos(d?: string | null, opts?: Intl.DateTimeFormatOptions) {
   if (!d) return "";
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return "";
-  return dt.toLocaleString("en-NG", { timeZone: "Africa/Lagos", ...opts });
+  return dt.toLocaleString("en-NG", { timeZone: "Africa/Lagos", hour12: true, ...opts });
 }
 
 type AccessState = "checking" | "granted" | "signed-out" | "denied" | "missing";

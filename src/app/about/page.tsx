@@ -3,6 +3,7 @@ import Link from "next/link";
 import { Mail } from "lucide-react";
 import Image from "next/image";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
+import { SOCIAL_LINKS, SUPPORT_EMAIL, WHATSAPP_URL } from "@/lib/constants";
 
 export const metadata: Metadata = {
   title: "About Us",
@@ -24,7 +25,7 @@ export default function AboutUsPage() {
       <section className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-12 items-center py-16">
         <div className="space-y-6">
           <h2 className="text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
-            The ticket is only <br />
+            The ticket is only<br />
             the beginning.
           </h2>
           <p className="text-xl text-muted-foreground max-w-lg">
@@ -60,7 +61,7 @@ export default function AboutUsPage() {
           <div className="space-y-4 text-lg text-white/80 leading-relaxed">
             <p className="font-semibold text-white text-xl">Because getting to an experience shouldn't be complicated.</p>
             <p>
-              Organizers have a lot to manage - tickets, attendees, payments, communication, and check-in.
+              Organisers have a lot to manage - tickets, attendees, payments, communication, and check-in.
             </p>
             <p>
               Attendees have their own journey - finding something worth going to, securing a ticket, keeping track of their pass, and getting through the door.
@@ -104,7 +105,7 @@ export default function AboutUsPage() {
             </div>
             <div className="p-6 flex-1 flex flex-col">
               <h4 className="font-bold text-xl mb-3 group-hover:text-primary transition-colors">Built for Both Sides</h4>
-              <p className="text-muted-foreground text-sm leading-relaxed">Great events need great organizers and great experiences for attendees. We build with both in mind.</p>
+              <p className="text-muted-foreground text-sm leading-relaxed">Great events need great organisers and great experiences for attendees. We build with both in mind.</p>
             </div>
           </div>
           <div className="bg-background border border-border hover:border-primary/50 transition-colors rounded-2xl flex flex-col text-left group shadow-sm overflow-hidden">
@@ -152,14 +153,14 @@ export default function AboutUsPage() {
         </div>
 
         <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6">
-          <a href="mailto:support@thecirclepass.com" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-primary transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href={`mailto:${SUPPORT_EMAIL}`} className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-primary transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
               <Mail className="w-5 h-5" />
             </div>
             <span className="font-bold text-sm">Email Us</span>
           </a>
 
-          <a href="https://wa.me/2349135512889" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#25D366] transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#25D366] transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-[#25D366] group-hover:text-white transition-colors">
               {/* WhatsApp Icon SVG */}
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.82 9.82 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" /></svg>
@@ -167,21 +168,21 @@ export default function AboutUsPage() {
             <span className="font-bold text-sm">WhatsApp</span>
           </a>
 
-          <a href="https://x.com/thecirclepass" target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href={SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" /></svg>
             </div>
             <span className="font-bold text-sm">X</span>
           </a>
 
-          <a href="https://www.instagram.com/circle.pass" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#E1306C] transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#E1306C] transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-[#E1306C] group-hover:text-white transition-colors">
               <InstagramIcon className="w-5 h-5" />
             </div>
             <span className="font-bold text-sm">Instagram</span>
           </a>
 
-          <a href="https://www.tiktok.com/@thecirclepass" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
               {/* TikTok Icon SVG */}
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.04.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 2.78-1.15 5.54-3.33 7.32-1.95 1.61-4.74 2.34-7.28 1.93-2.71-.43-5.22-2.12-6.52-4.57-1.1-2.1-1.22-4.67-.47-6.87.69-2.02 2.3-3.66 4.31-4.48 1.95-.79 4.22-.88 6.22-.32v4.13c-1.32-.42-2.88-.41-4.08.31-1.26.75-1.92 2.21-1.74 3.65.17 1.34 1.08 2.5 2.31 3.03 1.33.56 2.95.42 4.13-.39 1.18-.81 1.91-2.22 1.94-3.67.04-3.13.01-6.27.02-9.4.01-4.25.01-8.5.01-12.75l.02-.02Z" /></svg>

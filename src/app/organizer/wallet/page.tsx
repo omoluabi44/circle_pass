@@ -67,7 +67,7 @@ type ModalStep = "select-bank" | "add-bank" | "enter-amount" | "confirm" | "done
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 const formatCurrency = (kobo: number) =>
-  `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+  `₦${(kobo / 100).toLocaleString("en-NG")}`;
 
 const getStatusBadge = (s: string) => {
   const map: Record<string, { cls: string; label: string }> = {
@@ -103,8 +103,8 @@ const downloadPayoutCSV = (payout: Payout) => {
     ["Bank", payout.bank_name],
     ["Account", payout.masked_account_number],
     ["Account Name", payout.account_name],
-    ["Requested", new Date(payout.requested_at).toLocaleString()],
-    ["Processed", payout.processed_at ? new Date(payout.processed_at).toLocaleString() : "-"],
+    ["Requested", new Date(payout.requested_at).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })],
+    ["Processed", payout.processed_at ? new Date(payout.processed_at).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true }) : "-" ],
     ...(payout.failure_reason ? [["Failure Reason", payout.failure_reason]] : []),
   ];
   const csv = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");

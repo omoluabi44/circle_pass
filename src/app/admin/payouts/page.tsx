@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import { useSession } from "@/context/AuthContext";
 import { RefreshCw, AlertCircle, ChevronRight, X } from "lucide-react";
 import { API_URL as API } from "@/lib/api/config";
+import { formatLagosDateTime } from "@/lib/time";
 
 const STATUS_COLORS: Record<string, string> = {
   PROCESSING: "bg-blue-100 text-blue-700",
@@ -13,7 +14,7 @@ const STATUS_COLORS: Record<string, string> = {
 };
 
 const formatCurrency = (kobo: number) =>
-  `₦${(kobo / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}`;
+  `₦${(kobo / 100).toLocaleString("en-NG")}`;
 
 export default function AdminPayoutsPage() {
   const { data: session } = useSession();
@@ -141,7 +142,7 @@ export default function AdminPayoutsPage() {
                       )}
                     </td>
                     <td className="px-4 py-3 text-gray-500 text-xs whitespace-nowrap">
-                      {new Date(p.requested_at).toLocaleDateString()}
+                      {formatLagosDateTime(p.requested_at)}
                     </td>
                     <td className="px-4 py-3">
                       <ChevronRight className="w-4 h-4 text-gray-400" />
@@ -181,9 +182,9 @@ export default function AdminPayoutsPage() {
                 ["Account",         selectedPayout.account_number],
                 ["Account Name",    selectedPayout.account_name],
                 ["Transfer Code",   selectedPayout.paystack_transfer_code || "-"],
-                ["Requested",       new Date(selectedPayout.requested_at).toLocaleString()],
+                ["Requested",       formatLagosDateTime(selectedPayout.requested_at)],
                 ...(selectedPayout.processed_at
-                  ? [["Processed", new Date(selectedPayout.processed_at).toLocaleString()]]
+                  ? [["Processed", formatLagosDateTime(selectedPayout.processed_at)]]
                   : []),
                 ...(selectedPayout.failure_reason
                   ? [["Failure Reason", selectedPayout.failure_reason]]

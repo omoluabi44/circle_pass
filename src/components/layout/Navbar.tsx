@@ -9,6 +9,7 @@ import {
 } from 'lucide-react';
 import { useSession, signOut } from "@/context/AuthContext";
 import { ThemeToggle } from '@/components/ui/ThemeToggle';
+import { WHATSAPP_URL } from '@/lib/constants';
 
 export function ProfileIcon({ size = 36, className = '' }: { size?: number; className?: string }) {
   return (
@@ -90,7 +91,7 @@ export function Navbar() {
     { href: dashboardHref, label: 'Dashboard', icon: LayoutDashboard },
     { href: '/dashboard/tickets', label: 'My Tickets', icon: Ticket },
     { href: settingsHref, label: 'Settings', icon: Settings },
-    { href: 'https://wa.me/2349135512889', label: 'Chat with us on WhatsApp', icon: MessageCircle, external: true },
+    { href: WHATSAPP_URL, label: 'Chat with us on WhatsApp', icon: MessageCircle, external: true },
   ];
 
   return (

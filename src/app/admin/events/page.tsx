@@ -2,6 +2,7 @@ import { getSession } from "@/lib/auth";
 import { getAdminEvents } from "@/lib/api/admin";
 import { redirect } from "next/navigation";
 import Link from "next/link";
+import { formatLagosDate } from "@/lib/time";
 import ClientEventButtons from "./ClientEventButtons";
 // No date-fns needed
 
@@ -86,7 +87,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">{e.organizer_name}</td>
                   <td className="px-4 py-3 text-muted-foreground">
-                    {e.start_time ? new Date(e.start_time).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : "TBD"}
+                    {e.start_time ? formatLagosDate(e.start_time) : "TBD"}
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-1 rounded-full text-xs font-bold ${

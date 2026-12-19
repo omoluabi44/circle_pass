@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Download, Search, CheckCircle2, XCircle, Loader2, CalendarDays, ShoppingBag } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
-import { formatLagosDateTime, formatNairaFromKobo } from "@/lib/time";
+import { formatLagosDate, formatLagosDateTime, formatNairaFromKobo } from "@/lib/time";
 
 type Contact = {
   id: number;
@@ -267,8 +267,8 @@ export default function AttendeesDashboard() {
           c.phone || "",
           c.event_title,
           c.ticket_type,
-          new Date(c.purchase_date).toLocaleDateString(),
-          c.checked_in_at ? new Date(c.checked_in_at).toLocaleDateString() : "",
+          formatLagosDateTime(c.purchase_date),
+          c.checked_in_at ? formatLagosDateTime(c.checked_in_at) : "",
           c.status === "USED" ? "Checked In" : "Not Checked In",
           c.order_reference || c.order_id || "",
         ].map((value) => `"${String(value ?? "").replace(/"/g, '""')}"`).join(",")
@@ -278,7 +278,7 @@ export default function AttendeesDashboard() {
       if (followers.length === 0) return;
       const header = "Name,Email,Followed Date\n";
       const rows = followers.map(c =>
-        `"${c.name}","${c.email}","${new Date(c.followed_at).toLocaleDateString()}"`
+        `"${c.name}","${c.email}","${formatLagosDate(c.followed_at)}"`
       ).join("\n");
       downloadCsv(header + rows, "followers");
     }
@@ -494,7 +494,7 @@ export default function AttendeesDashboard() {
                             </div>
                           </td>
                           <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
-                            {new Date(first.purchase_date).toLocaleDateString("en-NG", { timeZone: "Africa/Lagos" })}
+                            {formatLagosDateTime(first.purchase_date)}
                           </td>
                           <td className="px-6 py-4">
                             {allUsed ? (
@@ -506,7 +506,7 @@ export default function AttendeesDashboard() {
                                 {first.checked_in_at && (
                                   <span className="text-[11px] text-muted-foreground flex items-center gap-1">
                                     <CalendarDays className="w-3 h-3" />
-                                    {new Date(first.checked_in_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}
+                                    {formatLagosDateTime(first.checked_in_at)}
                                   </span>
                                 )}
                               </div>
@@ -656,7 +656,7 @@ export default function AttendeesDashboard() {
                         <p className="text-muted-foreground text-xs mt-0.5">{follower.email}</p>
                       </td>
                       <td className="px-6 py-4 text-muted-foreground whitespace-nowrap">
-                        {new Date(follower.followed_at).toLocaleDateString()}
+                        {formatLagosDate(follower.followed_at)}
                       </td>
                     </tr>
                   ))}

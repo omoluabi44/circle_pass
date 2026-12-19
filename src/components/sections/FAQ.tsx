@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Plus, Minus, MessageCircle } from "lucide-react";
 import Link from "next/link";
+import { WHATSAPP_URL } from "@/lib/constants";
 
 export function FAQ() {
   const [openIdx, setOpenIdx] = useState<number | null>(0);
@@ -82,7 +83,7 @@ export function FAQ() {
           <h3 className="text-xl font-bold text-slate-900 mb-2">Further questions?</h3>
           <p className="text-slate-600 mb-8">We're here to help you get the most out of CirclePass.</p>
           <Link
-            href="https://wa.me/2349135512889"
+            href={WHATSAPP_URL}
             target="_blank"
             className="inline-flex items-center justify-center bg-[#25D366] text-white font-extrabold py-3.5 px-8 rounded-xl hover:bg-[#1EBE5A] transition-colors shadow-sm w-full sm:w-auto"
           >

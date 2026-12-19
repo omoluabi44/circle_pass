@@ -58,7 +58,7 @@ export default function OrganizerAnalyticsPage() {
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         {[
           { label: "Total Ticket Volume", value: metrics.total_tickets.toLocaleString(), icon: Ticket, trend: "" },
-          { label: "Total Revenue", value: `₦${(metrics.total_revenue / 100).toLocaleString('en-NG', {minimumFractionDigits: 2})}`, icon: TrendingUp, trend: "" },
+          { label: "Total Revenue", value: `₦${(metrics.total_revenue / 100).toLocaleString('en-NG')}`, icon: TrendingUp, trend: "" },
           { label: "Avg Check-in Rate", value: `${metrics.checkin_rate}%`, icon: Activity, trend: "" },
           { label: "Checked-in Attendees", value: (metrics.checked_in_attendees ?? 0).toLocaleString(), icon: Users, trend: "" },
         ].map((metric, i) => {

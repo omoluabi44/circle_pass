@@ -1151,7 +1151,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
               </div>
             </div>
             <div className="p-6 space-y-2 text-sm">
-              <p className="text-muted-foreground">{formData.start_time ? new Date(formData.start_time).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short" }) : "Date TBA"}</p>
+              <p className="text-muted-foreground">{formData.start_time ? new Date(formData.start_time).toLocaleString("en-NG", { timeZone: "Africa/Lagos", dateStyle: "medium", timeStyle: "short", hour12: true }) : "Date TBA"}</p>
               <p className="text-muted-foreground">{isTBA ? "Venue to be announced" : (formData.venue || "Venue TBA")}{formData.city ? `, ${formData.city}` : ""}</p>
               <p className="font-semibold text-foreground">
                 {ticketTypes.some(t => Number(t.price) === 0) && ticketTypes.some(t => Number(t.price) > 0)

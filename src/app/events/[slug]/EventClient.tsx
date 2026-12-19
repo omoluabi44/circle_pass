@@ -333,7 +333,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   
   const NG_TZ = 'Africa/Lagos';
   const dateStr = startDate.toLocaleDateString("en-US", { weekday: 'short', month: 'long', day: 'numeric', timeZone: NG_TZ });
-  const timeStr = `${startDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', timeZone: NG_TZ })} - ${endDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', timeZone: NG_TZ })}`;
+  const timeStr = `${startDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: NG_TZ })} - ${endDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: NG_TZ })}`;
 
   const isEventEnded = new Date() > endDate;
   const isDraft = event.status === 'DRAFT';
@@ -812,6 +812,12 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           const waitingPrev = waitingForPrevious(ticket);
                           const isNotStarted = Boolean((saleStart && now < saleStart) || waitingPrev);
                           const isTierSoldOut = tierIsSoldOut(ticket);
+                          const almostSoldOut = Boolean(
+                            !isTierSoldOut &&
+                            ticket.quantity > 0 &&
+                            (ticket.quantity_sold ?? 0) < ticket.quantity &&
+                            (ticket.quantity_sold ?? 0) / ticket.quantity >= 0.8
+                          );
 
                           return (
                             <div key={ticket.id} className={`flex flex-col gap-1 pb-3 border-b border-border/50 last:border-0 last:pb-0 ${isTierSoldOut ? "opacity-50" : ""}`}>
@@ -822,6 +828,9 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                                     <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-destructive/10 text-destructive rounded-full">
                                       Sold out
                                     </span>
+                                  )}
+                                  {almostSoldOut && (
+                                    <span className="almost-sold-out-pill">Almost sold out</span>
                                   )}
                                 </div>
                                 <span className={`font-bold ${isTierSoldOut ? "text-muted-foreground line-through" : "text-primary"}`}>

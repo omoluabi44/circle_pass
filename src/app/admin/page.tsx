@@ -1,6 +1,7 @@
 'use client';
 
 import Link from "next/link";
+import { formatLagosDateTime } from "@/lib/time";
 import { 
   ArrowRight, Users, Calendar, Ticket, Banknote, ScanLine, AlertCircle, BarChart3, Clock, CheckCircle2, XCircle, Loader2 
 } from "lucide-react";
@@ -227,7 +228,7 @@ export default function AdminDashboardPage() {
                         <span className="px-2 py-1 rounded-full text-xs font-bold bg-muted text-foreground">{p.status}</span>
                       </td>
                       <td className="px-4 py-3 font-mono text-xs">{p.reference}</td>
-                      <td className="px-4 py-3 text-xs text-muted-foreground">{new Date(p.requested_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" })}</td>
+                      <td className="px-4 py-3 text-xs text-muted-foreground">{formatLagosDateTime(p.requested_at)}</td>
                     </tr>
                   ))}
                 </tbody>

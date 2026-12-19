@@ -41,7 +41,7 @@ export default function MyTicketsPage() {
               orderId: t.order_id ?? t.id,
               title: t.event_title,
               date: startDate.toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", month: "short", day: "2-digit", year: "numeric" }),
-              time: `${startDate.toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit" })} WAT`,
+              time: `${startDate.toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true })} WAT`,
               venue: t.event_venue || "Online",
               type: formatTicketTypeLabel(t.ticket_type_tier, t.ticket_type_name),
               attendeeName: t.attendee_name || "",

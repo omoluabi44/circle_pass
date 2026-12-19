@@ -2,6 +2,7 @@ import Link from 'next/link';
 import { Logo } from '@/components/ui/Logo';
 import { MessageCircle } from 'lucide-react';
 import { FooterNewsletter } from '@/components/layout/FooterNewsletter';
+import { SOCIAL_LINKS, SUPPORT_EMAIL, WHATSAPP_URL } from '@/lib/constants';
 
 const InstagramIcon = ({ className }: { className?: string }) => (
   <svg
@@ -53,18 +54,18 @@ export function Footer() {
               <div className="lg:w-1/2 flex flex-col gap-4">
                 <FooterNewsletter />
                 <div className="flex flex-wrap items-center gap-3">
-                  <Link href="https://x.com/thecirclepass" target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
+                  <Link href={SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
                     <XIcon className="w-4 h-4" /> X
                   </Link>
-                  <Link href="https://www.instagram.com/circle.pass" target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
+                  <Link href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
                     <InstagramIcon className="w-4 h-4" /> Instagram
                   </Link>
-                  <Link href="https://www.tiktok.com/@thecirclepass" target="_blank" rel="noopener noreferrer" aria-label="CirclePass on TikTok" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
+                  <Link href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on TikTok" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
                     <TikTokIcon className="w-4 h-4" /> TikTok
                   </Link>
                 </div>
                 <a
-                  href="https://wa.me/2349135512889"
+                  href={WHATSAPP_URL}
                   target="_blank"
                   rel="noopener noreferrer"
                   className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white transition-colors"
@@ -103,7 +104,7 @@ export function Footer() {
                   <li><Link href="/how-it-works" className="hover:text-white transition-colors">How It Works</Link></li>
                   <li><Link href="/#faq" className="hover:text-white transition-colors">FAQ</Link></li>
                   <li><Link href="/about#contact" className="hover:text-white transition-colors">Contact Us</Link></li>
-                  <li><a href="mailto:support@thecirclepass.com" className="hover:text-white transition-colors">support@thecirclepass.com</a></li>
+                  <li><a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white transition-colors">{SUPPORT_EMAIL}</a></li>
                 </ul>
               </div>
             </div>

@@ -3,6 +3,7 @@ import { useState, useEffect } from "react";
 import { Inbox, Bell, Loader2 } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import { formatLagosDateTime } from "@/lib/time";
 
 export default function OrganizerInboxPage() {
   const { data: session } = useSession();
@@ -71,7 +72,7 @@ export default function OrganizerInboxPage() {
                         {msg.title}
                       </h3>
                       <span className="text-xs text-muted-foreground whitespace-nowrap ml-4">
-                        {new Date(msg.created_at).toLocaleDateString()}
+                        {formatLagosDateTime(msg.created_at)}
                       </span>
                     </div>
                     <span className="inline-block px-2 py-0.5 rounded text-xs font-bold bg-secondary text-muted-foreground mb-2">

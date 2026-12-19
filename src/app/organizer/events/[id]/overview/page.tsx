@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback } from "react";
 import { Activity, PauseCircle, PlayCircle, ListPlus, Users, ArrowLeft, Ticket, RefreshCw, Share2, Link as LinkIcon, MessageCircle, Music2, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { ShareLinksPanel } from "@/components/organizer/ShareLinksPanel";
+import { formatLagosDate } from "@/lib/time";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import Link from "next/link";
 import { useParams } from 'next/navigation';
@@ -182,7 +183,7 @@ export default function RealTimeEventDashboard() {
                 {rawStatus.replace('_', ' ')}
               </span>
               {overview.start_time && (
-                <span className="text-sm text-muted-foreground">• {new Date(overview.start_time).toLocaleDateString()}</span>
+                <span className="text-sm text-muted-foreground">• {formatLagosDate(overview.start_time)}</span>
               )}
             </div>
           </div>

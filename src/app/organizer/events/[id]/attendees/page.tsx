@@ -7,6 +7,7 @@ import { useParams } from 'next/navigation';
 import { useSession } from "@/context/AuthContext";
 import { toast } from 'react-hot-toast';
 import { API_URL } from '@/lib/api/config';
+import { formatLagosDateTime } from '@/lib/time';
 
 interface Attendee {
   id: number;
@@ -108,7 +109,7 @@ export default function AttendeesPage() {
       a.email || "-",
       a.phone || "-",
       a.ticket_type || "Unknown",
-      a.purchase_date ? new Date(a.purchase_date).toLocaleDateString() : "-",
+      a.purchase_date ? formatLagosDateTime(a.purchase_date) : "-",
       displayStatus(a.status),
       ...customColumns.map((column) => cellValue(a, column)),
     ]);
@@ -208,7 +209,7 @@ export default function AttendeesPage() {
                     <td className="p-4 text-sm text-foreground whitespace-nowrap">{attendee.phone || '-'}</td>
                     <td className="p-4 text-sm text-foreground">{attendee.ticket_type || 'Unknown'}</td>
                     <td className="p-4 text-sm text-muted-foreground whitespace-nowrap">
-                      {attendee.purchase_date ? new Date(attendee.purchase_date).toLocaleDateString() : '-'}
+                      {attendee.purchase_date ? formatLagosDateTime(attendee.purchase_date) : '-'}
                     </td>
                     <td className="p-4 text-sm">
                       <span className={`inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium whitespace-nowrap ${

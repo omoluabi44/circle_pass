@@ -66,7 +66,7 @@ export default function OrganizerDashboard() {
         <div className="bg-background border border-border rounded-xl p-6 shadow-sm">
           <p className="text-muted-foreground text-sm font-medium mb-2">Available Balance</p>
           <h2 className="text-3xl font-bold text-foreground mb-2">
-            ₦{(balance / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+            ₦{(balance / 100).toLocaleString('en-NG')}
           </h2>
           <div className="flex items-center gap-1 text-xs text-muted-foreground font-medium mt-3">
             <span>Real-time wallet balance</span>
@@ -114,7 +114,7 @@ export default function OrganizerDashboard() {
                   </div>
                   <div className="flex justify-between text-sm text-muted-foreground border-t border-border/50 pt-2">
                     <span>Sales: <span className="font-medium text-foreground">{evt.tickets_sold}</span> {evt.capacity ? `/ ${evt.capacity}` : ''}</span>
-                    <span>Revenue: <span className="font-medium text-foreground">₦{(evt.revenue / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span></span>
+                    <span>Revenue: <span className="font-medium text-foreground">₦{(evt.revenue / 100).toLocaleString('en-NG')}</span></span>
                   </div>
                   <div className="pt-1">
                     <Link href={`/organizer/events/${evt.id}`} className="block w-full py-2.5 text-center bg-primary/10 text-primary rounded-lg font-semibold text-sm hover:bg-primary/20 transition-colors">
@@ -152,7 +152,7 @@ export default function OrganizerDashboard() {
                         {evt.tickets_sold} {evt.capacity ? `/ ${evt.capacity}` : ''}
                       </td>
                       <td className="px-6 py-4 font-medium text-muted-foreground">
-                        ₦{(evt.revenue / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                        ₦{(evt.revenue / 100).toLocaleString('en-NG')}
                       </td>
                       <td className="px-6 py-4 text-right">
                         <Link href={`/organizer/events/${evt.id}`} className="text-primary hover:text-primary/80 font-semibold text-sm">
@@ -199,7 +199,7 @@ export default function OrganizerDashboard() {
                       </p>
                       <p className="text-xs text-muted-foreground truncate">{ref.event_title}</p>
                     </div>
-                    <span className="font-semibold text-success shrink-0">₦{(ref.revenue / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}</span>
+                    <span className="font-semibold text-success shrink-0">₦{(ref.revenue / 100).toLocaleString('en-NG')}</span>
                   </div>
                   <div className="text-sm text-muted-foreground">
                     Total Sales: <span className="font-medium text-foreground">{ref.tickets ?? ref.sales}</span> {(ref.tickets ?? ref.sales) === 1 ? "ticket" : "tickets"}
@@ -231,7 +231,7 @@ export default function OrganizerDashboard() {
                         {ref.tickets ?? ref.sales} {(ref.tickets ?? ref.sales) === 1 ? "ticket" : "tickets"}
                       </td>
                       <td className="px-6 py-4 font-medium text-muted-foreground">
-                        ₦{(ref.revenue / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}
+                        ₦{(ref.revenue / 100).toLocaleString('en-NG')}
                       </td>
                     </tr>
                   ))}

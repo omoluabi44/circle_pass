@@ -297,7 +297,7 @@ export default function ProfilePage() {
       <section className="pt-4">
         <button onClick={() => signOut()} className="w-full flex items-center justify-center gap-2 bg-destructive/10 text-destructive hover:bg-destructive/20 px-4 py-4 rounded-2xl font-bold transition-colors">
           <LogOut className="w-5 h-5" />
-          Sign Out of CirclePass
+          Log Out of CirclePass
         </button>
       </section>
 

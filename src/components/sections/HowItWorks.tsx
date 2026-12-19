@@ -60,7 +60,7 @@ export function HowItWorks() {
     {
       title: "Beyond Ticketing · Coming Soon",
       items: [
-        { title: "Voting (Coming Soon)", desc: "CirclePass isn't limited to ticketed events. Create standalone voting campaigns for elections, awards, competitions and other experiences that require structured voting." },
+        { title: "E-Voting (Coming Soon)", desc: "CirclePass isn't limited to ticketed events. Create standalone voting campaigns for elections, awards, competitions and other experiences that require structured voting." },
         { title: "Nominations", desc: "Give participants a clear way to submit nominees before voting begins. Build a nomination stage into your campaign and collect potential candidates in one place." },
         { title: "Nominee Review & Approval", desc: "Review nominations before opening the ballot. Organisers can assess submissions and approve eligible nominees for the voting stage." },
         { title: "Results", desc: "Monitor voting activity and see how your campaign is progressing. Results give organisers a clearer view of the outcome as votes come in." },

@@ -44,7 +44,7 @@ export default async function EventsPage() {
   const lagosDate = (value: string) =>
     value ? new Date(value).toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" }) : "Date TBA";
   const lagosTime = (value: string) =>
-    value ? `${new Date(value).toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit" })} WAT` : "";
+    value ? `${new Date(value).toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true })} WAT` : "";
 
   return (
     <div className="p-8 max-w-6xl mx-auto flex flex-col">

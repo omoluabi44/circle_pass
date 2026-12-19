@@ -46,7 +46,7 @@ export default function OrganizerLayout({
     { name: "Events", href: "/organizer/events", icon: CalendarDays },
     { name: "Wallet", href: "/organizer/wallet", icon: Wallet },
     { name: "PassControl", href: "/organizer/passcontrol", icon: ScanLine },
-    { name: "Contacts", href: "/organizer/contacts", icon: Users },
+    { name: "Audience", href: "/organizer/contacts", icon: Users },
     { name: "Inbox", href: "/organizer/inbox", icon: Inbox },
     { name: "Analytics", href: "/organizer/analytics", icon: BarChart3 },
   ];
@@ -81,7 +81,7 @@ export default function OrganizerLayout({
   return (
     <div className="bg-secondary/30 text-foreground min-h-screen flex font-sans">
       {/* Sidebar */}
-      <aside className="w-64 bg-background border-r border-border flex flex-col hidden lg:flex h-screen sticky top-0 self-start">
+      <aside className="w-64 bg-background border-r border-border flex flex-col hidden lg:flex fixed left-0 top-0 h-screen z-30">
         <div className="p-6 border-b border-border">
           <Link href="/" className="flex items-center mb-4">
             <img src="/logo.png" alt="CirclePass Logo" className="h-8 w-auto object-contain" />
@@ -193,7 +193,7 @@ export default function OrganizerLayout({
       )}
       
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto custom-scrollbar w-full pt-16 lg:pt-0 min-h-screen">
+      <main className="flex-1 overflow-y-auto custom-scrollbar w-full pt-16 lg:pt-0 lg:pl-64 min-h-screen">
         {children}
       </main>
 

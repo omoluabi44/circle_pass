@@ -46,7 +46,7 @@ export default function AttendeeDashboardLayout({
   return (
     <div className="bg-secondary/30 text-foreground min-h-screen flex flex-col md:flex-row font-sans">
       {/* Sidebar (Desktop) / Bottom Nav (Mobile) */}
-      <aside className="w-full md:w-64 bg-background border-r border-border flex flex-col h-screen sticky top-0 self-start hidden md:flex">
+      <aside className="w-64 bg-background border-r border-border flex-col h-screen fixed left-0 top-0 z-30 hidden md:flex">
         <div className="flex-1 overflow-y-auto p-5 scrollbar-hide">
           <Link href="/">
             <img src="/logo.png" alt="CirclePass Logo" className="h-8 w-auto object-contain mb-4 mx-4" />
@@ -107,7 +107,7 @@ export default function AttendeeDashboardLayout({
           </div>
           <button onClick={() => signOut({ callbackUrl: '/login' })} className="flex w-full items-center gap-3 px-3 py-2.5 hover:bg-destructive/10 rounded-xl text-destructive text-sm font-bold transition-colors">
             <LogOut className="w-5 h-5" />
-            Sign Out
+            Log Out
           </button>
         </div>
       </aside>
@@ -126,7 +126,7 @@ export default function AttendeeDashboardLayout({
       </div>
       
       {/* Main Content */}
-      <main className="flex-1 overflow-y-auto pb-20 md:pb-0">
+      <main className="flex-1 overflow-y-auto pb-20 md:pb-0 md:pl-64">
         {children}
       </main>
 

@@ -8,6 +8,7 @@ import {
   BarChart3, Users, AlertCircle, Pencil, FileText, MapPin, MessageCircle
 } from "lucide-react";
 import EditOrganizerButton from "./EditOrganizerButton";
+import { formatLagosDate, formatLagosDateTime } from '@/lib/time';
 import EditWalletBalanceButton from "./EditWalletBalanceButton";
 import TransferOrganizerEventButton from "./TransferOrganizerEventButton";
 
@@ -81,7 +82,7 @@ export default async function AdminOrganizerDashboardPage({
       o.tiers || o.tier || "",
       o.ticket_count || o.tickets_count || 0,
       ((o.total_amount || 0) / 100).toFixed(2),
-      new Date(o.created_at).toLocaleString("en-NG", { timeZone: "Africa/Lagos" }),
+      formatLagosDateTime(o.created_at),
       o.checkin_status || (o.checked_in ? "Checked in" : "Not checked in"),
       o.event_title || "",
     ].map(csvCell).join(",")),
@@ -157,7 +158,7 @@ export default async function AdminOrganizerDashboardPage({
                 {organizer.created_at && (
                   <span className="flex items-center gap-1.5">
                     <Calendar className="w-4 h-4 text-muted-foreground" />
-                    Joined {new Date(organizer.created_at).toLocaleDateString()}
+                    Joined {formatLagosDate(organizer.created_at)}
                   </span>
                 )}
               </div>
@@ -214,10 +215,10 @@ export default async function AdminOrganizerDashboardPage({
               <Wallet className="w-4 h-4 text-primary" />
             </div>
             <div className="text-2xl font-bold text-foreground">
-              ₦{((wallet.available_balance || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+              ₦{((wallet.available_balance || 0) / 100).toLocaleString("en-NG")}
             </div>
             <div className="text-xs text-muted-foreground">
-              Pending: ₦{((wallet.pending_balance || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+              Pending: ₦{((wallet.pending_balance || 0) / 100).toLocaleString("en-NG")}
             </div>
             <EditWalletBalanceButton
               organizerId={organizer.id}
@@ -234,7 +235,7 @@ export default async function AdminOrganizerDashboardPage({
               <Banknote className="w-4 h-4 text-success" />
             </div>
             <div className="text-2xl font-bold text-foreground">
-              ₦{(((summary.total_revenue ?? wallet.total_earnings) || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+              ₦{(((summary.total_revenue ?? wallet.total_earnings) || 0) / 100).toLocaleString("en-NG")}
             </div>
             <div className="text-xs text-muted-foreground">
               Across {summary.total_events} registered event{summary.total_events === 1 ? "" : "s"}
@@ -340,7 +341,7 @@ export default async function AdminOrganizerDashboardPage({
           </div>
           {wallet.total_withdrawn > 0 && (
             <div className="mt-3 pt-3 border-t border-border/50 text-xs text-muted-foreground">
-              Total Withdrawn to Date: <span className="font-semibold text-foreground">₦{((wallet.total_withdrawn || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}</span>
+              Total Withdrawn to Date: <span className="font-semibold text-foreground">₦{((wallet.total_withdrawn || 0) / 100).toLocaleString("en-NG")}</span>
             </div>
           )}
         </div>
@@ -396,8 +397,9 @@ export default async function AdminOrganizerDashboardPage({
                                   month: "short",
                                   day: "numeric",
                                   year: "numeric",
-                                  hour: "2-digit",
+                                  hour: "numeric",
                                   minute: "2-digit",
+                                  hour12: true,
                                 })}
                               </span>
                             )}
@@ -435,7 +437,7 @@ export default async function AdminOrganizerDashboardPage({
                         <div>
                           <span className="text-muted-foreground block">Net Revenue</span>
                           <span className="font-bold text-sm text-foreground">
-                            ₦{((evt.net_revenue || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                            ₦{((evt.net_revenue || 0) / 100).toLocaleString("en-NG")}
                           </span>
                         </div>
                         <div>
@@ -480,7 +482,7 @@ export default async function AdminOrganizerDashboardPage({
                                 <div>
                                   <div className="font-semibold text-foreground">{tier.name}</div>
                                   <div className="text-muted-foreground text-[11px]">
-                                    ₦{((tier.price || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                                    ₦{((tier.price || 0) / 100).toLocaleString("en-NG")}
                                   </div>
                                 </div>
                                 <div className="text-right">
@@ -555,7 +557,7 @@ export default async function AdminOrganizerDashboardPage({
                         {ord.ticket_count}
                       </td>
                       <td className="px-4 py-3 font-bold text-foreground">
-                        ₦{((ord.total_amount || 0) / 100).toLocaleString("en-NG", { minimumFractionDigits: 2 })}
+                        ₦{((ord.total_amount || 0) / 100).toLocaleString("en-NG")}
                       </td>
                       <td className="px-4 py-3">
                         <span

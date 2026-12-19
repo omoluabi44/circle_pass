@@ -24,7 +24,7 @@ function nairaToKobo(input: string): number | null {
 
 function formatKobo(kobo: number | null): string {
   if (kobo === null) return '-';
-  return `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
+  return `₦${(kobo / 100).toLocaleString('en-NG')}`;
 }
 
 export default function EditWalletBalanceModal({

@@ -6,6 +6,7 @@ import { useState, useEffect } from "react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { toast } from "react-hot-toast";
+import { WHATSAPP_URL } from "@/lib/constants";
 
 export default function SupportPage() {
   const { data: session } = useSession();
@@ -76,7 +77,7 @@ export default function SupportPage() {
           <p className="text-sm text-muted-foreground mb-6">
             Get help from our dedicated Organiser Support team. Available Mon to Sat, 9am to 9pm.
           </p>
-          <a href="https://wa.me/2348075003645" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-[#25D366] text-white rounded-xl font-bold hover:bg-[#25D366]/90 transition-colors text-sm">
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 px-4 py-2 bg-[#25D366] text-white rounded-xl font-bold hover:bg-[#25D366]/90 transition-colors text-sm">
             Chat on WhatsApp <ExternalLink className="w-4 h-4" />
           </a>
         </div>

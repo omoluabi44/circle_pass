@@ -1354,7 +1354,7 @@ class AdminTicketExportView(APIView):
 
             rows.append([
                 order.order_number if (order and hasattr(order, 'order_number')) else f"ORD-{t.order_id}",
-                order.created_at.strftime('%Y-%m-%d %H:%M') if order else '',
+                order.created_at.astimezone(__import__('zoneinfo').ZoneInfo('Africa/Lagos')).strftime('%d %b %Y, %I:%M %p') if order else '',
                 order.event.title if (order and order.event) else '',
                 t.ticket_type.name if t.ticket_type else 'Unknown',
                 t.attendee_name or (order.guest_name if order else ''),
@@ -1371,7 +1371,7 @@ class AdminTicketExportView(APIView):
         writer = csv.writer(buffer)
 
         writer.writerow(['CirclePass ticket export'])
-        writer.writerow(['Generated', timezone.now().strftime('%Y-%m-%d %H:%M')])
+        writer.writerow(['Generated', timezone.localtime(timezone.now()).strftime('%d %b %Y, %I:%M %p')])
         if tier:
             writer.writerow(['Ticket tier', tier.name])
             if tier.event_id:

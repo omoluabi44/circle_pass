@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { Check } from "lucide-react";
+import { WHATSAPP_URL } from "@/lib/constants";
 
 export const metadata = {
   title: "Pricing",
@@ -181,7 +182,7 @@ export default function PricingPage() {
             There's no monthly subscription or setup fee to use CirclePass. You pay the CirclePass service fee when you sell paid tickets.
           </p>
           <p className="text-sm text-white/80">
-            Ticket fee: 5% per paid ticket, payment processing fees included. No payout fee.
+            Ticket fee: 5% per paid ticket, payment processing fees included.
           </p>
         </div>
       </section>
@@ -213,7 +214,7 @@ export default function PricingPage() {
             <p className="text-muted-foreground mb-8">
               Tell us what you're planning, what you need, and the scale of your event. We'll work with you on the right solution and provide a tailored quote.
             </p>
-            <a href="https://wa.me/2348075003645" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground text-center font-semibold py-3 rounded-xl hover:bg-primary/90 transition-colors">
+            <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground text-center font-semibold py-3 rounded-xl hover:bg-primary/90 transition-colors">
               Chat with us on WhatsApp
             </a>
           </div>

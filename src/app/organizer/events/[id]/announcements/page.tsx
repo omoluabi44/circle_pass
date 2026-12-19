@@ -852,7 +852,7 @@ export default function AnnouncementsPage() {
                 </div>
                 <div className="flex items-center text-xs text-muted-foreground whitespace-nowrap">
                   <Clock className="w-3 h-3 mr-1" />
-                  {new Date(ann.created_at).toLocaleString()}
+                  {new Date(ann.created_at).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })}
                 </div>
               </div>
               <p className="mt-1 text-xs text-primary/80 flex items-center gap-1">
