@@ -51,6 +51,8 @@ export function EventImage({
   fallbackText = "No flyer uploaded",
 }: EventImageProps) {
   const [failed, setFailed] = useState(false);
+  const [loaded, setLoaded] = useState(false);
+  const fadeClass = `transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`;
 
   if (!src || failed) {
     return (
@@ -68,7 +70,8 @@ export function EventImage({
         alt={alt}
         loading={preload ? "eager" : "lazy"}
         decoding="async"
-        className={`absolute inset-0 h-full w-full ${className}`}
+        className={`absolute inset-0 h-full w-full ${className} ${fadeClass}`}
+        onLoad={() => setLoaded(true)}
         onError={() => setFailed(true)}
       />
     );
@@ -84,7 +87,8 @@ export function EventImage({
       loading={preload ? "eager" : "lazy"}
       placeholder="blur"
       blurDataURL={IMAGE_BLUR_DATA_URL}
-      className={className}
+      className={`${className} ${fadeClass}`}
+      onLoad={() => setLoaded(true)}
       onError={() => setFailed(true)}
     />
   );

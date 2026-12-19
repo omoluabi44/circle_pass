@@ -251,16 +251,21 @@ export default function PublicTicketView() {
 
               <div className={`flex flex-col items-center p-6 rounded-2xl w-full sm:w-auto ${isCheckedIn ? "bg-green-50 border border-green-200" : "bg-secondary/30"}`}>
                 {isCheckedIn ? (
-                  <div className="w-[184px] h-[184px] rounded-xl bg-green-600 text-white flex flex-col items-center justify-center text-center p-4 mb-4">
+                  <div className="w-[232px] h-[232px] rounded-xl bg-green-600 text-white flex flex-col items-center justify-center text-center p-4 mb-4">
                     <Check className="w-12 h-12 mb-2" />
                     <p className="font-bold text-lg">Checked in</p>
                     {checkedInTime && <p className="text-2xl font-extrabold">{checkedInTime}</p>}
                     <p className="text-xs opacity-90 mt-1">Live pass verified</p>
                   </div>
                 ) : (
-                  <div className="bg-white p-3 rounded-xl shadow-sm mb-4">
-                    <QRCodeSVG value={ticket.qr_token} size={160} />
-                  </div>
+                  <>
+                    <div className="bg-white p-3 rounded-xl shadow-sm mb-3">
+                      <QRCodeSVG value={ticket.qr_token} size={216} level="H" className="w-[216px] h-[216px] max-w-full" />
+                    </div>
+                    <p className="text-[11px] text-muted-foreground text-center mb-3 max-w-[220px]">
+                      Turn your screen brightness up for faster scanning.
+                    </p>
+                  </>
                 )}
                 <span className={`px-4 py-1.5 font-bold rounded-full text-sm ${isCheckedIn ? "bg-green-100 text-green-700" : statusClass}`}>
                   {isCheckedIn ? (checkedInTime ? `Checked in • ${checkedInTime}` : "Checked in") : ticket.status}

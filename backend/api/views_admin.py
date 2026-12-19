@@ -1240,11 +1240,15 @@ class AdminTicketListView(APIView):
                 'ticket_tier': t.ticket_type.tier if t.ticket_type else '',
                 'price': t.ticket_type.price if t.ticket_type else 0,
                 'price_naira': (t.ticket_type.price / 100) if t.ticket_type else 0,
+                'ticket_price_naira': ((t.ticket_type.price / 100) if t.ticket_type else 0),
+                'quantity': 1,
                 'amount_paid': amount_paid,
                 'amount_paid_naira': amount_paid / 100,
                 'order_total_naira': (order_total / 100) if order_total else 0,
                 'order_ticket_count': order_ticket_count,
                 'order_id': t.order_id,
+                'buyer_name': (t.order.guest_name or '') if t.order else '',
+                'buyer_phone': (t.order.guest_phone or '') if t.order else '',
                 'order_number': t.order.order_number if (t.order and hasattr(t.order, 'order_number')) else f"ORD-{t.order_id}",
                 'event_id': t.order.event_id if t.order else None,
                 'event_title': t.order.event.title if (t.order and t.order.event) else 'Unknown',
@@ -1329,6 +1333,7 @@ class AdminTicketExportView(APIView):
         gross_kobo = 0
         paid_kobo = 0
         order_ids = set()
+        order_totals = {}
         status_counts = {}
         tier_names = set()
 
@@ -1337,13 +1342,12 @@ class AdminTicketExportView(APIView):
             order = t.order
             order_total = order.total_amount if order else 0
             order_count = order.tickets.count() if order else 0
-            amount_paid = int(round(order_total / order_count)) if order_count else 0
             price = t.ticket_type.price if t.ticket_type else 0
 
             gross_kobo += price
-            paid_kobo += amount_paid
             if order:
                 order_ids.add(order.id)
+                order_totals[order.id] = order_total
             status_counts[t.status] = status_counts.get(t.status, 0) + 1
             if t.ticket_type:
                 tier_names.add(t.ticket_type.name)
@@ -1356,9 +1360,9 @@ class AdminTicketExportView(APIView):
                 t.attendee_name or (order.guest_name if order else ''),
                 t.attendee_email or (order.guest_email if order else ''),
                 t.status,
-                order_count,
+                1,
                 f"{price / 100:.2f}",
-                f"{amount_paid / 100:.2f}",
+                f"{price / 100:.2f}",
                 f"{order_total / 100:.2f}",
                 t.qr_token,
             ])
@@ -1379,7 +1383,7 @@ class AdminTicketExportView(APIView):
         writer.writerow(['Tickets', len(tickets)])
         writer.writerow(['Distinct orders', len(order_ids)])
         writer.writerow(['Gross at tier price (NGN)', f"{gross_kobo / 100:.2f}"])
-        writer.writerow(['Amount paid by buyers (NGN)', f"{paid_kobo / 100:.2f}"])
+        writer.writerow(['Amount paid by buyers (NGN)', f"{sum(order_totals.values()) / 100:.2f}"])
         if status_counts:
             writer.writerow([
                 'Status breakdown',
@@ -1388,7 +1392,7 @@ class AdminTicketExportView(APIView):
         writer.writerow([])
         writer.writerow([
             'Order Number', 'Order Date', 'Event', 'Ticket Tier', 'Attendee',
-            'Email', 'Ticket Status', 'Qty in Order', 'Tier Price (NGN)',
+            'Email', 'Ticket Status', 'Quantity', 'Ticket Price (NGN)',
             'Amount Paid (NGN)', 'Order Total (NGN)', 'Pass Code',
         ])
         writer.writerows(rows)

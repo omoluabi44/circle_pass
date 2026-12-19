@@ -3,6 +3,7 @@ from rest_framework.response import Response
 from rest_framework import status, permissions
 from django.db import transaction
 from django.db.models import Q
+import re
 
 from core.models import Ticket, CheckIn, TeamMember
 from core.utils.qr import verify_qr_token
@@ -33,7 +34,10 @@ class CheckInScanView(APIView):
 
         # 1. Cryptographically verify the token (signature check) if using QR
         if qr_token and not verify_qr_token(qr_token):
-            return Response({"detail": "Invalid or tampered QR token."}, status=status.HTTP_400_BAD_REQUEST)
+            return Response(
+                {"detail": "Invalid or tampered QR token.", "status": "Invalid"},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
             
         with transaction.atomic():
             # 2. Lookup the ticket and lock the row to prevent concurrent double-scanning
@@ -43,7 +47,10 @@ class CheckInScanView(APIView):
                 else:
                     ticket = Ticket.objects.select_for_update().get(pk=ticket_id)
             except Ticket.DoesNotExist:
-                return Response({"detail": "Ticket not found."}, status=status.HTTP_404_NOT_FOUND)
+                return Response(
+                    {"detail": "Ticket not found.", "status": "Not Found"},
+                    status=status.HTTP_404_NOT_FOUND,
+                )
                 
             # Verify the ticket belongs to the specified event. Admins scanning
             # without an event skip this: the ticket's own event is authoritative.
@@ -100,6 +107,12 @@ class CheckInScanView(APIView):
                 scan_status = 'Invalid'
                 response_detail = "This ticket is invalidated."
 
+            elif ticket.order and ticket.order.status in ('CANCELLED', 'FAILED'):
+                scan_status = 'Refunded'
+                response_detail = "This ticket was refunded or cancelled and is no longer valid."
+            elif ticket.status == 'PENDING':
+                scan_status = 'Invalid'
+                response_detail = "This ticket is pending payment."
             elif ticket.status in ['ACTIVE', 'ISSUED']:
                 # Success path
                 ticket.status = 'USED'
@@ -107,9 +120,6 @@ class CheckInScanView(APIView):
                 scan_status = 'Valid'
                 http_status = status.HTTP_200_OK
                 response_detail = "Ticket successfully checked in."
-            elif ticket.status == 'PENDING':
-                scan_status = 'Invalid'
-                response_detail = "This ticket is pending payment."
                 
             # Create Audit Record
             checkin = CheckIn.objects.create(
@@ -182,11 +192,23 @@ class CheckInManualSearchView(APIView):
             tickets = Ticket.objects.all()
 
         if query:
-            tickets = tickets.filter(
+            q_filter = (
                 Q(attendee_name__icontains=query) |
                 Q(attendee_email__icontains=query) |
-                Q(qr_token__icontains=query)
+                Q(qr_token__icontains=query) |
+                Q(order__guest_name__icontains=query) |
+                Q(order__guest_email__icontains=query) |
+                Q(order__guest_phone__icontains=query) |
+                Q(order__attendee__phone_number__icontains=query) |
+                Q(order__event__title__icontains=query)
             )
+            digits = re.sub(r'\D', '', query)
+            if digits:
+                try:
+                    q_filter |= Q(id=int(digits)) | Q(order_id=int(digits))
+                except ValueError:
+                    pass
+            tickets = tickets.filter(q_filter)
 
         # Limit to 20 for performance
         tickets = tickets.select_related('order__event', 'ticket_type')[:20]
@@ -200,7 +222,8 @@ class CheckInManualSearchView(APIView):
             "ticket_type": t.ticket_type.name,
             "event_id": t.order.event_id,
             "event_title": t.order.event.title,
-            "qr_token_snippet": t.qr_token[:8] + "..."
+            "qr_token_snippet": t.qr_token[:8] + "...",
+            "phone": t.order.guest_phone or (getattr(t.order.attendee, 'phone_number', '') if t.order.attendee else ''),
         } for t in tickets]
 
         return Response(data, status=status.HTTP_200_OK)
@@ -283,3 +306,62 @@ def _usher_name(user):
     if not user:
         return 'an usher'
     return (user.get_full_name() or '').strip() or user.username or user.email or 'an usher'
+
+
+class CheckInTicketListView(APIView):
+    """GET /api/check-in/tickets/?event_id= - downloadable list for offline scanning.
+
+    PassControl downloads this before the event so the phone can recognise a
+    pass and queue the check-in when the network at the venue is poor. Only
+    the event owner, active team members and admins can download it.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request):
+        from django.utils import timezone
+        from core.models import Event
+        from .permissions import user_can_manage_event
+
+        event_id = request.query_params.get('event_id')
+        if not event_id:
+            return Response({'detail': 'event_id is required.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            event = Event.objects.get(pk=int(event_id))
+        except (Event.DoesNotExist, ValueError, TypeError):
+            return Response({'detail': 'Event not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not (is_admin_user(request.user) or user_can_manage_event(request.user, event)):
+            return Response({'detail': "You don't have access to this event."}, status=status.HTTP_403_FORBIDDEN)
+
+        qs = (
+            Ticket.objects.filter(order__event=event)
+            .exclude(status='PENDING')
+            .select_related('ticket_type', 'order')
+            .order_by('id')
+        )
+        rows = []
+        for t in qs:
+            last_valid = None
+            if t.status == 'USED':
+                last_valid = (
+                    CheckIn.objects.filter(ticket=t, status='Valid')
+                    .select_related('scanned_by')
+                    .order_by('-scanned_at')
+                    .first()
+                )
+            rows.append({
+                'qr_token': t.qr_token,
+                'attendee_name': t.attendee_name or (t.order.guest_name if t.order else '') or 'Guest',
+                'attendee_email': t.attendee_email or (t.order.guest_email if t.order else '') or '',
+                'ticket_type': t.ticket_type.name if t.ticket_type else '',
+                'status': t.status,
+                'checked_in_at': last_valid.scanned_at.isoformat() if last_valid else None,
+                'checked_in_by': _usher_name(last_valid.scanned_by) if last_valid else '',
+            })
+        return Response({
+            'event_id': event.id,
+            'event_title': event.title,
+            'generated_at': timezone.now().isoformat(),
+            'count': len(rows),
+            'tickets': rows,
+        })

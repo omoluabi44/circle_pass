@@ -24,9 +24,12 @@ from .views_payout import (
 from .views_bank_account import (
     OrganizerBankAccountListCreateView, OrganizerBankAccountDetailView,
 )
-from .views_find_ticket import FindTicketView, ResendTicketsView
+from .views_find_ticket import FindTicketView, ResendTicketsView, ResendOrderTicketsView
 from .views_dashboard import OrganizerDashboardView
-from .views_contacts import OrganizerContactsView, OrganizerContactEventsView, OrganizerFollowersView
+from .views_contacts import (
+    OrganizerContactsView, OrganizerContactEventsView, OrganizerFollowersView,
+    OrganizerOrdersView, OrganizerVenuesView,
+)
 from .views_analytics import OrganizerAnalyticsView
 from .views_inbox import OrganizerInboxView, SendMessageToOrganizerView
 from .views_engagement import (
@@ -63,7 +66,7 @@ admin_router.register(r'events', AdminEventViewSet, basename='admin-events')
 admin_router.register(r'payouts', AdminPayoutViewSet, basename='admin-payouts')
 
 from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView
-from .views_checkin import CheckInScanView, CheckInManualSearchView, CheckInStatsView
+from .views_checkin import CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView
 from .views_team import TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView
 from .views import SupportTicketViewSet
 
@@ -84,6 +87,7 @@ urlpatterns = [
     # ------------------------------------------------------------------
     path('tickets/find/', FindTicketView.as_view(), name='find_ticket'),
     path('tickets/resend/', ResendTicketsView.as_view(), name='resend_tickets'),
+    path('tickets/resend-order/', ResendOrderTicketsView.as_view(), name='resend_order_tickets'),
     path('tickets/public/<str:qr_token>/', PublicTicketView.as_view(), name='public_ticket'),
     path('tickets/access/', TicketAccessView.as_view(), name='ticket_access'),
     path('tickets/', TicketViewSet.as_view({'get': 'list'}), name='tickets'),
@@ -122,6 +126,7 @@ urlpatterns = [
     path('check-in/scan/', CheckInScanView.as_view(), name='checkin_scan'),
     path('check-in/search/', CheckInManualSearchView.as_view(), name='checkin_search'),
     path('check-in/stats/', CheckInStatsView.as_view(), name='checkin_stats'),
+    path('check-in/tickets/', CheckInTicketListView.as_view(), name='checkin_tickets'),
     
     # Team Management
     path('events/<int:event_id>/team/', TeamMemberManagementView.as_view(), name='team_management'),
@@ -147,6 +152,8 @@ urlpatterns = [
     # Organizer: Dashboard Overview
     path('organizer/dashboard/', OrganizerDashboardView.as_view(), name='organizer_dashboard'),
     path('organizer/contacts/', OrganizerContactsView.as_view(), name='organizer_contacts'),
+    path('organizer/orders/', OrganizerOrdersView.as_view(), name='organizer_orders'),
+    path('organizer/venues/', OrganizerVenuesView.as_view(), name='organizer_venues'),
     path('organizer/contacts/events/', OrganizerContactEventsView.as_view(), name='organizer_contact_events'),
     path('organizer/followers/', OrganizerFollowersView.as_view(), name='organizer_followers'),
     path('organizer/analytics/', OrganizerAnalyticsView.as_view(), name='organizer_analytics'),

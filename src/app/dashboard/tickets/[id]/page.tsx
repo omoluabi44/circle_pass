@@ -106,7 +106,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
 
         {/* QR Code Section */}
         <div className="p-8 flex flex-col items-center justify-center border-b border-dashed border-border bg-white">
-          <div className="relative bg-white p-4 rounded-xl shadow-sm border border-border w-64 h-64 flex items-center justify-center">
+          <div className="relative bg-white p-4 rounded-xl shadow-sm border border-border w-72 h-72 max-w-full flex items-center justify-center">
             {isUsed ? (
               <div className="absolute inset-0 bg-background/80 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center p-4 text-center z-10">
                 <CheckCircle className="w-12 h-12 text-green-500 mb-3" />
@@ -118,10 +118,10 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             {/* Render the actual QR Code securely via react-qrcode */}
             <QRCodeSVG 
               value={ticket.qr_token || "invalid"} 
-              size={200}
+              size={256}
               level="H"
               includeMargin={false}
-              className={isUsed ? "opacity-30 filter blur-sm" : ""}
+              className={isUsed ? "opacity-30 filter blur-sm" : "w-full h-full max-w-[256px] max-h-[256px]"}
             />
           </div>
           <p className="mt-4 text-sm font-mono text-muted-foreground tracking-widest">{ticket.id.toString().padStart(8, '0')}</p>

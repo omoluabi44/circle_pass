@@ -326,3 +326,53 @@ class ResendTicketsView(APIView):
             'failed': failed,
             'recipients': [mask_email(a) for a in recipients],
         })
+
+
+class ResendOrderTicketsView(APIView):
+    """POST /api/tickets/resend-order/ - resend a logged-in buyer's order.
+
+    Body: {"order_id": <id>}. Only the buyer (account owner or guest email
+    matching the account email) may trigger a resend. Delivery only: this
+    never notifies the organiser as a new sale.
+    """
+
+    permission_classes = [permissions.IsAuthenticated]
+    throttle_classes = [ResendTicketRateThrottle]
+
+    def post(self, request):
+        order_id = request.data.get('order_id')
+        if not order_id:
+            return Response({'detail': 'order_id is required.'}, status=400)
+        try:
+            order = Order.objects.select_related(
+                'attendee__user', 'event'
+            ).prefetch_related('tickets').get(pk=order_id, status='COMPLETED')
+        except (Order.DoesNotExist, ValueError, TypeError):
+            return Response({'detail': "We couldn't find that order."}, status=404)
+
+        user = request.user
+        user_email = (getattr(user, 'email', '') or '').strip().lower()
+        owner_emails = set()
+        if order.attendee and order.attendee.user_id:
+            owner_emails.add((order.attendee.user.email or '').strip().lower())
+        if order.guest_email:
+            owner_emails.add(order.guest_email.strip().lower())
+        for ticket in order.tickets.all():
+            if ticket.attendee_email:
+                owner_emails.add(ticket.attendee_email.strip().lower())
+        if not user.is_staff and user_email not in owner_emails:
+            return Response({'detail': "You don't have access to that order."}, status=403)
+
+        sent, failed, expected = resend_order_tickets(order)
+        if not expected:
+            return Response({'detail': 'Those tickets have no delivery address on file.'}, status=400)
+        if sent == 0:
+            return Response({'detail': 'The email provider rejected the message. Try again in a minute.', 'sent': 0}, status=502)
+        return Response(
+            {
+                'detail': f'Ticket email resent to {", ".join(mask_email(a) for a in expected[:5])}.',
+                'sent': sent,
+                'failed': failed,
+            },
+            status=200,
+        )

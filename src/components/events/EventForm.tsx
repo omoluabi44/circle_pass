@@ -152,43 +152,149 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
 
     const timer = setTimeout(async () => {
       setIsSearching(true);
+      const googleKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+
+      // Google Places Autocomplete when a key is configured (address + map pin).
+      if (googleKey) {
+        try {
+          const res = await fetch("https://places.googleapis.com/v1/places:autocomplete", {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Goog-Api-Key": googleKey,
+            },
+            body: JSON.stringify({
+              input: locationQuery,
+              includedRegionCodes: ["ng"],
+              languageCode: "en",
+            }),
+          });
+          if (res.ok) {
+            const data = await res.json();
+            const list = (data.suggestions || [])
+              .filter((s: any) => s.placePrediction)
+              .map((s: any) => ({
+                id: s.placePrediction.placeId,
+                placeId: s.placePrediction.placeId,
+                displayName:
+                  s.placePrediction.structuredFormat?.mainText?.text ||
+                  s.placePrediction.text?.text ||
+                  "",
+                fullText: s.placePrediction.text?.text || "",
+              }));
+            setSuggestions(list);
+            setShowSuggestions(true);
+            setIsSearching(false);
+            return;
+          }
+        } catch (err) {
+          console.error("Google Places search failed, falling back to OpenStreetMap", err);
+        }
+      }
+
+      // OpenStreetMap fallback (works without an API key).
       try {
         const res = await fetch(`https://nominatim.openstreetmap.org/search?format=json&q=${encodeURIComponent(locationQuery)}&addressdetails=1&limit=5`);
         const data = await res.json();
-        setSuggestions(data);
+        const list = (Array.isArray(data) ? data : []).map((place: any) => ({
+          id: String(place.place_id || place.osm_id || place.display_name),
+          displayName: place.display_name.split(',')[0],
+          fullText: place.display_name,
+          raw: place,
+        }));
+        setSuggestions(list);
         setShowSuggestions(true);
       } catch (err) {
         console.error("Location search failed", err);
       } finally {
         setIsSearching(false);
       }
-    }, 600);
+    }, 450);
 
     return () => clearTimeout(timer);
   }, [locationQuery, formData.venue]);
 
-  const handleSelectLocation = (place: any) => {
-    const address = place.address || {};
+  const handleSelectLocation = async (place: any) => {
+    setShowSuggestions(false);
+
+    // Google Places details: name, full address, city, state, country, pin.
+    if (place.placeId) {
+      const googleKey = process.env.NEXT_PUBLIC_GOOGLE_MAPS_API_KEY;
+      try {
+        const res = await fetch(
+          `https://places.googleapis.com/v1/places/${encodeURIComponent(place.placeId)}?languageCode=en`,
+          {
+            headers: {
+              "X-Goog-Api-Key": googleKey as string,
+              "X-Goog-FieldMask": "id,displayName,formattedAddress,addressComponents,location",
+            },
+          },
+        );
+        if (res.ok) {
+          const details = await res.json();
+          const components: any[] = details.addressComponents || [];
+          const pick = (type: string) => {
+            const match =
+              components.find((c) => c.types?.includes(type)) ||
+              components.find((c) => c.types?.includes(`${type}_level`));
+            return match?.longText || match?.shortText || "";
+          };
+          const city =
+            pick("locality") ||
+            pick("postal_town") ||
+            pick("administrative_area_level_2") ||
+            pick("sublocality");
+          const state = pick("administrative_area_level_1");
+          const country = pick("country");
+          const venueName = details.displayName?.text || place.displayName || "";
+          const address = details.formattedAddress || place.fullText || "";
+          const fullVenue =
+            venueName && address && !address.toLowerCase().startsWith(venueName.toLowerCase())
+              ? `${venueName}, ${address}`
+              : address || venueName;
+
+          setFormData(prev => ({
+            ...prev,
+            venue: fullVenue,
+            location_name: prev.location_name || venueName,
+            city: city || prev.city,
+            state: state || prev.state,
+            country: country || prev.country,
+            latitude: details.location?.latitude ?? prev.latitude,
+            longitude: details.location?.longitude ?? prev.longitude,
+          }));
+          setLocationQuery(fullVenue);
+          return;
+        }
+      } catch (err) {
+        console.error("Google Place details failed", err);
+      }
+    }
+
+    // OpenStreetMap (or cached Google suggestion) fallback.
+    const raw = place.raw || place;
+    const address = raw.address || {};
     const city = address.city || address.town || address.village || address.county || "";
     const state = address.state || address.region || "";
     const country = address.country || "";
-    const venueName = place.display_name.split(',')[0];
+    const displayName = raw.display_name || place.fullText || place.displayName || "";
+    const venueName = (place.displayName || displayName).split(",")[0] || displayName;
     const fullVenue = venueName + (city && city !== venueName ? `, ${city}` : "");
 
-    const lat = place.lat ? Number(place.lat) : null;
-    const lng = place.lon ? Number(place.lon) : null;
+    const lat = raw.lat ? Number(raw.lat) : null;
+    const lng = raw.lon ? Number(raw.lon) : null;
     setFormData(prev => ({
       ...prev,
       venue: fullVenue,
+      location_name: prev.location_name || venueName,
       city: city,
       state: state,
       country: country,
       latitude: Number.isFinite(lat as number) ? lat : null,
       longitude: Number.isFinite(lng as number) ? lng : null,
     }));
-    
+
     setLocationQuery(fullVenue);
-    setShowSuggestions(false);
   };
 
   // Auto-fill the short event link from the title until the organiser edits it.
@@ -220,6 +326,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
   }, [slug, eventId]);
 
   const { data: session } = useSession();
+  const [resendStatus, setResendStatus] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -290,6 +397,22 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       try {
         setCoverPreview(URL.createObjectURL(e.target.files[0]));
       } catch {}
+    }
+  };
+
+  const handleResendVerification = async () => {
+    const email = session?.user?.email;
+    if (!email || resendStatus === 'sending') return;
+    setResendStatus('sending');
+    try {
+      const res = await fetch(`${API}/auth/users/resend_activation/`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ email }),
+      });
+      setResendStatus(res.ok ? 'sent' : 'failed');
+    } catch {
+      setResendStatus('failed');
     }
   };
 
@@ -376,6 +499,12 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
     if (!validateForm(submitAfterSave)) return;
     if (!session?.accessToken) {
       toast.error("Not authenticated.");
+      return;
+    }
+    if ((session as any)?.user?.isEmailVerified === false) {
+      const msg = "Verify your email address before creating or publishing an event. We sent a 4-digit code to your inbox.";
+      setError(msg);
+      toast.error(msg);
       return;
     }
 
@@ -477,6 +606,36 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         <h1 className="text-3xl font-bold text-foreground">Create Event</h1>
         <p className="text-muted-foreground mt-2">Fill in the details below to draft or publish your new event.</p>
       </header>
+
+      {session?.user && (session.user as any).isEmailVerified === false && (
+        <div className="bg-amber-500/10 text-amber-800 dark:text-amber-300 p-4 rounded-lg mb-6 flex flex-col sm:flex-row sm:items-center gap-3 border border-amber-500/30">
+          <AlertCircle className="w-5 h-5 flex-shrink-0" />
+          <div className="flex-1 text-sm">
+            <p className="font-semibold">Verify your email address to create or publish an event.</p>
+            <p className="opacity-90">
+              Enter the 4-digit code sent to {session.user.email}. You can keep browsing in the meantime.
+            </p>
+            {resendStatus === 'sent' && <p className="mt-1 font-medium">New code sent. Check your inbox.</p>}
+            {resendStatus === 'failed' && <p className="mt-1 font-medium">Couldn&apos;t resend right now. Try again in a minute.</p>}
+          </div>
+          <div className="flex items-center gap-2 shrink-0">
+            <button
+              type="button"
+              onClick={handleResendVerification}
+              disabled={resendStatus === 'sending'}
+              className="px-3 py-2 rounded-lg border border-amber-500/40 text-xs font-bold hover:bg-amber-500/10 disabled:opacity-60"
+            >
+              {resendStatus === 'sending' ? "Sending..." : "Resend email"}
+            </button>
+            <Link
+              href={`/verify-email?email=${encodeURIComponent(session.user.email || '')}&next=${encodeURIComponent(eventId ? `/organizer/events/${eventId}` : '/organizer/events/create')}`}
+              className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90"
+            >
+              Enter code
+            </Link>
+          </div>
+        </div>
+      )}
 
       {error && (
         <div className="bg-destructive/10 text-destructive p-4 rounded-lg mb-8 flex items-center gap-3 border border-destructive/30">
@@ -625,12 +784,12 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                       <ul className="absolute z-50 w-full mt-1 bg-background border border-border rounded-lg shadow-lg overflow-hidden max-h-60 overflow-y-auto">
                         {suggestions.map((place: any) => (
                           <li 
-                            key={place.place_id} 
+                            key={place.id} 
                             className="p-3 hover:bg-secondary cursor-pointer border-b border-border/50 last:border-0 text-sm transition-colors"
                             onClick={() => handleSelectLocation(place)}
                           >
-                            <div className="font-medium text-foreground">{place.display_name.split(',')[0]}</div>
-                            <div className="text-xs text-muted-foreground truncate">{place.display_name}</div>
+                            <div className="font-medium text-foreground">{place.displayName}</div>
+                            <div className="text-xs text-muted-foreground truncate">{place.fullText}</div>
                           </li>
                         ))}
                       </ul>

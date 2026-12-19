@@ -1,88 +1,95 @@
-import { ImageResponse } from "next/og";
 import type { NextRequest } from "next/server";
+import sharp from "sharp";
 
-export const runtime = "edge";
+export const runtime = "nodejs";
+export const dynamic = "force-dynamic";
+
+const MAX_BYTES = 300 * 1024;
+
+async function fetchFlyer(url: string): Promise<Buffer | null> {
+  if (!url || !/^https?:\/\//i.test(url)) return null;
+  try {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 6000);
+    const res = await fetch(url, {
+      signal: controller.signal,
+      headers: { Accept: "image/avif,image/webp,image/*,*/*;q=0.8" },
+    });
+    clearTimeout(timer);
+    if (!res.ok) return null;
+    const type = res.headers.get("content-type") || "";
+    if (type && !type.startsWith("image/")) return null;
+    const buf = Buffer.from(await res.arrayBuffer());
+    if (buf.length === 0 || buf.length > 20 * 1024 * 1024) return null;
+    return buf;
+  } catch {
+    return null;
+  }
+}
+
+async function encodeUnderLimit(input: Buffer): Promise<Buffer> {
+  let best: Buffer | null = null;
+  for (const quality of [72, 60, 50, 40, 30]) {
+    const out = await sharp(input, { failOn: "none" })
+      .rotate()
+      .resize(1200, 630, { fit: "cover", position: "centre" })
+      .flatten({ background: "#111827" })
+      .jpeg({ quality, mozjpeg: true })
+      .toBuffer();
+    best = out;
+    if (out.length <= MAX_BYTES) break;
+  }
+  return best as Buffer;
+}
 
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url);
-  const title = (searchParams.get("title") || "CirclePass Event").slice(0, 120);
-  const meta = (searchParams.get("meta") || "").slice(0, 200);
   const img = searchParams.get("img") || "";
-  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || "https://thecirclepass.com").replace(/\/$/, "");
 
-  return new ImageResponse(
-    (
-      <div
-        style={{
-          width: "1200px",
-          height: "630px",
-          display: "flex",
-          position: "relative",
-          backgroundColor: "#111827",
-          color: "white",
-          overflow: "hidden",
-        }}
-      >
-        {img ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={img}
-            alt=""
-            style={{
-              position: "absolute",
-              inset: 0,
-              width: "100%",
-              height: "100%",
-              objectFit: "cover",
-              filter: "blur(28px) brightness(0.45)",
-              transform: "scale(1.15)",
-            }}
-          />
-        ) : null}
-        <div
-          style={{
-            position: "absolute",
-            inset: 0,
-            background: "linear-gradient(90deg, rgba(15,23,42,0.92) 0%, rgba(15,23,42,0.55) 100%)",
-          }}
-        />
-        <div
-          style={{
-            position: "relative",
-            display: "flex",
-            width: "100%",
-            height: "100%",
-            padding: "56px",
-            gap: "40px",
-            alignItems: "center",
-          }}
-        >
-          {img ? (
-            // eslint-disable-next-line @next/next/no-img-element
-            <img
-              src={img}
-              alt=""
-              style={{
-                width: "340px",
-                height: "425px",
-                objectFit: "cover",
-                borderRadius: "24px",
-                border: "6px solid rgba(255,255,255,0.15)",
-                flexShrink: 0,
-              }}
-            />
-          ) : null}
-          <div style={{ display: "flex", flexDirection: "column", flex: 1, gap: "20px" }}>
-            <div style={{ fontSize: 28, fontWeight: 700, color: "#a5b4fc", letterSpacing: 2 }}>CIRCLEPASS</div>
-            <div style={{ fontSize: 58, fontWeight: 800, lineHeight: 1.1 }}>{title}</div>
-            {meta ? (
-              <div style={{ fontSize: 28, fontWeight: 500, color: "rgba(255,255,255,0.9)", lineHeight: 1.35 }}>{meta}</div>
-            ) : null}
-            <div style={{ fontSize: 24, color: "rgba(255,255,255,0.7)", marginTop: 8 }}>{siteUrl.replace(/^https?:\/\//, "")}</div>
-          </div>
-        </div>
-      </div>
-    ),
-    { width: 1200, height: 630 }
-  );
+  let output: Buffer | null = null;
+
+  if (img) {
+    const flyer = await fetchFlyer(img);
+    if (flyer) {
+      try {
+        output = await encodeUnderLimit(flyer);
+      } catch {
+        output = null;
+      }
+    }
+  }
+
+  if (!output) {
+    // Fall back to the CirclePass preview card so the link always previews.
+    try {
+      const res = await fetch(new URL("/preview.jpeg", request.url));
+      if (res.ok) {
+        const fallback = Buffer.from(await res.arrayBuffer());
+        output = await encodeUnderLimit(fallback);
+      }
+    } catch {
+      // handled below
+    }
+  }
+
+  if (!output) {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="630">
+      <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#5046E5"/><stop offset="100%" stop-color="#1e1b4b"/>
+      </linearGradient></defs>
+      <rect width="1200" height="630" fill="url(#g)"/>
+      <circle cx="1040" cy="120" r="220" fill="rgba(255,255,255,0.08)"/>
+      <circle cx="140" cy="560" r="180" fill="rgba(255,255,255,0.06)"/>
+    </svg>`;
+    output = await sharp(Buffer.from(svg)).jpeg({ quality: 80, mozjpeg: true }).toBuffer();
+  }
+
+  return new Response(new Uint8Array(output), {
+    status: 200,
+    headers: {
+      "Content-Type": "image/jpeg",
+      "Content-Length": String(output.length),
+      "Cache-Control": "public, max-age=3600, s-maxage=86400, stale-while-revalidate=604800",
+    },
+  });
 }

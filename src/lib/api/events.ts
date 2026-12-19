@@ -117,18 +117,43 @@ export async function getCategories() {
 }
 
 export async function getEventBySlug(slug: string) {
-  // Assuming slug is available via a filter or directly
-  const res = await fetch(`${API_URL}/events/?slug=${slug}`, {
-    cache: 'no-store'
-  });
-  if (!res.ok) throw new Error('Failed to fetch event');
-  const data = await res.json();
-  if (Array.isArray(data)) {
-    return data.length > 0 ? data[0] : null;
+  const clean = (slug || '').trim();
+  if (!clean) return null;
+  const fetchWithTimeout = async (url: string) => {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8000);
+    try {
+      return await fetch(url, { cache: 'no-store', signal: controller.signal });
+    } finally {
+      clearTimeout(timer);
+    }
+  };
+
+  const extract = (data: any) => {
+    if (Array.isArray(data)) return data.length > 0 ? data[0] : null;
+    if (data?.results && data.results.length > 0) return data.results[0];
+    if (data && typeof data === 'object' && (data.id || data.slug)) return data;
+    return null;
+  };
+
+  try {
+    const res = await fetchWithTimeout(`${API_URL}/events/?slug=${encodeURIComponent(clean)}`);
+    if (res.ok) {
+      const found = extract(await res.json());
+      if (found) return found;
+    }
+  } catch {
+    // fall through to the numeric lookup / return null
   }
-  // If paginated response
-  if (data.results && data.results.length > 0) {
-    return data.results[0];
+
+  // Numeric fallback: links shared with an event id still resolve to the event.
+  if (/^\d+$/.test(clean)) {
+    try {
+      const res = await fetchWithTimeout(`${API_URL}/events/${clean}/`);
+      if (res.ok) return extract(await res.json());
+    } catch {
+      return null;
+    }
   }
   return null;
 }

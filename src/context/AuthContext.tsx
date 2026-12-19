@@ -12,7 +12,7 @@ interface AuthContextType {
   token: string | null;
   isLoggedIn: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; user?: User; error?: string }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: User; error?: string; code?: string; retryMinutes?: number; hasTickets?: boolean }>;
   logout: (options?: { callbackUrl?: string }) => void;
   setSession: (accessToken: string, refreshToken?: string, userData?: Partial<User>) => void;
   updateUser: (data: Partial<User>) => void;
@@ -186,16 +186,33 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
   const login = useCallback(async (email: string, password: string) => {
     try {
       const cleanEmail = email.trim().toLowerCase();
+      const headers: Record<string, string> = { "Content-Type": "application/json" };
+      try {
+        let deviceId = localStorage.getItem("cp_device_id");
+        if (!deviceId) {
+          deviceId = (typeof crypto !== "undefined" && "randomUUID" in crypto)
+            ? crypto.randomUUID()
+            : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+          localStorage.setItem("cp_device_id", deviceId);
+        }
+        headers["X-Device-ID"] = deviceId;
+      } catch {}
       const res = await fetch(`${API_URL}/auth/jwt/create/`, {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers,
         body: JSON.stringify({ email: cleanEmail, password }),
       });
 
       if (!res.ok) {
         const errorData = await res.json().catch(() => ({}));
         const message = errorData.detail || "Invalid email or password";
-        return { success: false, error: message };
+        return {
+          success: false,
+          error: message,
+          code: errorData.code,
+          retryMinutes: errorData.retry_minutes,
+          hasTickets: errorData.has_tickets,
+        };
       }
 
       const tokens = await res.json();

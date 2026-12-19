@@ -98,7 +98,7 @@ DEFAULT_AUTO_FIELD = 'django.db.models.BigAutoField'
 
 REST_FRAMEWORK = {
     'DEFAULT_AUTHENTICATION_CLASSES': (
-        'rest_framework_simplejwt.authentication.JWTAuthentication',
+        'core.authentication.AllowInactiveJWTAuthentication',
     ),
     'DEFAULT_THROTTLE_RATES': {
         # Per IP. Shared cache keeps this consistent across gunicorn workers.

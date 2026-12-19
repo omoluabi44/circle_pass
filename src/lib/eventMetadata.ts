@@ -56,11 +56,11 @@ export async function buildEventMetadata(slug: string): Promise<Metadata> {
 
     const shortSlug = event.slug || slug;
     const canonicalUrl = `${SITE_URL}/e/${shortSlug}`;
-    // 1200x630 social preview card generated from the event flyer and essentials.
+    // 1200x630 JPEG social preview card (under 300 KB) generated from the flyer.
     const ogImage = `${SITE_URL}/api/og?slug=${encodeURIComponent(shortSlug)}&title=${encodeURIComponent(title)}&meta=${encodeURIComponent(essentials)}&img=${encodeURIComponent(imageUrl)}`;
 
     return {
-      title,
+      title: { absolute: `${title} | CirclePass` },
       description,
       alternates: { canonical: canonicalUrl },
       openGraph: {
@@ -71,6 +71,8 @@ export async function buildEventMetadata(slug: string): Promise<Metadata> {
         images: [
           {
             url: ogImage,
+            secureUrl: ogImage,
+            type: "image/jpeg",
             width: 1200,
             height: 630,
             alt: title,

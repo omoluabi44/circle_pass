@@ -558,10 +558,10 @@ class EventViewSet(viewsets.ModelViewSet):
             if user.is_authenticated and (is_admin_user(user) or getattr(user, 'role', '') == 'ORGANIZER'):
                 # If public request but authenticated as organizer/admin, let them see public events PLUS their own drafts
                 qs = Event.objects.filter(
-                    Q(status__in=['PUBLISHED', 'LIVE']) | Q(organizer__user=user)
+                    Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) | Q(organizer__user=user)
                 ).order_by(F('start_time').asc(nulls_last=True), 'id')
             else:
-                qs = Event.objects.filter(status__in=['PUBLISHED', 'LIVE']).order_by(
+                qs = Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']).order_by(
                     F('start_time').asc(nulls_last=True), 'id'
                 )
 
@@ -594,7 +594,8 @@ class EventViewSet(viewsets.ModelViewSet):
         upcoming = self.request.query_params.get('upcoming', None)
         if upcoming and upcoming.lower() == 'true':
             from django.utils import timezone
-            qs = qs.filter(start_time__gte=timezone.now())
+            # "Upcoming" means not ended yet (Part 2 item 5).
+            qs = qs.filter(end_time__gte=timezone.now())
 
         location = self.request.query_params.get('location', None)
         if location and location.lower() != 'any':
@@ -716,6 +717,9 @@ class EventViewSet(viewsets.ModelViewSet):
         return Response({'slug': slug, 'available': True, 'reason': '', 'suggestion': ''})
 
     def perform_create(self, serializer):
+        if not getattr(self.request.user, 'is_active', True):
+            from rest_framework.exceptions import PermissionDenied
+            raise PermissionDenied('Verify your email address before creating an event.')
         try:
             organizer = OrganizerProfile.objects.get(user=self.request.user)
         except OrganizerProfile.DoesNotExist:
@@ -758,6 +762,11 @@ class EventViewSet(viewsets.ModelViewSet):
 
     @action(detail=True, methods=['post'], permission_classes=[IsOrganizerOrAdmin])
     def submit(self, request, pk=None):
+        if not getattr(request.user, 'is_active', True):
+            return Response(
+                {'code': 'email_unverified', 'detail': 'Verify your email address before publishing an event.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
         event = self.get_object()
         
         if event.status not in ['DRAFT', 'CHANGES_REQUIRED']:

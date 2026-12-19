@@ -174,17 +174,5 @@ class EmailLoginView(APIView):
                 status=status.HTTP_400_BAD_REQUEST,
             )
 
-        if not user.is_active:
-            return Response(
-                {
-                    'code': 'unverified',
-                    'detail': (
-                        'Your email is not verified yet. Enter the 4-digit code we '
-                        'emailed you, then sign in.'
-                    ),
-                },
-                status=status.HTTP_403_FORBIDDEN,
-            )
-
         _clear_failures(keys)
         return Response(token_payload(user), status=status.HTTP_200_OK)

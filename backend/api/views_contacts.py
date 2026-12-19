@@ -4,7 +4,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.permissions import IsOrganizerOrAdmin, is_admin_user
-from core.models import Event, EventCustomField, FollowedOrganizer, Ticket
+from core.models import Event, EventCustomField, FollowedOrganizer, Order, Ticket, TicketType, Venue
 
 
 def organizer_events_for(user, all_events=False):
@@ -34,7 +34,9 @@ class OrganizerContactEventsView(APIView):
 
     def get(self, request):
         all_events = request.query_params.get("all_events") == "true" and is_admin_user(request.user)
-        events = organizer_events_for(request.user, all_events=all_events).annotate(
+        events = organizer_events_for(request.user, all_events=all_events).prefetch_related(
+            'ticket_types'
+        ).annotate(
             tickets_sold=Count(
                 'orders__tickets',
                 filter=Q(orders__status='COMPLETED'),
@@ -56,6 +58,10 @@ class OrganizerContactEventsView(APIView):
                 'start_time': event.start_time,
                 'tickets_sold': event.tickets_sold,
                 'checked_in': event.checked_in,
+                'tiers': [
+                    {'id': tt.id, 'name': tt.name, 'tier': tt.tier}
+                    for tt in event.ticket_types.all()
+                ],
             }
             for event in events
         ])
@@ -249,3 +255,177 @@ class OrganizerFollowersView(generics.ListAPIView):
 
         data = [serialize_follower(f) for f in queryset]
         return Response(data)
+
+
+class OrganizerVenuesView(APIView):
+    """GET /api/organizer/venues/ - venues this organiser has used before."""
+
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+
+    def get(self, request):
+        events = organizer_events_for(request.user).select_related('venue').exclude(venue__isnull=True).order_by('-id')
+        seen = {}
+        for ev in events:
+            v = ev.venue
+            if not v or v.id in seen:
+                continue
+            seen[v.id] = {
+                'id': v.id,
+                'name': v.name,
+                'address': v.location or '',
+                'city': ev.city or '',
+                'state': ev.state or '',
+                'country': ev.country or 'Nigeria',
+                'latitude': float(v.latitude) if v.latitude is not None else None,
+                'longitude': float(v.longitude) if v.longitude is not None else None,
+            }
+        return Response(list(seen.values()))
+
+
+class OrganizerOrdersView(APIView):
+    """GET /api/organizer/orders/ - every completed order for the organiser.
+
+    Query params: event_id, tier (ticket type id), search, page (10 per page),
+    export=csv (returns every matching order).
+    """
+
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+
+    def get(self, request):
+        from django.core.paginator import Paginator
+        from django.http import HttpResponse
+        from django.db.models import Prefetch, Q, Sum
+        from core.models import OrderItem
+        import csv, io as _io
+
+        qs = Order.objects.filter(
+            status='COMPLETED',
+            event__in=organizer_events_for(request.user),
+        ).select_related(
+            'event', 'attendee__user', 'payment'
+        ).prefetch_related(
+            'items__ticket_type',
+            'tickets__ticket_type',
+            'discount_redemptions__discount',
+        ).order_by('-created_at', '-id')
+
+        event_id = (request.query_params.get('event_id') or '').strip()
+        if event_id:
+            try:
+                qs = qs.filter(event_id=int(event_id))
+            except ValueError:
+                pass
+
+        tier = (request.query_params.get('tier') or '').strip()
+        if tier:
+            try:
+                qs = qs.filter(items__ticket_type_id=int(tier)).distinct()
+            except ValueError:
+                pass
+
+        search = (request.query_params.get('search') or '').strip()
+        if search:
+            f = (
+                Q(guest_name__icontains=search) |
+                Q(guest_email__icontains=search) |
+                Q(guest_phone__icontains=search) |
+                Q(attendee__user__first_name__icontains=search) |
+                Q(attendee__user__last_name__icontains=search) |
+                Q(attendee__user__email__icontains=search) |
+                Q(attendee__phone_number__icontains=search) |
+                Q(payment__reference__icontains=search) |
+                Q(referral_code__icontains=search) |
+                Q(discount_redemptions__discount__code__icontains=search)
+            )
+            if search.isdigit():
+                f |= Q(id=int(search))
+            qs = qs.filter(f).distinct()
+
+        def serialize_order(o):
+            user = o.attendee.user if o.attendee and o.attendee.user_id else None
+            name = (o.guest_name or (user.get_full_name() if user else '') or '').strip() or 'Guest'
+            email = (o.guest_email or (user.email if user else '') or '').strip()
+            phone = (o.guest_phone or (getattr(o.attendee, 'phone_number', '') if o.attendee else '') or '').strip()
+            items = []
+            for it in o.items.all():
+                items.append({
+                    'ticket_type_id': it.ticket_type_id,
+                    'ticket_type': it.ticket_type.name,
+                    'quantity': it.quantity,
+                    'unit_price': it.unit_price,
+                    'line_total': it.line_total,
+                })
+            qty = sum(i['quantity'] for i in items)
+            if qty == 0:
+                qty = o.tickets.count()
+            codes = [r.discount.code for r in o.discount_redemptions.all() if r.discount_id]
+            promo = ', '.join(dict.fromkeys(codes))
+            if not promo and o.referral_code:
+                promo = o.referral_code
+            tickets = list(o.tickets.all())
+            used = sum(1 for t in tickets if t.status == 'USED')
+            total = len(tickets)
+            if total and used == total:
+                checkin = 'Checked in'
+            elif used > 0:
+                checkin = f'{used} of {total} checked in'
+            else:
+                checkin = 'Not checked in'
+            ref = o.payment.reference if hasattr(o, 'payment') and o.payment else f'ORD-{o.id}'
+            return {
+                'id': o.id,
+                'order_number': f'ORD-{o.id}',
+                'reference': ref,
+                'event_id': o.event_id,
+                'event_title': o.event.title if o.event else '',
+                'buyer_name': name,
+                'buyer_email': email,
+                'buyer_phone': phone,
+                'tier': ', '.join(dict.fromkeys(i['ticket_type'] for i in items)),
+                'tiers': items,
+                'quantity': qty,
+                'subtotal': o.subtotal,
+                'discount_amount': o.discount_amount,
+                'fee_amount': o.fee_amount,
+                'total_amount': o.total_amount,
+                'promo_code': promo,
+                'created_at': o.created_at,
+                'checked_in': used == total and total > 0,
+                'checkin_status': checkin,
+            }
+
+        if request.query_params.get('export') == 'csv':
+            buf = _io.StringIO()
+            writer = csv.writer(buf)
+            writer.writerow([
+                'Order', 'Reference', 'Date', 'Event', 'Buyer', 'Email', 'Phone',
+                'Tier', 'Quantity', 'Subtotal (NGN)', 'Discount (NGN)',
+                'CirclePass Fee (NGN)', 'Total Paid (NGN)', 'Promo Code', 'Check-in Status',
+            ])
+            for o in qs.iterator():
+                d = serialize_order(o)
+                writer.writerow([
+                    d['order_number'], d['reference'],
+                    o.created_at.strftime('%d %b %Y, %I:%M %p') if o.created_at else '',
+                    d['event_title'], d['buyer_name'], d['buyer_email'], d['buyer_phone'],
+                    d['tier'], d['quantity'],
+                    f"{d['subtotal'] / 100:.0f}", f"{d['discount_amount'] / 100:.0f}",
+                    f"{d['fee_amount'] / 100:.0f}", f"{d['total_amount'] / 100:.0f}",
+                    d['promo_code'], d['checkin_status'],
+                ])
+            response = HttpResponse(buf.getvalue().encode('utf-8-sig'), content_type='text/csv; charset=utf-8')
+            response['Content-Disposition'] = 'attachment; filename="circlepass-orders.csv"'
+            return response
+
+        try:
+            page_num = max(1, int(request.query_params.get('page') or 1))
+        except ValueError:
+            page_num = 1
+        paginator = Paginator(qs, 10)
+        page = paginator.get_page(page_num)
+        return Response({
+            'count': paginator.count,
+            'page': page.number,
+            'has_more': page.has_next(),
+            'results': [serialize_order(o) for o in page.object_list],
+        })

@@ -15,6 +15,7 @@ interface Ticket {
   event_id?: number;
   event_title?: string;
   qr_token_snippet: string;
+  phone?: string;
 }
 
 interface ManualSearchProps {
@@ -29,6 +30,7 @@ export function ManualSearch({ eventId, onSuccess }: ManualSearchProps) {
   const [tickets, setTickets] = useState<Ticket[]>([]);
   const [loading, setLoading] = useState(false);
   const [actionLoading, setActionLoading] = useState<number | null>(null);
+  const [feedback, setFeedback] = useState<{ type: 'success' | 'error'; message: string } | null>(null);
 
   // Debounced search
   useEffect(() => {
@@ -67,6 +69,7 @@ export function ManualSearch({ eventId, onSuccess }: ManualSearchProps) {
   };
 
   const handleCheckIn = async (ticketId: number) => {
+    setFeedback(null);
     try {
       setActionLoading(ticketId);
       const token = (session as any)?.accessToken;
@@ -82,18 +85,27 @@ export function ManualSearch({ eventId, onSuccess }: ManualSearchProps) {
         })
       });
       
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       
       if (res.ok) {
         // Update local state to reflect change
         setTickets(tickets.map(t => t.id === ticketId ? { ...t, status: 'USED' } : t));
+        setFeedback({
+          type: 'success',
+          message: `${data.attendee_name || 'Ticket'} checked in successfully${data.ticket_tier ? ` · ${data.ticket_tier}` : ''}.`,
+        });
         onSuccess();
-        alert('Check-in successful!');
       } else {
-        alert(data.detail || 'Check-in failed.');
+        setFeedback({
+          type: 'error',
+          message: `${data.status ? `${data.status}: ` : ''}${data.detail || 'Check-in failed.'}`,
+        });
+        if (data.status === 'Already Used') {
+          setTickets(tickets.map(t => t.id === ticketId ? { ...t, status: 'USED' } : t));
+        }
       }
     } catch (e) {
-      alert('Network error during check-in.');
+      setFeedback({ type: 'error', message: 'Network error during check-in. Check your connection and try again.' });
     } finally {
       setActionLoading(null);
     }
@@ -113,6 +125,20 @@ export function ManualSearch({ eventId, onSuccess }: ManualSearchProps) {
           onChange={(e) => setQuery(e.target.value)}
         />
       </div>
+
+      {feedback && (
+        <div
+          role="status"
+          className={`mb-4 rounded-xl border px-4 py-3 text-sm font-medium flex items-start gap-2 ${
+            feedback.type === 'success'
+              ? 'bg-green-50 border-green-200 text-green-800'
+              : 'bg-red-50 border-red-200 text-red-700'
+          }`}
+        >
+          <AlertCircle className="w-4 h-4 mt-0.5 shrink-0" />
+          <span>{feedback.message}</span>
+        </div>
+      )}
 
       {loading && <div className="text-center py-4 text-gray-500">Searching...</div>}
 
@@ -152,6 +178,9 @@ export function ManualSearch({ eventId, onSuccess }: ManualSearchProps) {
                       <div className="ml-4">
                         <div className="text-sm font-semibold text-gray-900">{ticket.attendee_name || 'Guest'}</div>
                         <div className="text-sm text-gray-500">{ticket.attendee_email}</div>
+                        {ticket.phone && (
+                          <div className="text-xs text-gray-500">{ticket.phone}</div>
+                        )}
                       </div>
                     </div>
                   </td>

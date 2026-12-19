@@ -72,6 +72,15 @@ class CheckoutView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
+        if request.user and request.user.is_authenticated and not getattr(request.user, 'is_active', True):
+            return Response(
+                {
+                    'code': 'email_unverified',
+                    'detail': 'Verify your email address before buying tickets. Check your inbox for the 4-digit code.',
+                },
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         event_id = data['event_id']
         items = data['items']
         guest_name = data.get('guest_name', '')
@@ -173,6 +182,27 @@ class CheckoutView(APIView):
 
                     # Check sale window
                     now = timezone.now()
+                    if tt.sale_start_on_previous_sellout:
+                        # Locked until the tier before it sells out or its sale end passes.
+                        all_tiers = list(
+                            TicketType.objects.filter(event=event).order_by('sort_order', 'id')
+                        )
+                        pos = next((idx for idx, t in enumerate(all_tiers) if t.id == tt.id), -1)
+                        if pos > 0:
+                            prev = all_tiers[pos - 1]
+                            prev_end_passed = bool(prev.sale_end and now > prev.sale_end)
+                            prev_sold_out = bool(
+                                prev.quantity > 0 and prev.quantity_sold >= prev.quantity
+                            )
+                            if not (prev_end_passed or prev_sold_out):
+                                return Response(
+                                    {
+                                        'detail': f'"{tt.name}" tickets are not on sale yet. They open when the previous tier ends.',
+                                        'code': 'tier_locked',
+                                    },
+                                    status=status.HTTP_400_BAD_REQUEST,
+                                )
+
                     if tt.sale_start and now < tt.sale_start:
                         return Response(
                             {'detail': f'"{tt.name}" tickets are not yet on sale.'},

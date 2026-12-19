@@ -725,11 +725,19 @@ class TicketSerializer(serializers.ModelSerializer):
     checked_in_at = serializers.SerializerMethodField()
     checked_in_by = serializers.SerializerMethodField()
     order_id = serializers.IntegerField(read_only=True)
+    order_reference = serializers.SerializerMethodField()
+
+    def get_order_reference(self, obj):
+        order = obj.order
+        if not order:
+            return ''
+        payment = getattr(order, 'payment', None)
+        return payment.reference if payment else f'ORD-{order.id}'
 
     class Meta:
         model = Ticket
         fields = (
-            'id', 'order_id', 'ticket_type_name', 'ticket_type_tier', 'event_title',
+            'id', 'order_id', 'order_reference', 'ticket_type_name', 'ticket_type_tier', 'event_title',
             'event_start_time', 'event_end_time', 'event_is_online', 'event_image', 'event_venue',
             'attendee_name', 'attendee_email', 'status', 'qr_token',
             'checked_in_at', 'checked_in_by',

@@ -15,6 +15,7 @@ import {
   resendAdminTicketEmail, exportAdminTicketsCsv
 } from '@/lib/api/admin';
 import { resendTicketEmail } from '@/lib/api/find-ticket';
+import { formatNaira } from '@/lib/time';
 
 interface Props {
   initialTickets: any[];
@@ -271,6 +272,38 @@ export default function AdminTicketsClient({ initialTickets, initialTotal, event
     return 'bg-warning/15 text-warning border-warning/30';
   };
 
+  // Group tickets under their order so a 5-ticket order reads as one group,
+  // with every row showing quantity 1 and that ticket's own price.
+  const groupedTickets = (() => {
+    const groups: Array<{ key: string; orderNumber: string; buyer: string; count: number; totalNaira: number; tickets: any[] }> = [];
+    const index = new Map<string, number>();
+    for (const t of tickets) {
+      const key = String(t.order_id ?? t.order_number ?? t.id);
+      if (!index.has(key)) {
+        index.set(key, groups.length);
+        groups.push({
+          key,
+          orderNumber: t.order_number || `ORD-${t.order_id ?? t.id}`,
+          buyer: t.buyer_name || t.attendee_name || 'Guest',
+          count: Number(t.order_ticket_count || 0),
+          totalNaira: Number(t.order_total_naira || 0),
+          tickets: [],
+        });
+      }
+      groups[index.get(key)!].tickets.push(t);
+    }
+    for (const g of groups) {
+      if (!g.count) g.count = g.tickets.length;
+      if (!g.totalNaira) {
+        g.totalNaira = g.tickets.reduce(
+          (sum, t) => sum + Number(t.ticket_price_naira ?? t.price_naira ?? 0),
+          0,
+        );
+      }
+    }
+    return groups;
+  })();
+
   // Tiers present in the tickets currently on screen, for the download picker.
   const tierChoices = Array.from(
     new Map(tickets.map((t: any) => [t.ticket_type_id, t.ticket_type_name])).entries()
@@ -470,7 +503,7 @@ export default function AdminTicketsClient({ initialTickets, initialTotal, event
               );
             })}
             <span className="text-[11px] text-muted-foreground">
-              CSV with totals + one row per ticket, using the filters above.
+              CSV with totals + one row per ticket (quantity 1, own ticket price), using the filters above.
             </span>
           </div>
 
@@ -488,83 +521,88 @@ export default function AdminTicketsClient({ initialTickets, initialTotal, event
                     <th className="px-4 py-3">Event</th>
                     <th className="px-4 py-3">Attendee</th>
                     <th className="px-4 py-3">Tier & Price</th>
-                    <th className="px-4 py-3">Amount Paid</th>
-                    <th className="px-4 py-3">Order #</th>
+                    <th className="px-4 py-3">Qty</th>
                     <th className="px-4 py-3">Status</th>
                     <th className="px-4 py-3 text-right">Actions</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-border">
-                  {tickets.map(t => (
-                    <tr key={t.id} className="hover:bg-secondary/40 transition-colors">
-                      <td className="px-4 py-3 font-mono text-xs font-bold text-foreground">
-                        <a
-                          href={`/t/${t.qr_token}`}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="hover:text-primary hover:underline inline-flex items-center gap-1"
-                        >
-                          {t.qr_token.slice(0, 8)}...
-                          <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                        </a>
-                      </td>
-                      <td className="px-4 py-3 font-semibold text-foreground max-w-[200px] truncate">
-                        {t.event_title}
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-foreground">{t.attendee_name || 'Guest'}</div>
-                        <div className="text-xs text-muted-foreground">{t.attendee_email}</div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-semibold text-foreground">{t.ticket_type_name}</div>
-                        <div className="text-xs text-muted-foreground font-mono">
-                          {t.price_naira === 0 ? 'FREE' : `₦${t.price_naira.toLocaleString('en-NG')}`}
-                        </div>
-                      </td>
-                      <td className="px-4 py-3">
-                        <div className="font-bold text-foreground font-mono">
-                          {t.amount_paid_naira
-                            ? `₦${t.amount_paid_naira.toLocaleString('en-NG', { maximumFractionDigits: 2 })}`
-                            : 'FREE'}
-                        </div>
-                        {t.order_ticket_count > 1 && (
-                          <div className="text-[10px] text-muted-foreground">
-                            of ₦{Number(t.order_total_naira || 0).toLocaleString('en-NG')} / {t.order_ticket_count} passes
-                          </div>
-                        )}
-                      </td>
-                      <td className="px-4 py-3 font-mono text-xs text-muted-foreground">
-                        {t.order_number}
-                      </td>
-                      <td className="px-4 py-3">
-                        <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.status)}`}>
-                          {t.status}
-                        </span>
-                      </td>
-                      <td className="px-4 py-3 text-right">
-                        <div className="flex items-center justify-end gap-1.5">
-                          <button
-                            onClick={() => handleResendPass(t)}
-                            disabled={resendingId !== null}
-                            title="Re-send this pass by email"
-                            className="px-2.5 py-1.5 bg-secondary hover:bg-secondary/70 text-foreground text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1 border border-border disabled:opacity-60"
-                          >
-                            {resendingId === t.id
-                              ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                              : <Send className="w-3.5 h-3.5" />}
-                            Email
-                          </button>
-                          <button
-                            onClick={() => openEditTicket(t)}
-                            className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1 border border-primary/20"
-                          >
-                            <Pencil className="w-3.5 h-3.5" /> Edit
-                          </button>
+                {groupedTickets.map((group) => (
+                  <tbody key={group.key} className="divide-y divide-border">
+                    <tr className="bg-secondary/50">
+                      <td colSpan={7} className="px-4 py-2.5">
+                        <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs">
+                          <span className="font-bold text-foreground text-sm">{group.buyer}</span>
+                          <span className="text-muted-foreground">·</span>
+                          <span className="font-semibold text-foreground">
+                            {group.count} {group.count === 1 ? 'ticket' : 'tickets'}
+                          </span>
+                          <span className="text-muted-foreground">·</span>
+                          <span className="font-bold text-foreground">{formatNaira(group.totalNaira)}</span>
+                          <span className="ml-auto font-mono text-[11px] text-muted-foreground">{group.orderNumber}</span>
                         </div>
                       </td>
                     </tr>
-                  ))}
-                </tbody>
+                    {group.tickets.map(t => (
+                      <tr key={t.id} className="hover:bg-secondary/40 transition-colors">
+                        <td className="px-4 py-3 font-mono text-xs font-bold text-foreground">
+                          <a
+                            href={`/t/${t.qr_token}`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="hover:text-primary hover:underline inline-flex items-center gap-1"
+                          >
+                            {t.qr_token.slice(0, 8)}...
+                            <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                          </a>
+                        </td>
+                        <td className="px-4 py-3 font-semibold text-foreground max-w-[200px] truncate">
+                          {t.event_title}
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-foreground">{t.attendee_name || 'Guest'}</div>
+                          <div className="text-xs text-muted-foreground">{t.attendee_email}</div>
+                        </td>
+                        <td className="px-4 py-3">
+                          <div className="font-semibold text-foreground">{t.ticket_type_name}</div>
+                          <div className="text-xs text-muted-foreground font-mono">
+                            {Number(t.ticket_price_naira ?? t.price_naira ?? 0) === 0
+                              ? 'FREE'
+                              : formatNaira(Number(t.ticket_price_naira ?? t.price_naira ?? 0))}
+                          </div>
+                        </td>
+                        <td className="px-4 py-3 font-bold text-foreground">
+                          {t.quantity ?? 1}
+                        </td>
+                        <td className="px-4 py-3">
+                          <span className={`px-2.5 py-0.5 rounded-full text-[10px] font-bold border ${getStatusBadge(t.status)}`}>
+                            {t.status}
+                          </span>
+                        </td>
+                        <td className="px-4 py-3 text-right">
+                          <div className="flex items-center justify-end gap-1.5">
+                            <button
+                              onClick={() => handleResendPass(t)}
+                              disabled={resendingId !== null}
+                              title="Re-send this pass by email"
+                              className="px-2.5 py-1.5 bg-secondary hover:bg-secondary/70 text-foreground text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1 border border-border disabled:opacity-60"
+                            >
+                              {resendingId === t.id
+                                ? <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                                : <Send className="w-3.5 h-3.5" />}
+                              Email
+                            </button>
+                            <button
+                              onClick={() => openEditTicket(t)}
+                              className="px-3 py-1.5 bg-primary/10 hover:bg-primary/20 text-primary text-xs font-bold rounded-lg transition-colors inline-flex items-center gap-1 border border-primary/20"
+                            >
+                              <Pencil className="w-3.5 h-3.5" /> Edit
+                            </button>
+                          </div>
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                ))}
               </table>
             )}
           </div>

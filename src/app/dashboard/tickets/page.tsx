@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { Ticket, MapPin, Calendar, Clock, ArrowRight, Loader2, Image as ImageIcon } from "lucide-react";
+import { Ticket, MapPin, Calendar, Clock, ArrowRight, Loader2, Image as ImageIcon, Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
@@ -13,6 +13,8 @@ export default function MyTicketsPage() {
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [resendingOrder, setResendingOrder] = useState<string | null>(null);
+  const [resendInfo, setResendInfo] = useState<Record<string, { ok: boolean; text: string }>>({});
 
   useEffect(() => {
     const fetchTickets = async () => {
@@ -59,6 +61,29 @@ export default function MyTicketsPage() {
     };
     if (session) fetchTickets();
   }, [session]);
+
+  const handleResendOrder = async (orderId: string) => {
+    const token = (session as any)?.accessToken;
+    if (!token || resendingOrder) return;
+    setResendingOrder(orderId);
+    try {
+      const res = await fetch(`${API_URL}/tickets/resend-order/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ order_id: orderId }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setResendInfo(prev => ({ ...prev, [orderId]: { ok: false, text: data.detail || "Could not resend the ticket. Try again in a minute." } }));
+      } else {
+        setResendInfo(prev => ({ ...prev, [orderId]: { ok: true, text: data.detail || "Ticket email resent." } }));
+      }
+    } catch {
+      setResendInfo(prev => ({ ...prev, [orderId]: { ok: false, text: "Can't reach CirclePass right now. Check your connection." } }));
+    } finally {
+      setResendingOrder(null);
+    }
+  };
 
   const displayedTickets = tickets.filter(t => activeTab === "upcoming" ? !t.isPast : t.isPast);
 
@@ -194,6 +219,23 @@ export default function MyTicketsPage() {
                         <ArrowRight className="w-4 h-4 shrink-0" />
                       </Link>
                     ))}
+                    <button
+                      type="button"
+                      onClick={() => handleResendOrder(key)}
+                      disabled={resendingOrder === key}
+                      className="w-full flex items-center justify-center gap-2 border border-border bg-background hover:bg-secondary text-foreground px-4 py-2.5 rounded-xl font-bold text-sm transition-colors disabled:opacity-60"
+                    >
+                      {resendingOrder === key ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                      ) : (
+                        <><Mail className="w-4 h-4" /> Resend ticket</>
+                      )}
+                    </button>
+                    {resendInfo[key] && (
+                      <p className={`text-xs px-1 ${resendInfo[key].ok ? "text-muted-foreground" : "text-destructive"}`}>
+                        {resendInfo[key].text}
+                      </p>
+                    )}
                   </div>
                 </div>
               </div>

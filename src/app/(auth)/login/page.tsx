@@ -24,6 +24,7 @@ function LoginForm() {
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState("");
+  const [errorCode, setErrorCode] = useState<string>("");
   const [isLoading, setIsLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [gisReady, setGisReady] = useState(false);
@@ -73,6 +74,7 @@ function LoginForm() {
     e.preventDefault();
     if (isLoading) return;
     setError("");
+    setErrorCode("");
     setIsLoading(true);
 
     const cleanEmail = email.trim().toLowerCase();
@@ -80,6 +82,7 @@ function LoginForm() {
 
     if (!res.success) {
       setError(res.error || "Invalid email or password");
+      setErrorCode(res.code || "");
       setIsLoading(false);
     } else {
       const role = res.user?.role;
@@ -205,7 +208,25 @@ function LoginForm() {
 
           {/* Email & password sign-in */}
           <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
-            {error && <p className="text-destructive text-sm bg-destructive/10 p-3 rounded-lg border border-destructive/20">{error}</p>}
+            {error && (
+              <div className="text-destructive text-sm bg-destructive/10 p-3 rounded-lg border border-destructive/20 space-y-1.5">
+                <p>{error}</p>
+                {errorCode === "throttled" && (
+                  <p>
+                    <Link href="/forgot-password" className="font-semibold underline underline-offset-2">
+                      Reset your password
+                    </Link>
+                  </p>
+                )}
+                {errorCode === "no_account" && (
+                  <p>
+                    <Link href={registerHref} className="font-semibold underline underline-offset-2">
+                      Create an account with this email
+                    </Link>
+                  </p>
+                )}
+              </div>
+            )}
             
             <div className="space-y-4">
               <div>

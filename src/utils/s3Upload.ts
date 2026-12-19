@@ -2,11 +2,42 @@ import Cookies from 'js-cookie';
 
 import { API_URL } from '@/lib/api/config';
 
+async function convertImageToWebp(file: File): Promise<File> {
+  // Flyers and avatars are stored as WebP so cards and phones get smaller files.
+  if (typeof document === 'undefined') return file;
+  if (!file.type.startsWith('image/')) return file;
+  if (file.type === 'image/webp' || file.type === 'image/svg+xml' || file.type === 'image/gif') return file;
+  try {
+    const bitmap = await createImageBitmap(file);
+    const maxDim = 2000;
+    let { width, height } = bitmap;
+    if (width > maxDim || height > maxDim) {
+      const scale = Math.min(maxDim / width, maxDim / height);
+      width = Math.round(width * scale);
+      height = Math.round(height * scale);
+    }
+    const canvas = document.createElement('canvas');
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return file;
+    ctx.drawImage(bitmap, 0, 0, width, height);
+    const blob = await new Promise<Blob | null>((resolve) => canvas.toBlob(resolve, 'image/webp', 0.86));
+    if (!blob || blob.size === 0) return file;
+    const baseName = file.name.replace(/\.[^.]+$/, '') || 'upload';
+    return new File([blob], `${baseName}.webp`, { type: 'image/webp' });
+  } catch {
+    return file;
+  }
+}
+
 export async function uploadToS3(file: File, folder: string = 'uploads', token?: string): Promise<string> {
   const authToken = token || Cookies.get('accessToken');
   if (!authToken) {
     throw new Error('Authentication required for uploading.');
   }
+
+  file = await convertImageToWebp(file);
 
   let response;
   try {

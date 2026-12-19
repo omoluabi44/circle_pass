@@ -2,7 +2,8 @@
 
 import React, { useState, useMemo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, Ticket, Minus, Plus, AlertCircle, CheckCircle2, ArrowLeft, Users } from "lucide-react";
+import { X, Ticket, Minus, Plus, AlertCircle, CheckCircle2, ArrowLeft, Users, Mail, Loader2 } from "lucide-react";
+import Link from "next/link";
 import { useSession, signOut } from "@/context/AuthContext";
 import { useParams, useRouter } from "next/navigation";
 import { checkout } from "@/lib/api/checkout";
@@ -69,6 +70,9 @@ export default function CheckoutPage() {
   const [selections, setSelections] = useState<Record<number, number>>({});
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [errorCode, setErrorCode] = useState<string | null>(null);
+  const [resendState, setResendState] = useState<'idle' | 'sending' | 'sent' | 'failed'>('idle');
+  const [resendMessage, setResendMessage] = useState<string>("");
   const [success, setSuccess] = useState<boolean>(false);
   const [successData, setSuccessData] = useState<any>(null);
 
@@ -548,12 +552,55 @@ export default function CheckoutPage() {
     }
   };
 
+  const handleResendTicket = async () => {
+    if (resendState === 'sending') return;
+    setResendState('sending');
+    setResendMessage('');
+    try {
+      const token = (session as any)?.accessToken as string | undefined;
+      const orderId = successData?.order?.id ?? successData?.tickets?.[0]?.order_id;
+      let res: Response;
+      if (token && orderId) {
+        res = await fetch(`${API_URL}/tickets/resend-order/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${token}` },
+          body: JSON.stringify({ order_id: orderId }),
+        });
+      } else {
+        const email = successData?.guestEmail || guestData.email || session?.user?.email || '';
+        const reference = (successData as any)?.order?.reference || successData?.payment_reference || '';
+        res = await fetch(`${API_URL}/tickets/resend/`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ email, reference: reference || undefined }),
+        });
+      }
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setResendState('failed');
+        setResendMessage(data.detail || "We couldn't resend the ticket. Please try again in a minute.");
+        return;
+      }
+      setResendState('sent');
+      setResendMessage(data.detail || "Ticket email resent.");
+    } catch {
+      setResendState('failed');
+      setResendMessage("Can't reach CirclePass right now. Check your connection and try again.");
+    }
+  };
+
   const handleSubmit = async () => {
     if (totalQuantity === 0) return;
     setError(null);
+    setErrorCode(null);
     if (!session) {
       if (!validateAttendees()) return;
       setGuestStep(true);
+      return;
+    }
+    if ((session as any)?.user?.isEmailVerified === false) {
+      setError("Verify your email address before buying tickets. We sent a 4-digit code to your inbox.");
+      setErrorCode("email_unverified");
       return;
     }
     for (const f of customFields) {
@@ -616,6 +663,7 @@ export default function CheckoutPage() {
           setTimeout(() => { signOut({ callbackUrl: '/login' }); }, 3000);
       } else {
           setError(err.message || "An unexpected error occurred during checkout.");
+          setErrorCode(err.code || null);
       }
       setIsLoading(false);
     }
@@ -701,7 +749,17 @@ export default function CheckoutPage() {
             {error && (
               <div className="mb-6 p-4 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-sm flex items-start gap-3">
                 <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
-                <p>{error}</p>
+                <div>
+                  <p>{error}</p>
+                  {errorCode === "email_unverified" && session?.user?.email && (
+                    <Link
+                      href={`/verify-email?email=${encodeURIComponent(session.user.email)}&next=${encodeURIComponent(`/events/${slug}/checkout`)}`}
+                      className="inline-block mt-1.5 font-semibold underline underline-offset-2"
+                    >
+                      Enter verification code
+                    </Link>
+                  )}
+                </div>
               </div>
             )}
 
@@ -746,9 +804,29 @@ export default function CheckoutPage() {
                     </p>
                   </>
                 )}
-                <div className="flex items-center gap-3 justify-center">
-                  {!successData?.isGuest &&
-                    !successData?.payment_required &&
+                {!successData?.payment_required && !successData?.message && (
+                  <div className="mt-1 mb-5">
+                    <button
+                      type="button"
+                      onClick={handleResendTicket}
+                      disabled={resendState === 'sending'}
+                      className="inline-flex items-center gap-2 px-4 py-2.5 rounded-lg border border-border bg-background text-sm font-bold text-foreground hover:bg-secondary transition-colors disabled:opacity-60"
+                    >
+                      {resendState === 'sending' ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
+                      ) : (
+                        <><Mail className="w-4 h-4" /> Resend ticket</>
+                      )}
+                    </button>
+                    {resendMessage && (
+                      <p className={`text-xs mt-2 ${resendState === 'failed' ? 'text-destructive' : 'text-muted-foreground'}`}>
+                        {resendMessage}
+                      </p>
+                    )}
+                  </div>
+                )}
+                <div className="flex flex-wrap items-center gap-3 justify-center">
+                  {!successData?.payment_required &&
                     !successData?.message &&
                     successOwnTicket && (
                       <button
@@ -757,6 +835,16 @@ export default function CheckoutPage() {
                       >
                         View My Ticket
                       </button>
+                    )}
+                  {!successData?.payment_required &&
+                    !successData?.message &&
+                    !successOwnTicket && (
+                      <Link
+                        href={successData?.isGuest ? "/find-ticket" : "/dashboard/tickets"}
+                        className="px-6 py-2.5 bg-primary text-primary-foreground font-medium rounded-lg hover:bg-primary/90 transition-colors shadow-md"
+                      >
+                        {successData?.isGuest ? "Find My Ticket" : "Go to My Tickets"}
+                      </Link>
                     )}
                   <button
                     onClick={() => router.push(`/e/${slug}`)}
