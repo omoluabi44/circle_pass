@@ -177,7 +177,7 @@ export default function EditTicketModal({ ticket, availableTypes, token, onClose
               >
                 {availableTypes.map(t => (
                   <option key={t.id} value={t.id}>
-                    {t.name} ({t.tier}) — ₦{(t.price / 100).toLocaleString('en-NG')}
+                    {t.name} ({t.tier}) - ₦{(t.price / 100).toLocaleString('en-NG')}
                   </option>
                 ))}
               </select>

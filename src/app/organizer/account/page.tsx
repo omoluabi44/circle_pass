@@ -103,7 +103,7 @@ function BusinessDetailsForm() {
           );
         }
       } catch {
-        // Non-fatal — the payout request re-validates server-side anyway.
+        // Non-fatal - the payout request re-validates server-side anyway.
       }
     })();
   }, [session?.accessToken]);
@@ -195,7 +195,7 @@ function BusinessDetailsForm() {
           }
         }
       } catch {
-        // Non-fatal — the payout request re-validates server-side anyway.
+        // Non-fatal - the payout request re-validates server-side anyway.
       }
     } catch (err: any) {
       console.error(err);
@@ -230,7 +230,7 @@ function BusinessDetailsForm() {
         </div>
       </div>
 
-      {/* Full Name — captured at sign-up, locked permanently */}
+      {/* Full Name - captured at sign-up, locked permanently */}
       <div className="space-y-2">
         <label className="text-sm font-bold text-foreground flex items-center justify-between">
           <span className="flex items-center gap-2">
@@ -758,7 +758,7 @@ function PayoutSettingsTab() {
         </div>
       </div>
 
-      {/* Saved accounts — the default one is what withdrawals are paid into. */}
+      {/* Saved accounts - the default one is what withdrawals are paid into. */}
       <div className="bg-background border border-border rounded-xl p-6 space-y-3">
         <h3 className="font-bold text-foreground text-sm uppercase tracking-wider">Saved Payout Accounts</h3>
         {accounts.length === 0 ? (
@@ -775,7 +775,7 @@ function PayoutSettingsTab() {
                   {acct.name_matches_organizer === false && (
                     <p className="text-xs text-red-600 mt-1">
                       Name does not match your Organizer Name
-                      {acct.expected_account_name ? ` (${acct.expected_account_name})` : ""} — withdrawals are blocked.
+                      {acct.expected_account_name ? ` (${acct.expected_account_name})` : ""} - withdrawals are blocked.
                     </p>
                   )}
                 </div>

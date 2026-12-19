@@ -220,7 +220,7 @@ class CheckoutView(APIView):
                             )
                             tt.refresh_from_db()
 
-                    # Check inventory — OVERSELL PREVENTION
+                    # Check inventory - OVERSELL PREVENTION
                     if tt.quantity_sold + item['quantity'] > tt.quantity:
                         remaining = tt.quantity - tt.quantity_sold
                         return Response(
@@ -440,7 +440,7 @@ class CheckoutView(APIView):
                         },
                     }
                 else:
-                    # Initialize with Paystack — raises on HTTP or connection error
+                    # Initialize with Paystack - raises on HTTP or connection error
                     paystack_data = initialize_transaction(
                         amount=total_amount,
                         email=buyer_email,

@@ -55,7 +55,7 @@ export default function SavedEventsPage() {
           {events.map((item: any) => {
             const event = item.event || item;
             return (
-              <Link key={event.id || item.id} href={`/events/${event.slug || event.id}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all">
+              <Link key={event.id || item.id} href={`/e/${event.slug || event.id}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg hover:border-primary/30 transition-all">
                 <div className="relative h-40 bg-muted">
                   <EventImage
                     src={

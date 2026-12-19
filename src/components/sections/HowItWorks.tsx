@@ -1,7 +1,8 @@
 "use client";
 
 import { useState } from "react";
-import { ChevronDown } from "lucide-react";
+import Link from "next/link";
+import { ArrowRight, ChevronDown } from "lucide-react";
 
 export function HowItWorks() {
   const [activeTab, setActiveTab] = useState(0);
@@ -17,7 +18,7 @@ export function HowItWorks() {
         { title: "Ticket Pricing & Availability", desc: "Set your ticket prices and control how many tickets are available. Manage your inventory as sales progress so you always know what is still available." },
         { title: "Event Details & Customisation", desc: "Give attendees the information they need to make a decision. Add your event description, venue, date, time and other details to create a clear and informative event page." },
         { title: "Draft & Submission", desc: "Not ready to publish? Save your event as a draft and return to it whenever you're ready. Once complete, submit it through the CirclePass review process." },
-        { title: "Review & Publishing", desc: "CirclePass gives organizers a structured path from creating an event to making it public. Once an event has completed the required review, it can be published for attendees to discover." },
+        { title: "Review & Publishing", desc: "CirclePass gives organisers a structured path from creating an event to making it public. Once an event has completed the required review, it can be published for attendees to discover." },
         { title: "Attendee Information", desc: "Collect the relevant information you need from attendees during checkout, helping you better understand and manage the people coming to your event." },
       ]
     },
@@ -27,12 +28,12 @@ export function HowItWorks() {
         { title: "Event Discovery", desc: "Put your event where people are already looking for experiences. Attendees can discover events on CirclePass and find opportunities that match their interests." },
         { title: "Online Ticket Sales", desc: "Turn interest into attendance with a straightforward ticket purchase experience. Attendees can select their ticket, complete payment and receive their digital pass." },
         { title: "Secure Payments", desc: "Payments are processed securely by Nomba, with card, bank transfer and USSD options." },
-        { title: "Service Fee Flexibility", desc: "Organizers can choose how the CirclePass service fee is handled—either absorbing the fee or allowing it to be covered by the ticket buyer." },
+        { title: "Service Fee Flexibility", desc: "Organisers can choose how the CirclePass service fee is handled: either absorbing the fee or allowing it to be covered by the ticket buyer." },
         { title: "Digital Tickets", desc: "Once a ticket is purchased, attendees receive a digital pass they can access for their event. No physical ticket is needed to keep their admission details close at hand." },
         { title: "Digital Ticket Wallet", desc: "Keep CirclePass tickets together in one convenient place. Attendees can access their passes when they need them, making the journey from purchase to entry simpler." },
-        { title: "Automated Emails", desc: "Keep communication moving without having to handle every message manually. CirclePass can send relevant automated emails to organizers and attendees throughout the event journey." },
-        { title: "Announcements", desc: "Keep your audience informed when something changes or an important update needs to be shared. Organizers can communicate key information directly around their event." },
-        { title: "Smart Waitlist", desc: "Don't lose interested attendees when tickets become unavailable. CirclePass lets people join a waitlist, helping organizers capture demand while keeping potential attendees connected." },
+        { title: "Automated Emails", desc: "Keep communication moving without having to handle every message manually. CirclePass can send relevant automated emails to organisers and attendees throughout the event journey." },
+        { title: "Announcements", desc: "Keep your audience informed when something changes or an important update needs to be shared. Organisers can communicate key information directly around their event." },
+        { title: "Smart Waitlist", desc: "Don't lose interested attendees when tickets become unavailable. CirclePass lets people join a waitlist, helping organisers capture demand while keeping potential attendees connected." },
       ]
     },
     {
@@ -42,7 +43,7 @@ export function HowItWorks() {
         { title: "Attendee Management", desc: "Keep track of the people attending your event. Access attendee information and stay organized as ticket sales grow." },
         { title: "Sales Tracking", desc: "Monitor ticket sales as they happen. See how your tickets are moving and stay informed about the progress of your event." },
         { title: "Revenue Tracking", desc: "Keep an eye on the financial side of your ticket sales. Understand the revenue generated by your event and track performance as sales progress." },
-        { title: "Event Analytics", desc: "Go beyond simply counting tickets. CirclePass provides insights into sales, revenue and attendee activity, helping organizers understand performance and make better decisions." },
+        { title: "Event Analytics", desc: "Go beyond simply counting tickets. CirclePass provides insights into sales, revenue and attendee activity, helping organisers understand performance and make better decisions." },
         { title: "Ticket Inventory", desc: "Stay in control of your available tickets. Monitor quantities across your ticket types and keep track of what remains as people purchase." },
         { title: "Event Communication", desc: "Keep your attendees informed throughout the event journey with announcements and automated communication, helping important information reach the right people." },
       ]
@@ -50,8 +51,8 @@ export function HowItWorks() {
     {
       title: "Check In & Engage",
       items: [
-        { title: "QR Code Check-In", desc: "Make entry faster and easier with QR-powered ticket verification. Organizers can scan attendee tickets at the entrance and quickly confirm whether they are valid." },
-        { title: "Attendance Tracking", desc: "Know who has arrived at your event. Check-in activity gives organizers a clearer picture of attendance as guests enter." },
+        { title: "QR Code Check-In", desc: "Make entry faster and easier with QR-powered ticket verification. Organisers can scan attendee tickets at the entrance and quickly confirm whether they are valid." },
+        { title: "Attendance Tracking", desc: "Know who has arrived at your event. Check-in activity gives organisers a clearer picture of attendance as guests enter." },
         { title: "QR Activation Controls", desc: "Keep ticket access aligned with your event timing. QR tickets can be controlled so they become active around the appropriate point before the event begins." },
         { title: "Seamless Entry", desc: "Reduce the stress that often comes with event admission. With digital tickets and QR verification, attendees can move from their ticket to the entrance with fewer complications." },
       ]
@@ -61,8 +62,8 @@ export function HowItWorks() {
       items: [
         { title: "Voting (Coming Soon)", desc: "CirclePass isn't limited to ticketed events. Create standalone voting campaigns for elections, awards, competitions and other experiences that require structured voting." },
         { title: "Nominations", desc: "Give participants a clear way to submit nominees before voting begins. Build a nomination stage into your campaign and collect potential candidates in one place." },
-        { title: "Nominee Review & Approval", desc: "Review nominations before opening the ballot. Organizers can assess submissions and approve eligible nominees for the voting stage." },
-        { title: "Results", desc: "Monitor voting activity and see how your campaign is progressing. Results give organizers a clearer view of the outcome as votes come in." },
+        { title: "Nominee Review & Approval", desc: "Review nominations before opening the ballot. Organisers can assess submissions and approve eligible nominees for the voting stage." },
+        { title: "Results", desc: "Monitor voting activity and see how your campaign is progressing. Results give organisers a clearer view of the outcome as votes come in." },
         { title: "Campaign Management", desc: "Manage the campaign from its beginning to its conclusion. Once voting is complete, close and archive the campaign while keeping its outcome organized." },
       ]
     }
@@ -150,6 +151,15 @@ export function HowItWorks() {
               );
             })}
           </div>
+        </div>
+      </div>
+      <div className="container mx-auto max-w-5xl mt-16 text-center">
+        <div className="bg-primary rounded-3xl px-6 py-12 md:py-16">
+          <h2 className="text-3xl md:text-4xl font-extrabold text-primary-foreground mb-3">Ready to Host?</h2>
+          <p className="text-primary-foreground/85 mb-8 max-w-xl mx-auto">Create your event, sell tickets and check guests in from one place.</p>
+          <Link href="/organizer/events/create" className="inline-flex items-center gap-2 px-8 py-4 bg-white text-primary font-bold rounded-xl hover:bg-primary hover:text-white border border-white transition-colors duration-200">
+            Create Event <ArrowRight className="w-5 h-5" />
+          </Link>
         </div>
       </div>
     </section>

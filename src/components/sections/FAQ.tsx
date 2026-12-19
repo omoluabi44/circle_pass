@@ -10,11 +10,11 @@ export function FAQ() {
   const faqs = [
     {
       q: "What is CirclePass?",
-      a: "CirclePass is an event ticketing and management platform that helps organizers create, sell, manage, and deliver better event experiences."
+      a: "CirclePass is an event ticketing and management platform that helps organisers create, sell, manage, and deliver better event experiences."
     },
     {
-      q: "Can organizers sell tickets on CirclePass?",
-      a: "Yes. Organizers can create event pages, set ticket types and pricing, publish events, track sales, manage attendees, and communicate with guests."
+      q: "Can organisers sell tickets on CirclePass?",
+      a: "Yes. Organisers can create event pages, set ticket types and pricing, publish events, track sales, manage attendees, and communicate with guests."
     },
     {
       q: "How do attendees get their tickets?",
@@ -26,7 +26,7 @@ export function FAQ() {
     },
     {
       q: "How does event check-in work?",
-      a: "Attendees present their digital QR tickets, which organizers can scan to verify tickets and manage entry."
+      a: "Attendees present their digital QR tickets, which organisers can scan to verify tickets and manage entry."
     },
     {
       q: "How much does CirclePass charge?",

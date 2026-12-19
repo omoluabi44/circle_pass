@@ -178,7 +178,7 @@ function EventCard({
           </div>
         </div>
 
-        {/* Hover reveal — extra info */}
+        {/* Hover reveal - extra info */}
         <motion.div
           initial={{ opacity: 0, height: 0 }}
           animate={{

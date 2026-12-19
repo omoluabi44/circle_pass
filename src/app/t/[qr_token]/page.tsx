@@ -105,7 +105,7 @@ export default function PublicTicketView() {
       setShareLabel("Link copied");
       setTimeout(() => setShareLabel("Share"), 2000);
     } catch {
-      // User dismissed the share sheet — nothing to do.
+      // User dismissed the share sheet - nothing to do.
     }
   };
 

@@ -3,7 +3,7 @@
 A buyer who typed ``papkastella565@gmail.con`` paid, the ticket was issued, and
 the mail bounced because that domain does not exist. ``.con`` is not a real
 TLD, so the correction is unambiguous. Real top-level domains are never
-touched — ``.co``, ``.cm``, ``.com.ng`` and friends are legitimate, and
+touched - ``.co``, ``.cm``, ``.com.ng`` and friends are legitimate, and
 "fixing" them would break working addresses.
 
 Two kinds of typo are corrected:

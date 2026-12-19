@@ -91,7 +91,7 @@ class OrganizerWalletView(APIView):
             wallet.save(update_fields=['bank_code', 'bank_name', 'account_number', 'account_name', 'updated_at'])
 
             # Payouts read from OrganizerBankAccount, so the account saved here
-            # must become the real default — otherwise the wallet shows the new
+            # must become the real default - otherwise the wallet shows the new
             # details while withdrawals still go to the old account.
             from django.db import transaction
             from core.models import OrganizerBankAccount

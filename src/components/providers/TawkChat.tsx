@@ -11,7 +11,7 @@ declare global {
 
 export function TawkChat() {
   useEffect(() => {
-    // Tawk.to integration — replace the placeholder IDs with your actual Tawk.to property ID and widget ID
+    // Tawk.to integration - replace the placeholder IDs with your actual Tawk.to property ID and widget ID
     // Get these from: https://dashboard.tawk.to → Administration → Channels → Chat Widget
     const TAWK_PROPERTY_ID = "YOUR_PROPERTY_ID"; // e.g., "6123456789abcdef01234567"
     const TAWK_WIDGET_ID = "default"; // Usually "default" or "1abc2def3"

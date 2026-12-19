@@ -70,6 +70,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     has_onsite_services: false,
   instagram_handle: "",
     tiktok_handle: "",
+    whatsapp_group_link: "",
     location_name: "",
     latitude: null as number | null,
     longitude: null as number | null,
@@ -118,6 +119,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         has_onsite_services: initialData.has_onsite_services || false,
         instagram_handle: initialData.instagram_handle || "",
         tiktok_handle: initialData.tiktok_handle || "",
+        whatsapp_group_link: initialData.whatsapp_group_link || "",
         location_name: initialData.location_name || "",
         latitude: initialData.venue?.latitude ? Number(initialData.venue.latitude) : null,
         longitude: initialData.venue?.longitude ? Number(initialData.venue.longitude) : null,
@@ -429,6 +431,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('has_onsite_services', String(formData.has_onsite_services));
       payload.append('instagram_handle', formData.instagram_handle);
       payload.append('tiktok_handle', formData.tiktok_handle);
+      payload.append('whatsapp_group_link', formData.whatsapp_group_link || '');
       payload.append('location_name', formData.location_name);
       
       if (formData.cover_image) {
@@ -538,7 +541,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                 <label className="block text-sm font-medium text-muted-foreground mb-1">Category *</label>
                 <select className="w-full border border-border rounded-lg p-2.5 outline-none bg-background text-foreground"
                   value={formData.category} onChange={e => setFormData({...formData, category: e.target.value})}>
-                  <option value="" disabled>Select a category</option>
+                  <option value="" disabled>Select category</option>
                   {categories.filter((cat: any) => ["Music", "Comedy", "Sports", "Sport", "Festivals", "Festival", "Nightlife", "Tech", "Technology", "Conference", "Seminar"].includes(cat.name)).map((cat: any) => (
                     <option key={cat.id} value={cat.id || cat.name}>{cat.name}</option>
                   ))}
@@ -728,6 +731,12 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
               <input type="text" placeholder="e.g. @circlepass" className="w-full border border-border rounded-lg p-2.5 outline-none"
                 value={formData.tiktok_handle} onChange={e => setFormData({...formData, tiktok_handle: e.target.value})} />
             </div>
+            <div className="md:col-span-2">
+              <label className="block text-sm font-medium text-muted-foreground mb-1">WhatsApp Group Link</label>
+              <input type="url" placeholder="https://chat.whatsapp.com/..." className="w-full border border-border rounded-lg p-2.5 outline-none"
+                value={formData.whatsapp_group_link} onChange={e => setFormData({...formData, whatsapp_group_link: e.target.value})} />
+              <p className="text-xs text-muted-foreground mt-1.5">Shown on the event page so attendees can join your event group.</p>
+            </div>
             <div>
               <label className="block text-sm font-medium text-muted-foreground mb-1">Age Restriction</label>
               <input type="text" placeholder="e.g. 18+, 21 and over, None" className="w-full border border-border rounded-lg p-2.5 outline-none"
@@ -890,7 +899,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                           checked={Boolean(ticket.sale_start_on_previous_sellout)}
                           onChange={e => handleTicketChange(index, 'sale_start_on_previous_sellout', e.target.checked)}
                         />
-                        Start selling when the tier above sells out
+                        Start selling after the previous tier ends
                       </label>
                     </div>
                   )}

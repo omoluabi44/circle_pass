@@ -6,7 +6,7 @@ same AWS account already used for S3. Switch with::
 
     EMAIL_BACKEND=core.email_backend.SESEmailBackend
 
-The ``From`` address must be a verified SES identity — either the whole domain
+The ``From`` address must be a verified SES identity - either the whole domain
 (DKIM CNAMEs) or that single address.
 
 This mirrors Django's SMTP backend surface so every existing ``send_mail`` call

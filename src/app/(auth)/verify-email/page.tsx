@@ -83,7 +83,7 @@ function VerifyEmailContent() {
       
       if (!res.ok) {
         if (/expired/i.test(data.detail || "")) {
-          toast.error("That code expired — sending you a new one.");
+          toast.error("That code expired - sending you a new one.");
           await handleResend();
           setCode(["", "", "", ""]);
           inputRefs[0].current?.focus();
@@ -137,7 +137,7 @@ function VerifyEmailContent() {
         body: JSON.stringify({ email })
       });
       if (res.ok) {
-        toast.success("New code sent — it's valid for 30 minutes.");
+        toast.success("New code sent - it's valid for 30 minutes.");
       } else {
         toast.error("Failed to resend code. Please try again.");
       }

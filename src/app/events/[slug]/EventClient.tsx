@@ -83,7 +83,7 @@ function EventCountdown({ targetDate, endDate }: { targetDate?: string; endDate?
     <div className="bg-secondary/40 border border-border/60 rounded-2xl p-4 sm:p-5">
       <div className="flex items-center justify-between mb-3">
         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-primary" /> Event Countdown
+          <Clock className="w-3.5 h-3.5 text-primary" /> Starts in
         </span>
         <span className="text-xs text-primary font-semibold hidden sm:inline-block">Counting down to showtime</span>
       </div>
@@ -481,7 +481,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       {event.is_online ? "Online Event" : (event.location_name || "Physical Venue")}
                     </h3>
                     <p className="text-sm text-muted-foreground line-clamp-1 mb-1">
-                      {event.is_online ? "Link provided upon registration" : event.venue?.name || "TBA"}
+                      {event.is_online ? "Link provided upon registration" : event.venue?.name || "Venue to be announced"}
                     </p>
                     {!event.is_online && event.venue?.name && !/tba|to be announced/i.test(event.venue.name) && (
                       <a
@@ -619,15 +619,11 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   <div className="p-8 border-b-2 border-dashed border-border/60">
                     {(() => {
                       const now = new Date();
-                      const formatSaleDate = (d: Date) =>
-                        d.toLocaleString("en-US", {
-                          month: "short",
-                          day: "numeric",
-                          year: "numeric",
-                          hour: "numeric",
-                          minute: "2-digit",
-                          timeZone: "Africa/Lagos",
-                        });
+                      const formatSaleDate = (d: Date) => {
+                        const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+                        const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+                        return `${day}, ${time}`;
+                      };
 
                       const tiers = event.ticket_types || [];
                       const isTierSoldOutFn = (t: any) => {
@@ -666,7 +662,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                             .map((t: any) => new Date(t.sale_start))
                             .sort((a: Date, b: Date) => a.getTime() - b.getTime())[0];
                           if (earliestStart) {
-                            headlineSaleText = `Sales start: ${formatSaleDate(earliestStart)}`;
+                            headlineSaleText = `Opens ${formatSaleDate(earliestStart)}`;
                           }
                         } else if (activeTiers.length > 0) {
                           const activeWithEnd = activeTiers
@@ -674,7 +670,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                             .map((t: any) => new Date(t.sale_end))
                             .sort((a: Date, b: Date) => a.getTime() - b.getTime());
                           if (activeWithEnd.length > 0) {
-                            headlineSaleText = `Sales end: ${formatSaleDate(activeWithEnd[0])}`;
+                            headlineSaleText = `Closes ${formatSaleDate(activeWithEnd[0])}`;
                           }
                         }
                       }
@@ -685,7 +681,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       return (
                         <>
                           <div className="text-center mb-4">
-                            <p className="text-sm font-bold text-primary uppercase tracking-widest mb-1">{isEventEnded ? "Event Ended" : "Admit One"}</p>
+                            <p className="text-sm font-bold text-primary uppercase tracking-widest mb-1">{isEventEnded ? "Event Ended" : "Tickets"}</p>
                             <p className="text-4xl font-black text-foreground">{priceStr}</p>
                             {headlineSaleText && (
                               <p className="text-xs font-semibold text-muted-foreground mt-1.5">
@@ -753,23 +749,30 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                     <div className="space-y-4">
                       {(() => {
                         const now = new Date();
-                        const formatSaleDate = (d: Date) =>
-                          d.toLocaleString("en-US", {
-                            month: "short",
-                            day: "numeric",
-                            year: "numeric",
-                            hour: "numeric",
-                            minute: "2-digit",
-                            timeZone: "Africa/Lagos",
-                          });
-                        const tierIsSoldOut = (ticket: any) => {
-                          const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
-                          const isSaleEnded = Boolean(saleEnd && now > saleEnd);
+                        const formatSaleDate = (d: Date) => {
+                          const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+                          const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+                          return `${day}, ${time}`;
+                        };
+                        const originalTiers = event.ticket_types || [];
+                        const tierSoldOutOnly = (t: any) => {
+                          const end = t.sale_end ? new Date(t.sale_end) : null;
                           return Boolean(
-                            ticket.is_sold_out ||
-                              isSaleEnded ||
-                              (ticket.quantity > 0 && (ticket.quantity_sold ?? 0) >= ticket.quantity)
+                            t.is_sold_out ||
+                              (end && now > end) ||
+                              (t.quantity > 0 && (t.quantity_sold ?? 0) >= t.quantity)
                           );
+                        };
+                        const waitingForPrevious = (ticket: any) => {
+                          if (!ticket.sale_start_on_previous_sellout) return false;
+                          const oi = originalTiers.findIndex((t: any) => t.id === ticket.id);
+                          if (oi <= 0) return false;
+                          const prev = originalTiers[oi - 1];
+                          return !tierSoldOutOnly(prev);
+                        };
+                        const tierIsSoldOut = (ticket: any) => {
+                          if (waitingForPrevious(ticket)) return false;
+                          return tierSoldOutOnly(ticket);
                         };
                         // Tiers still on sale first (in their normal order), sold-out tiers last.
                         const orderedTiers = [...(event.ticket_types || [])].sort((a: any, b: any) => {
@@ -780,7 +783,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                         return orderedTiers.map((ticket: any) => {
                           const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
                           const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
-                          const isNotStarted = Boolean(saleStart && now < saleStart);
+                          const waitingPrev = waitingForPrevious(ticket);
+                          const isNotStarted = Boolean((saleStart && now < saleStart) || waitingPrev);
                           const isTierSoldOut = tierIsSoldOut(ticket);
 
                           return (
@@ -798,15 +802,18 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                                   {ticket.price === 0 ? "Free" : `₦${(ticket.price / 100).toLocaleString()}`}
                                 </span>
                               </div>
-                              {!isTierSoldOut && isNotStarted && saleStart && (
-                                <p className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                                  Sales start: {formatSaleDate(saleStart)}
-                                </p>
+                              {!isTierSoldOut && waitingPrev && (
+                                <span className="tier-pill self-start mt-1">Coming soon</span>
+                              )}
+                              {!isTierSoldOut && !waitingPrev && isNotStarted && saleStart && (
+                                <span className="tier-pill self-start mt-1">
+                                  Opens {formatSaleDate(saleStart)}
+                                </span>
                               )}
                               {!isTierSoldOut && !isNotStarted && saleEnd && (
-                                <p className="text-xs font-medium text-muted-foreground">
-                                  Sales end: {formatSaleDate(saleEnd)}
-                                </p>
+                                <span className="tier-pill self-start mt-1">
+                                  Closes {formatSaleDate(saleEnd)}
+                                </span>
                               )}
                               {ticket.description && (
                                 <p className="text-xs text-muted-foreground line-clamp-2">{ticket.description}</p>
@@ -820,16 +827,52 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                 </div>
               </div>
 
+              {!event.is_online && event.venue && !/^\s*(tba|to be announced)?\s*$/i.test(String(event.venue?.name || "")) && !/tba|to be announced/i.test(String(event.venue?.name || "")) && (
+                <div className="bg-background rounded-2xl border border-border overflow-hidden">
+                  <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="min-w-0">
+                      <p className="font-bold text-foreground">Venue Location</p>
+                      <p className="text-sm text-muted-foreground truncate">
+                        {[event.venue?.name, event.venue?.location].filter(Boolean).join(", ")}
+                      </p>
+                    </div>
+                    <a
+                      href={event.venue?.latitude && event.venue?.longitude
+                        ? `https://www.google.com/maps/dir/?api=1&destination=${event.venue.latitude},${event.venue.longitude}`
+                        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([event.venue?.name, event.venue?.location].filter(Boolean).join(" "))}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-primary text-primary-foreground shrink-0"
+                    >
+                      <MapPin className="w-4 h-4" /> Get directions
+                    </a>
+                  </div>
+                  <iframe
+                    title="Event venue map"
+                    src={`https://www.google.com/maps?q=${encodeURIComponent(event.venue?.latitude && event.venue?.longitude ? `${event.venue.latitude},${event.venue.longitude}` : [event.venue?.name, event.venue?.location].filter(Boolean).join(" "))}&output=embed`}
+                    width="100%"
+                    height="200"
+                    style={{ border: 0 }}
+                    loading="lazy"
+                    referrerPolicy="no-referrer-when-downgrade"
+                  />
+                </div>
+              )}
+
               <div className="p-5 bg-secondary/50 rounded-2xl border border-border/50 space-y-4">
                 <div className="flex items-start justify-between gap-4">
                   <Link href={`/organizers/${event.organizer || event.organizer_id}`} className="flex items-center gap-4 min-w-0 group cursor-pointer">
                     <div className="w-12 h-12 bg-muted rounded-full overflow-hidden shrink-0 relative group-hover:ring-2 ring-primary transition-all">
                       {event.organizer_logo ? (
                         <EventImage src={event.organizer_logo} alt={event.organizer_name} sizes="48px" className="object-cover" fallbackText="" />
-                      ) : null}
+                      ) : (
+                        <span className="flex items-center justify-center w-full h-full bg-primary/15 text-primary font-bold text-sm">
+                          {String(event.organizer_name || "CP").trim().split(/\s+/).slice(0, 2).map((w: string) => w.charAt(0).toUpperCase()).join("")}
+                        </span>
+                      )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs text-muted-foreground mb-0.5">Organized by</p>
+                      <p className="text-xs text-muted-foreground mb-0.5">Organised by</p>
                       <p className="font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">{event.organizer_name}</p>
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
                         {followerCount} follower{followerCount !== 1 ? 's' : ''}

@@ -48,9 +48,9 @@ export function LiveVotingNominations() {
                 </span>
                 Live voting
               </div>
-              <h2 className="text-4xl font-bold text-balance text-white">Let Your Audience have a say.</h2>
+              <h2 className="text-4xl font-bold text-balance text-white">Let Your Audience Have a Say</h2>
               <p className="text-white/80 text-lg text-balance">
-                Run secure, real time voting for awards, competitions, stellar, POOL and audience choices all in one place.
+                Run secure, real-time voting for awards, competitions, polls and audience choice, all in one place.
               </p>
               <ul className="space-y-4 pt-4">
                 <li className="flex items-center gap-3">
@@ -59,16 +59,16 @@ export function LiveVotingNominations() {
                 </li>
                 <li className="flex items-center gap-3">
                   <CheckSquare className="text-white w-6 h-6 shrink-0" />
-                  <span className="font-medium text-white text-lg">Share with your Audience</span>
+                  <span className="font-medium text-white text-lg">Share with your audience</span>
                 </li>
                 <li className="flex items-center gap-3">
                   <CheckSquare className="text-white w-6 h-6 shrink-0" />
-                  <span className="font-medium text-white text-lg">Watch the result come in</span>
+                  <span className="font-medium text-white text-lg">Watch the results come in</span>
                 </li>
               </ul>
               <div className="pt-6">
-                <span className="inline-block px-8 py-4 bg-white/20 text-white rounded-xl font-bold text-lg">
-                  Voting — Coming Soon
+                <span className="inline-block px-8 py-4 bg-white text-primary rounded-xl font-bold text-lg">
+                  Voting Campaigns - Coming Soon
                 </span>
               </div>
             </div>
@@ -101,8 +101,8 @@ export function LiveVotingNominations() {
                 </li>
               </ul>
               <div className="pt-6">
-                <span className="inline-block px-8 py-4 bg-white/20 text-white rounded-xl font-bold text-lg">
-                  Nominations — Coming Soon
+                <span className="inline-block px-8 py-4 bg-white text-primary rounded-xl font-bold text-lg">
+                  Nominations - Coming Soon
                 </span>
               </div>
             </div>

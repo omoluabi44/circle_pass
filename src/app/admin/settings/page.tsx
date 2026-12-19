@@ -19,7 +19,7 @@ const GATEWAY_COPY: Record<Gateway, { blurb: string; hint: string }> = {
     hint: "Existing Paystack payment links and webhooks keep working.",
   },
   NOMBA: {
-    blurb: "Hosted Nomba Checkout — buyers are redirected to Nomba to pay.",
+    blurb: "Hosted Nomba Checkout - buyers are redirected to Nomba to pay.",
     hint: "Requires the Nomba credentials and webhook URL on the server.",
   },
 };
@@ -103,7 +103,7 @@ export default function SettingsPage() {
           <div>
             <h2 className="text-xl font-bold text-foreground">Payment gateway</h2>
             <p className="text-sm text-muted-foreground mt-1">
-              Choose which gateway processes new paid tickets. Both stay connected —
+              Choose which gateway processes new paid tickets. Both stay connected -
               switching only changes where new checkouts are sent.
             </p>
           </div>

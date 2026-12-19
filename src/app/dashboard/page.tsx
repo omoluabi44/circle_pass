@@ -172,7 +172,7 @@ export default function AttendeeDashboard() {
                 {waitlist_entries.map((entry: any) => {
                   const statusConfig: Record<string, { label: string; badgeClass: string }> = {
                     ACCEPTED: {
-                      label: "Approved — Reserved",
+                      label: "Approved - Reserved",
                       badgeClass: "bg-emerald-500/10 text-emerald-600 border-emerald-500/20",
                     },
                     PENDING: {
@@ -201,7 +201,7 @@ export default function AttendeeDashboard() {
                       <div className="flex items-start justify-between gap-3">
                         <div className="min-w-0">
                           <Link
-                            href={`/events/${entry.event_slug}`}
+                            href={`/e/${entry.event_slug}`}
                             className="font-bold text-foreground hover:text-primary transition-colors text-[15px] line-clamp-1"
                           >
                             {entry.event_title}
@@ -271,7 +271,7 @@ export default function AttendeeDashboard() {
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-6">
             {suggested_events.map((event: any) => (
-              <Link href={`/events/${event.slug || event.id}`} key={event.id} className="group bg-card border border-border rounded-3xl overflow-hidden hover:border-primary/30 transition-all shadow-sm hover:shadow-md">
+              <Link href={`/e/${event.slug || event.id}`} key={event.id} className="group bg-card border border-border rounded-3xl overflow-hidden hover:border-primary/30 transition-all shadow-sm hover:shadow-md">
                 <div className="relative h-40 bg-secondary/50 flex items-center justify-center">
                   {event.image ? (
                     <EventImage src={event.image} alt={event.title} sizes="(max-width: 640px) 100vw, (max-width: 768px) 50vw, 33vw" className="object-cover group-hover:scale-105 transition-transform duration-700" />

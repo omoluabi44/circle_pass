@@ -290,6 +290,7 @@ class EventSerializer(serializers.ModelSerializer):
     category = EventCategorySerializer(read_only=True)
     venue = VenueSerializer(read_only=True)
     tickets_sold_count = serializers.SerializerMethodField()
+    tickets_sold_7d = serializers.SerializerMethodField()
     notification_email = serializers.SerializerMethodField()
 
     is_followed = serializers.SerializerMethodField()
@@ -301,10 +302,10 @@ class EventSerializer(serializers.ModelSerializer):
             'id', 'organizer', 'organizer_name', 'organizer_logo', 'organizer_instagram', 'organizer_website', 'category', 'venue',
             'title', 'slug', 'description', 'cover_image', 'capacity', 'event_type',
             'country', 'state', 'city', 'location_name', 'organizer_contact', 'emergency_contact', 
-            'instagram_handle', 'tiktok_handle', 'age_restriction', 'dress_code', 'lineup', 'personalized_dp_enabled',
+            'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'age_restriction', 'dress_code', 'lineup', 'personalized_dp_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
-            'page_views', 'tickets_sold_count', 'notification_email'
+            'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email'
         )
 
     def get_notification_email(self, obj):
@@ -351,6 +352,11 @@ class EventSerializer(serializers.ModelSerializer):
     def get_follower_count(self, obj):
         from core.models import FollowedOrganizer
         return FollowedOrganizer.objects.filter(organizer=obj.organizer).count()
+
+    def get_tickets_sold_7d(self, obj):
+        if hasattr(obj, 'tickets_sold_7d') and obj.tickets_sold_7d is not None:
+            return int(obj.tickets_sold_7d)
+        return 0
 
     def get_tickets_sold_count(self, obj):
         if hasattr(obj, 'tickets_sold_total') and obj.tickets_sold_total is not None:
@@ -556,7 +562,7 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             cat, _ = EventCategory.objects.get_or_create(slug=slugify(category_name), defaults={'name': category_name.title()})
             validated_data['category'] = cat
             
-        # Generate slug — event name only, no random suffix.
+        # Generate slug - event name only, no random suffix.
         #
         # Existing events keep whatever slug they already have; this only
         # affects newly created ones. Because the URL is now purely the event

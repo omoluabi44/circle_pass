@@ -1,5 +1,5 @@
 /**
- * fetchWithAuth — authenticated fetch wrapper with automatic JWT refresh.
+ * fetchWithAuth - authenticated fetch wrapper with automatic JWT refresh.
  *
  * On a 401 response the wrapper:
  *   1. Attempts a silent token refresh using the refresh token stored in cookies / localStorage.
@@ -58,7 +58,7 @@ export function getTokenExpiry(token: string): number | null {
 /** True when the token is expired or will expire within `leewaySeconds`. */
 export function isTokenExpired(token: string, leewaySeconds = 60): boolean {
   const exp = getTokenExpiry(token);
-  if (exp === null) return false; // opaque/undecodable token — assume still valid
+  if (exp === null) return false; // opaque/undecodable token - assume still valid
   return exp * 1000 - leewaySeconds * 1000 <= Date.now();
 }
 
@@ -142,14 +142,14 @@ export function refreshSession(): Promise<RefreshResult> {
 export async function getValidAccessToken(fallback?: string | null): Promise<string | null> {
   const stored = getAccessToken() || fallback || null;
 
-  // No access token at all — but a refresh token can still restore the session.
+  // No access token at all - but a refresh token can still restore the session.
   if (!stored) {
     if (!getRefreshToken()) return null;
     const result = await refreshSession();
     return result.token ?? null;
   }
 
-  // A token we can't decode is corrupt / from another environment — refresh it.
+  // A token we can't decode is corrupt / from another environment - refresh it.
   const expiry = getTokenExpiry(stored);
   if (expiry !== null && !isTokenExpired(stored)) return stored;
 
@@ -194,7 +194,7 @@ export async function fetchWithAuth(
     isTokenError = true; // assume token error if body isn't parseable
   }
 
-  if (!isTokenError) return res; // permission 401 — don't refresh
+  if (!isTokenError) return res; // permission 401 - don't refresh
 
   // Attempt silent refresh
   const refreshResult = await refreshSession();

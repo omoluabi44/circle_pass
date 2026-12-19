@@ -407,7 +407,7 @@ export default async function AdminOrganizerDashboardPage({
 
                         <div className="flex items-center gap-2">
                           <Link
-                            href={`/events/${evt.slug}`}
+                            href={`/e/${evt.slug}`}
                             target="_blank"
                             className="px-3 py-1.5 bg-secondary hover:bg-secondary/80 text-foreground text-xs font-semibold rounded-lg transition-colors inline-flex items-center gap-1 border border-border"
                           >

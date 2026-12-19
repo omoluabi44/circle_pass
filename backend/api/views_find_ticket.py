@@ -242,7 +242,7 @@ class ResendTicketsView(APIView):
     Find My Ticket (reference, email or phone).
 
     Delivery uses exactly the purchase flow (`send_purchase_receipt`), so each
-    ticket still goes only to the address it was issued to — the requester
+    ticket still goes only to the address it was issued to - the requester
     cannot redirect a ticket to an address of their choosing. Rate-limited.
     """
     permission_classes = [permissions.AllowAny]

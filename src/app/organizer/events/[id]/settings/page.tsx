@@ -177,7 +177,7 @@ export default function SettingsPage() {
       const data = await res.json();
       setCustomFields(data);
     } catch {
-      // Fields endpoint might not exist yet on first deploy — fail silently
+      // Fields endpoint might not exist yet on first deploy - fail silently
       setCustomFields([]);
     } finally {
       setFieldsLoading(false);
@@ -371,7 +371,7 @@ export default function SettingsPage() {
             <div>
               <h2 className="text-lg font-semibold text-foreground">Custom Checkout Fields</h2>
               <p className="text-sm text-muted-foreground mt-0.5">
-                Ask attendees extra questions at checkout — e.g. School Name, Student ID, Dietary preference.
+                Ask attendees extra questions at checkout - e.g. School Name, Student ID, Dietary preference.
               </p>
             </div>
           </div>

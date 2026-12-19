@@ -3,9 +3,9 @@ import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Terms of Service | CirclePass",
+  title: "Terms of Service",
   description:
-    "The terms that govern your use of CirclePass — accounts, tickets, payments, organisers, privacy and liability.",
+    "The terms that govern your use of CirclePass - accounts, tickets, payments, organisers, privacy and liability.",
 };
 
 const CONTACT_EMAIL = "support@thecirclepass.com";

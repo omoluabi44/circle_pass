@@ -7,7 +7,7 @@ const NG_TZ = "Africa/Lagos";
 export async function buildEventMetadata(slug: string): Promise<Metadata> {
   try {
     const event = await getEventBySlug(slug);
-    if (!event) return { title: "Event not found | CirclePass" };
+    if (!event) return { title: "Event Not Found" };
 
     const title = (event.title || "CirclePass Event").replace(/\s+/g, " ").trim();
 
@@ -36,7 +36,7 @@ export async function buildEventMetadata(slug: string): Promise<Metadata> {
 
     let descText = (event.description || "").replace(/<[^>]*>?/gm, "").replace(/\s+/g, " ").trim();
     if (descText.length > 140) descText = descText.substring(0, 137) + "...";
-    const description = essentials + (descText ? ` — ${descText}` : "");
+    const description = essentials + (descText ? `: ${descText}` : "");
 
     let imageUrl = event.cover_image || event.image;
     if (imageUrl) {
@@ -60,7 +60,7 @@ export async function buildEventMetadata(slug: string): Promise<Metadata> {
     const ogImage = `${SITE_URL}/api/og?slug=${encodeURIComponent(shortSlug)}&title=${encodeURIComponent(title)}&meta=${encodeURIComponent(essentials)}&img=${encodeURIComponent(imageUrl)}`;
 
     return {
-      title: `${title} | CirclePass`,
+      title,
       description,
       alternates: { canonical: canonicalUrl },
       openGraph: {

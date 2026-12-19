@@ -1,6 +1,11 @@
 import { DiscoverySection } from "@/components/sections/DiscoverySection";
 import { EventSearchBar } from "./EventSearchBar";
 
+export const metadata = {
+  title: "Events",
+  description: "Discover events, festivals, parties and conferences happening around Nigeria.",
+};
+
 export default async function EventsPage({ searchParams }: { searchParams: Promise<{ [key: string]: string | string[] | undefined }> }) {
   const resolvedParams = await searchParams;
 

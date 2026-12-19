@@ -237,7 +237,7 @@ def send_abandoned_checkout_reminder(order_id):
         f"You can still get your ticket here: {event_url}\n\n"
         "Ticket availability and prices may change.\n\n"
         "Already got your ticket or changed your mind? No worries!\n\n"
-        "CirclePass — Your Pass to the Next Experience.\n"
+        "CirclePass - Your Pass to the Next Experience.\n"
         f"Unsubscribe: {unsubscribe_url(buyer_email)}\n"
     )
 
@@ -788,7 +788,7 @@ def send_organizer_weekly_summary(organizer_id, test_recipient=None):
         previous_week_start = now - timedelta(days=14)
 
         first_name = (organizer.user.first_name if organizer.user and organizer.user.first_name else None) or organizer.company_name or 'Organizer'
-        date_range = f"{last_week_start.strftime('%b %d')} – {now.strftime('%b %d, %Y')}"
+        date_range = f"{last_week_start.strftime('%b %d')} - {now.strftime('%b %d, %Y')}"
 
         events_qs = Event.objects.filter(organizer=organizer)
 

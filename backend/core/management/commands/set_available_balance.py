@@ -99,7 +99,7 @@ class Command(BaseCommand):
         dry_run = options['dry_run']
 
         if dry_run:
-            self.stdout.write(self.style.WARNING('DRY RUN — nothing is written.'))
+            self.stdout.write(self.style.WARNING('DRY RUN - nothing is written.'))
         if options['note']:
             self.stdout.write(f"Reason: {options['note']}")
         self.stdout.write(
@@ -131,7 +131,7 @@ class Command(BaseCommand):
         self.stdout.write('')
         if dry_run:
             self.stdout.write(self.style.WARNING(
-                f'Dry run complete — {len(rows)} row(s) checked, nothing written.'
+                f'Dry run complete - {len(rows)} row(s) checked, nothing written.'
             ))
         else:
             self.stdout.write(self.style.SUCCESS(f'Updated {changed} wallet(s).'))

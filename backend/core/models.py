@@ -148,6 +148,7 @@ class Event(models.Model):
     )
     instagram_handle = models.CharField(max_length=100, blank=True, help_text="Instagram handle for the event")
     tiktok_handle = models.CharField(max_length=100, blank=True, help_text="TikTok handle for the event")
+    whatsapp_group_link = models.URLField(max_length=500, blank=True, default="", help_text="WhatsApp group invite link for the event")
     location_name = models.CharField(max_length=255, blank=True, help_text="Optional name of the location")
     emergency_contact = models.CharField(max_length=255, blank=True, help_text="Emergency contact info.")
     age_restriction = models.CharField(max_length=50, blank=True, help_text="e.g., '18+', 'None', '21 and over'")
@@ -241,7 +242,7 @@ class TicketType(models.Model):
         ordering = ['sort_order', 'price']
 
     def __str__(self):
-        return f'{self.name} — {self.event.title}'
+        return f'{self.name} - {self.event.title}'
 
     @property
     def quantity_remaining(self):
@@ -315,7 +316,7 @@ class Order(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'Order #{self.pk} — {self.event.title}'
+        return f'Order #{self.pk} - {self.event.title}'
 
 class OrderItem(models.Model):
     """Individual line item within an order, linking to a specific ticket type."""
@@ -348,7 +349,7 @@ class Ticket(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
 
     def __str__(self):
-        return f'Ticket {self.qr_token[:8]}... — {self.ticket_type.name}'
+        return f'Ticket {self.qr_token[:8]}... - {self.ticket_type.name}'
 
 # ==========================================
 # CHECK-INS & OPERATIONS
@@ -474,7 +475,7 @@ class OrganizerWallet(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'Wallet — {self.organizer.company_name}'
+        return f'Wallet - {self.organizer.company_name}'
 
 
 class OrganizerBankAccount(models.Model):
@@ -495,7 +496,7 @@ class OrganizerBankAccount(models.Model):
         unique_together = [('organizer', 'account_number', 'bank_code')]
 
     def __str__(self):
-        return f"{self.bank_name} {self.account_number} — {self.organizer.company_name}"
+        return f"{self.bank_name} {self.account_number} - {self.organizer.company_name}"
 
 
 class Payout(models.Model):
@@ -535,7 +536,7 @@ class Payout(models.Model):
     updated_at = models.DateTimeField(auto_now=True)
 
     def __str__(self):
-        return f'Payout {self.reference} — ₦{self.amount / 100:,.2f} ({self.status})'
+        return f'Payout {self.reference} - ₦{self.amount / 100:,.2f} ({self.status})'
 
 
 class WalletTransaction(models.Model):
@@ -561,7 +562,7 @@ class WalletTransaction(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.type} ₦{self.amount / 100:,.2f} — {self.reference}'
+        return f'{self.type} ₦{self.amount / 100:,.2f} - {self.reference}'
 
 
 class PayoutWebhookEvent(models.Model):
@@ -914,7 +915,7 @@ class Notification(models.Model):
         ordering = ['-created_at']
 
     def __str__(self):
-        return f'{self.title} — {self.user.email}'
+        return f'{self.title} - {self.user.email}'
 
 from django.db.models.signals import post_save
 from django.dispatch import receiver

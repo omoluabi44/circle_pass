@@ -38,7 +38,7 @@ def _get_or_create_google_user(email, role):
                 is_active=True,
             ), True
         except IntegrityError:
-            # Possibly created concurrently, or the username is taken — look again.
+            # Possibly created concurrently, or the username is taken - look again.
             existing = User.objects.filter(email__iexact=email).first()
             if existing:
                 return existing, False
@@ -659,6 +659,8 @@ class EventViewSet(viewsets.ModelViewSet):
 
         ordering_param = self.request.query_params.get('ordering', '').strip().lower()
         if ordering_param in ('trending', 'most_purchased'):
+            from datetime import timedelta
+            seven_days_ago = timezone.now() - timedelta(days=7)
             qs = qs.annotate(
                 tickets_sold_total=Coalesce(
                     Sum(
@@ -667,8 +669,16 @@ class EventViewSet(viewsets.ModelViewSet):
                     ),
                     Value(0),
                     output_field=IntegerField()
+                ),
+                tickets_sold_7d=Coalesce(
+                    Sum(
+                        'orders__items__quantity',
+                        filter=Q(orders__status='COMPLETED', orders__created_at__gte=seven_days_ago)
+                    ),
+                    Value(0),
+                    output_field=IntegerField()
                 )
-            ).order_by('-tickets_sold_total', '-page_views', '-id')
+            ).order_by('-tickets_sold_7d', '-page_views', '-id')
         elif ordering_param == 'most_visited':
             qs = qs.annotate(
                 tickets_sold_total=Coalesce(

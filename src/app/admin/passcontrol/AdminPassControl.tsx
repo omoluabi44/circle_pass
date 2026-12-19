@@ -82,10 +82,10 @@ export default function AdminPassControl({ events }: { events: AdminScanEvent[] 
             onChange={(event) => setEventId(event.target.value)}
             className="w-full px-3 py-2.5 text-sm bg-background border border-border rounded-lg focus:outline-none focus:ring-2 focus:ring-primary/20 focus:border-primary"
           >
-            <option value="">Any event — detect from the ticket</option>
+            <option value="">Any event - detect from the ticket</option>
             {filteredEvents.map((event) => (
               <option key={event.id} value={String(event.id)}>
-                {event.title} — {event.organizer_name || "Organizer"} ({formatDate(event.start_time)})
+                {event.title} - {event.organizer_name || "Organizer"} ({formatDate(event.start_time)})
               </option>
             ))}
           </select>

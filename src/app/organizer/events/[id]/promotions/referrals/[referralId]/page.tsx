@@ -79,7 +79,7 @@ export default function ReferralDetailPage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Referral Details</h1>
           <p className="text-sm text-muted-foreground">
-            Tracking only — no discounts, commissions or payouts.
+            Tracking only - no discounts, commissions or payouts.
           </p>
         </div>
       </div>

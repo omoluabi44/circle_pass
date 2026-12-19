@@ -114,7 +114,7 @@ def run_reconciliation(hours=168, stdout=None, style=None):
                 stdout.write(style.WARNING(err_msg))
             logger.warning(err_msg)
 
-    # 2. Check orders where payment is SUCCESS but order is PENDING or FAILED (not CANCELLED — those are intentionally cancelled)
+    # 2. Check orders where payment is SUCCESS but order is PENDING or FAILED (not CANCELLED - those are intentionally cancelled)
     stuck_orders = Order.objects.filter(
         created_at__gte=cutoff,
         status__in=['PENDING', 'FAILED'],

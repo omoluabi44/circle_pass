@@ -2,7 +2,7 @@
 
 Order 431 went to ``papkastella565@gmail.con``: the buyer paid, the ticket was
 issued, and the mail bounced. ``.con`` is not a TLD, so it is corrected before
-the address is stored — while real domains (``.co``, ``.cm``, ``.com.ng``) are
+the address is stored - while real domains (``.co``, ``.cm``, ``.com.ng``) are
 left exactly as typed.
 """
 from datetime import timedelta

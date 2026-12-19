@@ -1,6 +1,6 @@
 """Lightweight defences against fake/bot account registrations.
 
-Nothing here is meant to be a full anti-abuse system — it blocks the patterns
+Nothing here is meant to be a full anti-abuse system - it blocks the patterns
 seen in the wild (disposable inboxes, dotted/digit-stuffed Gmail addresses and
 random machine-generated usernames) and cleans up accounts that were never
 verified.
@@ -27,8 +27,8 @@ DISPOSABLE_EMAIL_DOMAINS = {
     'trashmail.de', 'yopmail.com', 'yopmail.fr', 'yopmail.net', 'zetmail.com',
 }
 
-# "x.l.h.ok.a.q.8.76@..." — dots/digits used to make every address unique.
-# "or6fC1YhKYZEcQJNMZaSeIaPB" — random mixed-case alphanumeric with no vowels.
+# "x.l.h.ok.a.q.8.76@..." - dots/digits used to make every address unique.
+# "or6fC1YhKYZEcQJNMZaSeIaPB" - random mixed-case alphanumeric with no vowels.
 _RANDOM_USERNAME = re.compile(r'^[A-Za-z0-9]{14,}$')
 
 

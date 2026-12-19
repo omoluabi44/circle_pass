@@ -22,7 +22,7 @@ export const findTicket = async (payload: { order_reference?: string, email?: st
  * Re-send the digital-ticket email for the matching order(s).
  *
  * Delivery reuses the purchase flow, so each ticket goes only to the address it
- * was issued to — the requester cannot choose a different recipient.
+ * was issued to - the requester cannot choose a different recipient.
  */
 export const resendTicketEmail = async (
   payload: { order_reference?: string, email?: string, phone_number?: string }

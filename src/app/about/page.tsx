@@ -1,7 +1,13 @@
+import type { Metadata } from "next";
 import Link from "next/link";
 import { Mail } from "lucide-react";
 import Image from "next/image";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
+
+export const metadata: Metadata = {
+  title: "About Us",
+  description: "CirclePass brings event discovery, ticketing, PassControl check-in and community experiences into one place.",
+};
 
 export default function AboutUsPage() {
   return (
@@ -54,10 +60,10 @@ export default function AboutUsPage() {
           <div className="space-y-4 text-lg text-white/80 leading-relaxed">
             <p className="font-semibold text-white text-xl">Because getting to an experience shouldn't be complicated.</p>
             <p>
-              Organizers have a lot to manage — tickets, attendees, payments, communication, and check-in.
+              Organizers have a lot to manage - tickets, attendees, payments, communication, and check-in.
             </p>
             <p>
-              Attendees have their own journey — finding something worth going to, securing a ticket, keeping track of their pass, and getting through the door.
+              Attendees have their own journey - finding something worth going to, securing a ticket, keeping track of their pass, and getting through the door.
             </p>
             <p>
               We believe these pieces should work better together.
@@ -71,7 +77,7 @@ export default function AboutUsPage() {
 
       {/* What we believe */}
       <section className="max-w-7xl mx-auto px-4 py-24 border-t border-border/50 text-center">
-        <h3 className="text-3xl font-extrabold tracking-tight mb-16">WHAT WE BELIEVE</h3>
+        <h3 className="text-3xl font-extrabold tracking-tight mb-16">What We Believe</h3>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
           <div className="bg-background border border-border hover:border-primary/50 transition-colors rounded-2xl flex flex-col text-left group shadow-sm overflow-hidden">
@@ -116,11 +122,11 @@ export default function AboutUsPage() {
       {/* Call to Action */}
       <section className="w-full bg-cover bg-center bg-no-repeat relative py-24 px-4" style={{ backgroundImage: "url(\'/your_next_experience_section_in_about_us.PNG\')" }}>
         <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
-        <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight">YOUR NEXT EXPERIENCE IS WAITING.</h3>
+        <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white">Your Next Experience Is Waiting.</h3>
         <p className="text-xl text-white max-w-2xl mx-auto">
             Whether you're creating something worth showing up for or looking for what's next, CirclePass brings you closer to the experience.
         </p>
-        <p className="font-bold text-2xl">Find it. Create it. Be part of it.</p>
+        <p className="font-bold text-2xl text-white">Find it. Create it. Be part of it.</p>
 
         <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
           <Link
@@ -133,7 +139,7 @@ export default function AboutUsPage() {
             href="/organizer/events/create"
             className="w-full sm:w-auto px-10 py-4 bg-background text-foreground border-2 border-border font-bold rounded-xl hover:bg-secondary hover:border-foreground transition-colors text-lg"
           >
-            Create an Event
+            Create Event
           </Link>
         </div>
         </div>
@@ -142,10 +148,10 @@ export default function AboutUsPage() {
       {/* Footer / Contact */}
       <section id="contact" className="max-w-5xl mx-auto px-4 py-16 border-t border-border/50">
         <div className="text-center space-y-2 mb-12">
-          <h4 className="font-bold text-2xl">Contact / ways to reach us.</h4>
+          <h4 className="font-bold text-2xl">Contact Us</h4>
         </div>
 
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6">
           <a href="mailto:support@thecirclepass.com" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-primary transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
               <Mail className="w-5 h-5" />
@@ -161,14 +167,21 @@ export default function AboutUsPage() {
             <span className="font-bold text-sm">WhatsApp</span>
           </a>
 
-          <a href="https://instagram.com/circle.pass" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#E1306C] transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href="https://x.com/thecirclepass" target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
+            <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
+              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" /></svg>
+            </div>
+            <span className="font-bold text-sm">X</span>
+          </a>
+
+          <a href="https://www.instagram.com/circle.pass" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#E1306C] transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-[#E1306C] group-hover:text-white transition-colors">
               <InstagramIcon className="w-5 h-5" />
             </div>
             <span className="font-bold text-sm">Instagram</span>
           </a>
 
-          <a href="https://tiktok.com/@circle.pass" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
+          <a href="https://www.tiktok.com/@thecirclepass" target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
             <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
               {/* TikTok Icon SVG */}
               <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.04.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 2.78-1.15 5.54-3.33 7.32-1.95 1.61-4.74 2.34-7.28 1.93-2.71-.43-5.22-2.12-6.52-4.57-1.1-2.1-1.22-4.67-.47-6.87.69-2.02 2.3-3.66 4.31-4.48 1.95-.79 4.22-.88 6.22-.32v4.13c-1.32-.42-2.88-.41-4.08.31-1.26.75-1.92 2.21-1.74 3.65.17 1.34 1.08 2.5 2.31 3.03 1.33.56 2.95.42 4.13-.39 1.18-.81 1.91-2.22 1.94-3.67.04-3.13.01-6.27.02-9.4.01-4.25.01-8.5.01-12.75l.02-.02Z" /></svg>

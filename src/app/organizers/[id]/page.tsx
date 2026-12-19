@@ -100,7 +100,7 @@ export default function OrganizerProfilePage() {
   const pastEvents = events.filter(e => e.status === "past");
 
   const EventCard = ({ event }: { event: any }) => (
-    <Link href={`/events/${event.slug || event.id}`} className={`group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all ${event.status === 'past' ? 'opacity-70 grayscale-[0.2]' : ''}`}>
+    <Link href={`/e/${event.slug || event.id}`} className={`group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all ${event.status === 'past' ? 'opacity-70 grayscale-[0.2]' : ''}`}>
       <div className="h-40 bg-muted relative overflow-hidden">
         <EventImage
           src={event.cover_image}

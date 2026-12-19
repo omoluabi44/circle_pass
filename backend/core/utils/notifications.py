@@ -6,18 +6,21 @@ from core.models import EmailLog, Order
 
 logger = logging.getLogger(__name__)
 
-def _send_and_log_email(subject, message, recipient_list, from_email=None):
+def _send_and_log_email(subject, message, recipient_list, from_email=None, html_message=None):
     if from_email is None:
         from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@thecirclepass.com')
         
     for recipient in recipient_list:
         try:
+            kwargs = {'fail_silently': False}
+            if html_message:
+                kwargs['html_message'] = html_message
             send_mail(
                 subject,
                 message,
                 from_email,
                 [recipient],
-                fail_silently=False,
+                **kwargs,
             )
             EmailLog.objects.create(
                 recipient=recipient,
@@ -155,7 +158,7 @@ def send_purchase_receipt(order, tickets):
 
     When no per-attendee emails were supplied (toggle off), every ticket is
     issued to the buyer and they receive a single email. When tickets were
-    bought for other people, those people are the only recipients — the buyer
+    bought for other people, those people are the only recipients - the buyer
     does not get a copy.
     """
     if not tickets:
@@ -563,16 +566,113 @@ def _admin_recipients():
     )
 
 
+PAYOUT_ADMIN_NOTIFICATION_EMAIL = 'thebigcirclebg@gmail.com'
+
+
+def _payout_friendly_reason(payout):
+    """Never put raw provider errors into organiser-facing messages."""
+    reason = (getattr(payout, 'failure_reason', '') or '').strip()
+    if not reason:
+        return "Your payout is delayed. We're on it and will update you shortly."
+    lowered = reason.lower()
+    if any(token in lowered for token in (
+        'transfer initiation failed', 'timeout', 'insufficient', 'provider',
+        'gateway', 'network', 'error', 'failed', 'reversed',
+    )):
+        return "Your payout is delayed. We're on it and will update you shortly."
+    return reason
+
+
+def _payout_email_context(payout, mode='requested'):
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone as _tz
+
+    wallet = payout.wallet
+    organizer = wallet.organizer
+    user = getattr(organizer, 'user', None)
+    organizer_name = organizer.company_name or (user.get_full_name() if user else '') or (user.email if user else 'Organizer')
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com')
+    amount_kobo = getattr(payout, 'amount', 0) or 0
+    bank = getattr(payout, 'bank_account', None)
+    bank_display = ''
+    if bank is not None:
+        bank_display = f"{bank.bank_name} ••••{str(bank.account_number)[-4:]}"
+    when = getattr(payout, 'created_at', None) or _tz.now()
+    try:
+        when = _tz.localtime(when, ZoneInfo('Africa/Lagos'))
+    except Exception:
+        pass
+    date_display = when.strftime('%d %b %Y, %I:%M %p')
+
+    ctx = {
+        'frontend_url': frontend_url,
+        'organizer_name': organizer_name,
+        'amount_display': f"₦{amount_kobo / 100:,.0f}",
+        'bank_display': bank_display or 'Payout account',
+        'reference': payout.reference,
+        'date_display': date_display,
+        'status_display': '',
+        'reason': '',
+        'cta_url': '',
+        'cta_label': '',
+    }
+
+    if mode == 'requested':
+        ctx.update({
+            'heading': 'Payout Request Received',
+            'subheading': 'A new withdrawal request is waiting for processing.',
+            'recipient_name': 'Team',
+            'intro_text': f"{organizer_name} has requested a payout from their CirclePass wallet.",
+            'cta_url': f"{frontend_url}/admin/payouts",
+            'cta_label': 'Review Payout',
+            'footer_note': 'You are receiving this because you manage payouts for CirclePass.',
+        })
+    elif mode == 'successful':
+        ctx.update({
+            'heading': 'Payout Successful',
+            'subheading': 'Your money is on its way.',
+            'recipient_name': (user.get_full_name() if user else '') or organizer_name,
+            'intro_text': f"Your payout of {ctx['amount_display']} has been processed successfully.",
+            'status_display': 'Successful',
+            'cta_url': f"{frontend_url}/organizer/payouts",
+            'cta_label': 'View Payouts',
+            'footer_note': 'Depending on your bank, the funds may take a few minutes to reflect in your account.',
+        })
+    else:
+        ctx.update({
+            'heading': 'Payout Failed',
+            'subheading': 'We could not complete this payout.',
+            'recipient_name': (user.get_full_name() if user else '') or organizer_name,
+            'intro_text': f"Your payout of {ctx['amount_display']} did not go through, and the amount has been returned to your available balance.",
+            'status_display': 'Failed',
+            'reason': _payout_friendly_reason(payout),
+            'cta_url': f"{frontend_url}/organizer/wallet",
+            'cta_label': 'Check Wallet',
+            'footer_note': 'You can request the payout again from your wallet, or reply to support if you need help. We will keep you updated.',
+        })
+    return ctx
+
+
+def _send_payout_template(template_name, context, subject, recipient, plain_message):
+    from django.template.loader import render_to_string
+    try:
+        html_message = render_to_string(f'email/{template_name}', context)
+    except Exception:
+        html_message = None
+    _send_and_log_email(subject, plain_message, [recipient], html_message=html_message)
+
+
 def notify_admins_payout(payout, event_kind='requested'):
     """Email + in-dashboard notification for admins on every payout event.
 
     event_kind is one of: requested, completed, failed.
+    Also sends the organiser a styled Payout Successful / Payout Failed email.
     """
     from core.models import Notification, User
 
     organizer = payout.wallet.organizer
     organizer_name = organizer.company_name or organizer.user.get_full_name() or organizer.user.email
-    amount_naira = f"{payout.amount / 100:,.2f}"
+    amount_display = f"₦{payout.amount / 100:,.0f}"
     labels = {
         'requested': 'Payout requested',
         'completed': 'Payout completed',
@@ -582,7 +682,7 @@ def notify_admins_payout(payout, event_kind='requested'):
     title = f"{label}: {organizer_name}"
     message = (
         f"Organizer: {organizer_name}. Event: Wallet withdrawal. "
-        f"Amount: NGN {amount_naira}. Status: {label}. Reference: {payout.reference}."
+        f"Amount: {amount_display}. Status: {label}. Reference: {payout.reference}."
     )
 
     for admin in User.objects.filter(role='ADMIN'):
@@ -591,12 +691,39 @@ def notify_admins_payout(payout, event_kind='requested'):
         except Exception:
             logger.exception('Failed to create admin payout notification')
 
-    recipients = _admin_recipients()
-    if recipients:
+    # Admin payout email goes to the dedicated inbox (Part 2 item 14).
+    admin_recipient = PAYOUT_ADMIN_NOTIFICATION_EMAIL
+    try:
+        ctx = _payout_email_context(payout, 'requested' if event_kind == 'requested' else ('successful' if event_kind == 'completed' else 'failed'))
+        subject = f"Payout Request Received - {organizer_name}" if event_kind == 'requested' else f"Payout {('Successful' if event_kind == 'completed' else 'Failed')} - {organizer_name}"
+        _send_payout_template('payout_base.html', ctx, subject, admin_recipient, message)
+    except Exception:
+        logger.exception('Failed to email admin payout notification')
+
+    # Organiser confirmation / failure emails.
+    organizer_email = ''
+    try:
+        organizer_email = (organizer.user.email or '').strip().lower()
+    except Exception:
+        organizer_email = ''
+    if organizer_email and event_kind in ('completed', 'failed'):
         try:
-            _send_and_log_email(f"[CirclePass] {label}", message, recipients)
+            mode = 'successful' if event_kind == 'completed' else 'failed'
+            ctx = _payout_email_context(payout, mode)
+            subject = (
+                f"Payout Successful - {amount_display}"
+                if mode == 'successful'
+                else f"Payout Failed - {amount_display}"
+            )
+            plain = (
+                ctx.get('intro_text', '') + "\n\n" +
+                f"Amount: {amount_display}\nReference: {payout.reference}\n" +
+                (f"Reason: {ctx.get('reason')}\n" if ctx.get('reason') else '') +
+                "\nCirclePass Team"
+            )
+            _send_payout_template('payout_base.html', ctx, subject, organizer_email, plain)
         except Exception:
-            logger.exception('Failed to email admins about payout')
+            logger.exception('Failed to email organiser payout update')
 
 
 def send_checkin_confirmation(ticket, checkin):

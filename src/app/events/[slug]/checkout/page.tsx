@@ -622,7 +622,7 @@ export default function CheckoutPage() {
   };
 
   const formatNaira = (kobo: number) => {
-    return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 2 }).format(kobo / 100);
+    return new Intl.NumberFormat("en-NG", { style: "currency", currency: "NGN", minimumFractionDigits: 0, maximumFractionDigits: 0 }).format(kobo / 100);
   };
 
   if (loadingEvent) {
@@ -759,7 +759,7 @@ export default function CheckoutPage() {
                       </button>
                     )}
                   <button
-                    onClick={() => router.push(`/events/${slug}`)}
+                    onClick={() => router.push(`/e/${slug}`)}
                     className="px-6 py-2.5 bg-secondary text-foreground font-medium rounded-lg hover:bg-secondary/80 transition-colors"
                   >
                     Close
@@ -815,7 +815,7 @@ export default function CheckoutPage() {
                     >
                       {event?.ticket_types?.map((tt: any) => (
                         <option key={tt.id} value={tt.id}>
-                          {String(tt.tier && tt.tier !== "CUSTOM" ? tt.tier : (tt.name || tt.tier || "TICKET")).replace(/_/g, " ").trim().toUpperCase()} — {tt.price === 0 ? "Free" : `₦${(tt.price / 100).toLocaleString()}`}
+                          {String(tt.tier && tt.tier !== "CUSTOM" ? tt.tier : (tt.name || tt.tier || "TICKET")).replace(/_/g, " ").trim().toUpperCase()} - {tt.price === 0 ? "Free" : `₦${(tt.price / 100).toLocaleString()}`}
                         </option>
                       ))}
                     </select>
@@ -829,6 +829,7 @@ export default function CheckoutPage() {
                     <div className="flex items-center gap-3">
                       <button
                         type="button"
+                        aria-label="Remove one ticket"
                         onClick={() => setWaitlistQuantity((q) => Math.max(1, q - 1))}
                         disabled={waitlistQuantity <= 1}
                         className="w-11 h-11 flex items-center justify-center rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-foreground disabled:opacity-40 transition"
@@ -845,6 +846,7 @@ export default function CheckoutPage() {
                       />
                       <button
                         type="button"
+                        aria-label="Add one ticket"
                         onClick={() => setWaitlistQuantity((q) => Math.min(10, q + 1))}
                         disabled={waitlistQuantity >= 10}
                         className="w-11 h-11 flex items-center justify-center rounded-xl border border-border bg-secondary hover:bg-secondary/80 text-foreground disabled:opacity-40 transition"
@@ -1071,23 +1073,35 @@ export default function CheckoutPage() {
                   const now = new Date();
                   const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
                   const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
-                  const isNotStarted = Boolean(saleStart && now < saleStart);
-                  const isSaleEnded = Boolean(saleEnd && now > saleEnd);
+                  const saleEndedCheck = Boolean(saleEnd && now > saleEnd);
+                  const rawSoldOut = (t: any) => {
+                    const end = t.sale_end ? new Date(t.sale_end) : null;
+                    return Boolean(
+                      t.is_sold_out ||
+                        (end && now > end) ||
+                        (t.quantity > 0 && (t.quantity_sold ?? 0) >= t.quantity)
+                    );
+                  };
+                  const sourceTiers = event.ticket_types || [];
+                  const sourceIdx = sourceTiers.findIndex((t: any) => t.id === ticket.id);
+                  const waitingPrev = Boolean(
+                    ticket.sale_start_on_previous_sellout &&
+                      sourceIdx > 0 &&
+                      !rawSoldOut(sourceTiers[sourceIdx - 1])
+                  );
+                  const isNotStarted = Boolean((saleStart && now < saleStart) || waitingPrev);
                   const isTierSoldOut = Boolean(
-                    ticket.is_sold_out ||
-                    isSaleEnded ||
-                    (ticket.quantity > 0 && (ticket.quantity_sold ?? 0) >= ticket.quantity)
+                    !waitingPrev &&
+                      (ticket.is_sold_out ||
+                        saleEndedCheck ||
+                        (ticket.quantity > 0 && (ticket.quantity_sold ?? 0) >= ticket.quantity))
                   );
                   const isDisabled = (isTierSoldOut && !isReservedTicket) || isNotStarted || !ticket.is_active;
-                  const formatSaleDate = (d: Date) =>
-                    d.toLocaleString("en-US", {
-                      month: "short",
-                      day: "numeric",
-                      year: "numeric",
-                      hour: "numeric",
-                      minute: "2-digit",
-                      timeZone: "Africa/Lagos",
-                    });
+                  const formatSaleDate = (d: Date) => {
+                    const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+                    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+                    return `${day}, ${time}`;
+                  };
 
                   return (
                     <div
@@ -1133,19 +1147,25 @@ export default function CheckoutPage() {
                               <span>{ticket.quantity_remaining} remaining</span>
                             </>
                           )}
-                          {!isTierSoldOut && isNotStarted && saleStart && (
+                          {!isTierSoldOut && waitingPrev && (
                             <>
                               <span>&bull;</span>
-                              <span className="text-xs font-medium text-amber-600 dark:text-amber-400">
-                                Sales start: {formatSaleDate(saleStart)}
+                              <span className="tier-pill">Coming soon</span>
+                            </>
+                          )}
+                          {!isTierSoldOut && !waitingPrev && isNotStarted && saleStart && (
+                            <>
+                              <span>&bull;</span>
+                              <span className="tier-pill">
+                                Opens {formatSaleDate(saleStart)}
                               </span>
                             </>
                           )}
                           {!isTierSoldOut && !isNotStarted && saleEnd && (
                             <>
                               <span>&bull;</span>
-                              <span className="text-xs font-medium text-muted-foreground">
-                                Sales end: {formatSaleDate(saleEnd)}
+                              <span className="tier-pill">
+                                Closes {formatSaleDate(saleEnd)}
                               </span>
                             </>
                           )}
@@ -1155,6 +1175,8 @@ export default function CheckoutPage() {
                       <div className="flex items-center justify-between sm:justify-end gap-4">
                         <div className="flex items-center bg-background border border-border rounded-lg h-10">
                           <button
+                            type="button"
+                            aria-label={`Remove one ${ticket.name}`}
                             onClick={() => handleQuantityChange(ticket.id, -1, ticket.quantity_remaining)}
                             disabled={isDisabled || selected === 0 || isLoading}
                             className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
@@ -1165,6 +1187,8 @@ export default function CheckoutPage() {
                             {selected}
                           </div>
                           <button
+                            type="button"
+                            aria-label={`Add one ${ticket.name}`}
                             onClick={() => handleQuantityChange(ticket.id, 1, ticket.quantity_remaining)}
                             disabled={isDisabled || selected >= Math.min(10, ticket.quantity_remaining) || isLoading}
                             className="w-10 h-full flex items-center justify-center text-muted-foreground hover:text-foreground disabled:opacity-50 transition-colors"
@@ -1185,10 +1209,10 @@ export default function CheckoutPage() {
                 <div className="flex items-start justify-between gap-4">
                   <div>
                     <h4 className="font-semibold text-foreground text-sm">
-                      Send Tickets to different email addresses?
+                      Send tickets to different email addresses?
                     </h4>
                     <p className="text-xs text-muted-foreground mt-1 leading-relaxed">
-                      If left blank all tickets will be sent to the email used for payment.
+                      If left blank, all tickets will be sent to the email used for payment.
                     </p>
                   </div>
                   <button
@@ -1326,7 +1350,7 @@ export default function CheckoutPage() {
                             <span className="text-xs text-muted-foreground leading-relaxed">
                               Use the default name provided above for payment for this ticket
                               {form.use_default_name && !buyerName
-                                ? " — we'll use the name you enter on the payment step."
+                                ? " - we'll use the name you enter on the payment step."
                                 : ""}
                             </span>
                           </label>
@@ -1410,32 +1434,31 @@ export default function CheckoutPage() {
                     setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))
                   }
                   maxLength={50}
-                  className="w-full px-4 py-2 text-sm rounded-lg border border-border bg-background outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all font-mono"
+                  className="w-full px-4 py-2 text-sm rounded-lg border border-border bg-background outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
                 />
                 <p className="text-xs text-muted-foreground mt-1.5">
-                  Referral codes only track who shared the event — they never
-                  change the price. You can still use a promo code above.
+                  Referral codes only track who shared the event. They don't change the price. You can still use a promo code above.
                 </p>
               </div>
 
               <div className="space-y-3 mb-6">
                 <div className="flex justify-between text-sm text-muted-foreground">
-                  <span>Subtotal ({totalQuantity} tickets)</span>
+                  <span>Subtotal ({totalQuantity} {totalQuantity === 1 ? "ticket" : "tickets"})</span>
                   <span className="font-medium text-foreground">{formatNaira(subtotal)}</span>
                 </div>
 
                 {discountAmount > 0 && (
                   <div className="flex justify-between text-sm text-success">
-                    <span>Discount Saved</span>
+                    <span>Discount</span>
                     <span className="font-medium">-{formatNaira(discountAmount)}</span>
                   </div>
                 )}
 
                 {subtotal > 0 && (
                   <div className="flex justify-between text-sm">
-                    <span className="text-muted-foreground">Service Fee</span>
+                    <span className="text-muted-foreground">CirclePass Service Fee</span>
                     {event.absorb_fees ? (
-                      <span className="text-green-600 font-medium">Absorbed by organizer</span>
+                      <span className="text-green-600 font-medium">Absorbed by organiser</span>
                     ) : (
                       <span className="font-medium text-foreground">{formatNaira(fee)}</span>
                     )}

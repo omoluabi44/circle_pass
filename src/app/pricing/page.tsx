@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Check } from "lucide-react";
 
 export const metadata = {
-  title: "Pricing | CirclePass",
+  title: "Pricing",
   description: "5% per paid ticket, payment processing fees included. You choose whether you or your attendees pay it.",
   alternates: { canonical: "https://thecirclepass.com/pricing" },
 };
@@ -12,7 +12,7 @@ export default function PricingPage() {
     <main className="min-h-screen bg-background pb-20">
       {/* Hero Section */}
       <section className="pt-24 pb-16 px-4 max-w-7xl mx-auto text-center">
-        <h1 className="text-4xl md:text-5xl font-bold font-logo text-foreground mb-6">
+        <h1 className="text-4xl md:text-5xl font-bold text-foreground mb-6">
           Simple pricing. No surprises.
         </h1>
         <p className="text-lg md:text-xl text-muted-foreground max-w-3xl mx-auto mb-2">
@@ -30,8 +30,8 @@ export default function PricingPage() {
           <div className="bg-card text-card-foreground rounded-2xl p-8 border border-border shadow-sm flex flex-col">
             <h2 className="text-2xl font-bold mb-4">Free Events</h2>
             <div className="mb-6">
-              <span className="text-5xl font-bold font-logo text-primary">₦0</span>
-              <span className="text-muted-foreground ml-2">Per ticket</span>
+              <span className="text-5xl font-bold text-primary">₦0</span>
+              <span className="text-muted-foreground ml-2">per ticket</span>
             </div>
             <p className="text-muted-foreground mb-8">
               Hosting a free event? You won't pay a CirclePass service fee. Create, publish, manage and check in attendees completely free.
@@ -73,8 +73,8 @@ export default function PricingPage() {
           <div className="bg-primary text-primary-foreground rounded-2xl p-8 shadow-lg flex flex-col relative overflow-hidden">
             <h2 className="text-2xl font-bold mb-4">Paid Events</h2>
             <div className="mb-6">
-              <span className="text-5xl font-bold font-logo text-white">5%</span>
-              <span className="text-primary-foreground/80 ml-2">Per paid ticket</span>
+              <span className="text-5xl font-bold text-white">5%</span>
+              <span className="text-primary-foreground/80 ml-2">per paid ticket</span>
             </div>
             <p className="text-primary-foreground/90 mb-8">
               Sell tickets online and manage your event from setup to check-in, with a straightforward fee designed to keep your pricing simple.
@@ -88,7 +88,7 @@ export default function PricingPage() {
                   <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>Flexible ticket pricing</span></li>
                   <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>Card, bank transfer & USSD payments</span></li>
                   <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>Digital tickets & ticket wallet</span></li>
-                  <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span className="font-bold text-white">Instant payouts — no 24-hour wait</span></li>
+                  <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span className="font-bold text-white">Instant payouts, no 24-hour wait</span></li>
                 </ul>
               </div>
 
@@ -131,15 +131,15 @@ export default function PricingPage() {
       {/* Flexibility Section */}
       <section className="px-4 max-w-7xl mx-auto mb-20">
         <div className="text-center mb-12">
-          <h2 className="text-3xl font-bold font-logo text-primary mb-4">You Choose Who Covers the Fee</h2>
+          <h2 className="text-3xl font-bold text-primary mb-4">You Choose Who Covers the Fee</h2>
           <p className="text-muted-foreground max-w-2xl mx-auto text-lg">
-            CirclePass gives organizers flexibility over how the service fee is handled.
+            CirclePass gives organisers flexibility over how the service fee is handled.
           </p>
         </div>
 
         <div className="grid md:grid-cols-2 lg:grid-cols-3 gap-8 max-w-6xl mx-auto">
           <div className="bg-card p-6 rounded-2xl border border-border">
-            <h3 className="text-xl font-semibold mb-3">Organizer Pays</h3>
+            <h3 className="text-xl font-semibold mb-3">Organiser Pays</h3>
             <p className="text-muted-foreground">Absorb the <span className="font-medium text-foreground">5% CirclePass service fee</span> and keep the ticket price unchanged for your attendees.</p>
           </div>
 
@@ -150,7 +150,7 @@ export default function PricingPage() {
 
           <div className="bg-card p-6 rounded-2xl border border-border">
             <h3 className="text-xl font-semibold mb-3">Get Paid Instantly</h3>
-            <p className="text-muted-foreground">Access your available ticket revenue <span className="font-medium text-foreground">instantly after a successful ticket sale</span> — no 24-hour payout wait. Keep your cash flow moving while you focus on your event.</p>
+            <p className="text-muted-foreground">Access your available ticket revenue <span className="font-medium text-foreground">instantly after a successful ticket sale</span>, with no 24-hour payout wait. Keep your cash flow moving while you focus on your event.</p>
           </div>
 
           <div className="bg-card p-6 rounded-2xl border border-border">
@@ -181,7 +181,7 @@ export default function PricingPage() {
             There's no monthly subscription or setup fee to use CirclePass. You pay the CirclePass service fee when you sell paid tickets.
           </p>
           <p className="text-sm text-white/80">
-            Ticket fee: 5% per paid ticket, payment processing fees included. Payout fee: ₦20 up to ₦5,000; ₦30 up to ₦50,000; ₦50 above ₦50,000.
+            Ticket fee: 5% per paid ticket, payment processing fees included. No payout fee.
           </p>
         </div>
       </section>
@@ -190,7 +190,7 @@ export default function PricingPage() {
       <section className="px-4 max-w-7xl mx-auto">
         <div className="bg-card border border-border rounded-3xl p-8 md:p-12 max-w-5xl mx-auto flex flex-col md:flex-row gap-12 items-center">
           <div className="flex-1">
-            <h2 className="text-3xl font-bold font-logo text-primary mb-4">Need More for Your Event?</h2>
+            <h2 className="text-3xl font-bold text-primary mb-4">Need More for Your Event?</h2>
             <h3 className="text-xl font-medium mb-4">Let's build the right setup for you.</h3>
             <p className="text-muted-foreground mb-8">
               Some events need more than tickets. Whether you're planning a large-scale experience or need additional on-ground support, CirclePass can provide tailored solutions around your event.
@@ -201,7 +201,7 @@ export default function PricingPage() {
               <ul className="space-y-2">
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>Event wristbands & printing</li>
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>On-site ticketing support</li>
-                <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>On-site Services: 13% of the ticket price</li>
+                <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>On-site Services: Custom pricing</li>
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>Custom event operations setup</li>
                 <li className="flex items-center text-muted-foreground"><div className="w-1.5 h-1.5 rounded-full bg-primary mr-3"></div>Additional event support services</li>
               </ul>
@@ -213,8 +213,8 @@ export default function PricingPage() {
             <p className="text-muted-foreground mb-8">
               Tell us what you're planning, what you need, and the scale of your event. We'll work with you on the right solution and provide a tailored quote.
             </p>
-            <a href="https://wa.me/2349135512889" target="_blank" rel="noopener noreferrer" className="block w-full bg-primary text-primary-foreground text-center font-semibold py-3 rounded-xl hover:bg-primary/90 transition-colors">
-              Talk to Us
+            <a href="https://wa.me/2348075003645" target="_blank" rel="noopener noreferrer" className="flex items-center justify-center gap-2 w-full bg-primary text-primary-foreground text-center font-semibold py-3 rounded-xl hover:bg-primary/90 transition-colors">
+              Chat with us on WhatsApp
             </a>
           </div>
         </div>

@@ -2,7 +2,7 @@
 
 The checkout queues this automatically; the command exists so a missed task can
 be swept up (and so a one-off backfill can be run) without emailing the same
-person twice — the order records when the reminder went out.
+person twice - the order records when the reminder went out.
 """
 from datetime import timedelta
 
@@ -73,5 +73,5 @@ class Command(BaseCommand):
                 self.stdout.write(f'order {order.id}: {result}')
 
         self.stdout.write(self.style.SUCCESS(
-            f'Checkout reminders — sent: {sent}, skipped: {skipped}'
+            f'Checkout reminders - sent: {sent}, skipped: {skipped}'
         ))

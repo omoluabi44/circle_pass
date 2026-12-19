@@ -7,7 +7,7 @@
  * server-side), those calls used to fail with
  * `{"detail":"Given token not valid for any token type"}` and the UI showed
  * "Failed to fetch …" errors. This interceptor catches that case for *all*
- * requests — regardless of where they are made — silently refreshes the token,
+ * requests - regardless of where they are made - silently refreshes the token,
  * and retries once.
  *
  * Behaviour:
@@ -89,7 +89,7 @@ export function installAuthFetchInterceptor(): void {
     const url = toAbsoluteUrl(input);
     const isApiRequest = !!url && url.href.startsWith(API_URL);
 
-    // Never intercept the refresh call itself — it would recurse into itself.
+    // Never intercept the refresh call itself - it would recurse into itself.
     if (url && url.pathname.endsWith(REFRESH_PATH)) {
       return original(input, init);
     }
@@ -146,7 +146,7 @@ export function installAuthFetchInterceptor(): void {
   };
 }
 
-/** Test/teardown helper — restores the original `fetch`. */
+/** Test/teardown helper - restores the original `fetch`. */
 export function uninstallAuthFetchInterceptor(): void {
   if (!installed || typeof window === "undefined") return;
   if (installedFetch) window.fetch = installedFetch;

@@ -324,7 +324,7 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
             onChange={e => setField('organizer_id', e.target.value)}
           >
             {allOrganizers.map(o => (
-              <option key={o.id} value={o.id}>{o.company_name} — {o.email}</option>
+              <option key={o.id} value={o.id}>{o.company_name} - {o.email}</option>
             ))}
           </select>
         </div>

@@ -4,7 +4,7 @@ Usage:
     python manage.py email_health
     python manage.py email_health --send-to you@example.com
 
-Checks the configured SMTP relay, and — when SendGrid is in use — the account
+Checks the configured SMTP relay, and - when SendGrid is in use - the account
 plan and remaining daily credits, which is the most common reason mail silently
 stops being delivered.
 """
@@ -89,7 +89,7 @@ class Command(BaseCommand):
             self.stdout.write(self.style.SUCCESS('SMTP: connection + login OK'))
         except Exception as exc:
             self.stdout.write(self.style.ERROR(
-                f'SMTP: FAILED — {type(exc).__name__}: {exc}'
+                f'SMTP: FAILED - {type(exc).__name__}: {exc}'
             ))
 
     def _check_sendgrid(self):
@@ -121,7 +121,7 @@ class Command(BaseCommand):
         )
         if credits.get('remain', 0) <= 0:
             self.stdout.write(self.style.ERROR(
-                'SendGrid: OUT OF EMAIL CREDITS — all sends will fail with '
+                'SendGrid: OUT OF EMAIL CREDITS - all sends will fail with '
                 '"Maximum credits exceeded" until the plan is upgraded or the '
                 'daily credit window resets.'
             ))
@@ -147,11 +147,11 @@ class Command(BaseCommand):
             )
         except smtplib.SMTPException as exc:
             self.stdout.write(self.style.ERROR(
-                f'Send to {recipient}: FAILED — {type(exc).__name__}: {exc}'
+                f'Send to {recipient}: FAILED - {type(exc).__name__}: {exc}'
             ))
         except Exception as exc:
             self.stdout.write(self.style.ERROR(
-                f'Send to {recipient}: FAILED — {type(exc).__name__}: {exc}'
+                f'Send to {recipient}: FAILED - {type(exc).__name__}: {exc}'
             ))
         else:
             self.stdout.write(self.style.SUCCESS(

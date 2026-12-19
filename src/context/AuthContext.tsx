@@ -83,7 +83,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
           return;
         }
 
-        // Token is valid but the cached profile is missing/corrupt — rebuild it.
+        // Token is valid but the cached profile is missing/corrupt - rebuild it.
         if (!parsedUser) {
           try {
             const meRes = await fetch(`${API_URL}/auth/users/me/`, {
@@ -106,7 +106,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
             };
             localStorage.setItem("cp_user", JSON.stringify(parsedUser));
           } catch {
-            return; // offline — keep the user signed out for this load
+            return; // offline - keep the user signed out for this load
           }
           if (cancelled) return;
         }

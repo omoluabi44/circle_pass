@@ -24,8 +24,8 @@ from core.utils.transfers import (
 
 class OrganizerBankAccountListCreateView(APIView):
     """
-    GET  /api/organizer/bank-accounts/  — List organizer's saved bank accounts.
-    POST /api/organizer/bank-accounts/  — Add a new bank account (resolves & creates Paystack recipient).
+    GET  /api/organizer/bank-accounts/  - List organizer's saved bank accounts.
+    POST /api/organizer/bank-accounts/  - Add a new bank account (resolves & creates Paystack recipient).
     """
     permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
 
@@ -126,8 +126,8 @@ class OrganizerBankAccountListCreateView(APIView):
 
 class OrganizerBankAccountDetailView(APIView):
     """
-    DELETE /api/organizer/bank-accounts/<id>/    — Remove a saved account.
-    PATCH  /api/organizer/bank-accounts/<id>/    — Set as default.
+    DELETE /api/organizer/bank-accounts/<id>/    - Remove a saved account.
+    PATCH  /api/organizer/bank-accounts/<id>/    - Set as default.
     """
     permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
 

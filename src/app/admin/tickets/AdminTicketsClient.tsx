@@ -418,7 +418,7 @@ export default function AdminTicketsClient({ initialTickets, initialTotal, event
             ))}
           </div>
 
-          {/* Download by tier — easy way to verify the numbers */}
+          {/* Download by tier - easy way to verify the numbers */}
           <div className="bg-card border border-border rounded-2xl p-3 shadow-sm flex flex-wrap items-center gap-2">
             <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
               <Download className="w-3.5 h-3.5" /> Download

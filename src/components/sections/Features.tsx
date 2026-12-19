@@ -27,8 +27,8 @@ export function Features() {
     {
       num: "01",
       icon: <Ticket className="w-4 h-4 md:w-5 md:h-5" />,
-      title: <>More Than<br/>Ticketing</>,
-      desc: "CirclePass goes beyond selling tickets bringing event creation, ticketing, attendee management, and check-in into one experience.",
+      title: <>All in<br/>One Place</>,
+      desc: "CirclePass goes beyond selling tickets, bringing event creation, ticketing, attendee management, and check-in into one experience.",
       img: <img src="/image-folders/why-circlepass/card1-ui.png" alt="CirclePass Event Management" className="w-full h-full object-contain object-bottom" />
     },
     {
@@ -66,7 +66,7 @@ export function Features() {
       {/* Abstract Background Blobs */}
       
 
-      <div className="container mx-auto max-w-[1400px] relative z-10 px-4">
+      <div className="container mx-auto max-w-7xl relative z-10 px-4">
         
         {/* Header */}
         <div className="text-center mb-16 md:mb-20">
@@ -83,11 +83,11 @@ export function Features() {
         <div 
           ref={scrollRef}
           onScroll={handleScroll}
-          className="flex overflow-x-auto snap-x snap-mandatory gap-6 pb-6 md:pb-0 md:grid md:grid-cols-2 lg:grid-cols-5 md:overflow-visible hide-scrollbar"
+          className="flex overflow-x-auto snap-x snap-mandatory gap-6 pb-6 md:pb-0 md:grid md:grid-cols-6 md:overflow-visible hide-scrollbar"
           style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
         >
           {cards.map((card, i) => (
-            <div key={i} className="w-[260px] sm:w-[280px] shrink-0 md:w-auto md:shrink snap-center shrink-0 flex flex-col">
+            <div key={i} className={`w-[260px] sm:w-[280px] shrink-0 md:w-auto md:shrink snap-center flex flex-col ${i < 3 ? "md:col-span-2" : "md:col-span-3"}`}>
               <div className="bg-card rounded-3xl p-5 md:p-6 shadow-[0_8px_30px_rgb(0,0,0,0.04)] border border-border/50 flex flex-col h-full hover:shadow-[0_8px_30px_rgb(0,0,0,0.08)] transition-all duration-300">
                 <div className="flex items-center gap-3 mb-6">
                   <span className="flex items-center justify-center w-6 h-6 md:w-7 md:h-7 rounded-full bg-primary/10 text-primary text-xs font-bold">{card.num}</span>

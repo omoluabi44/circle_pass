@@ -6,8 +6,8 @@ Balances on the dashboard must be backed by two things and nothing else:
   same rule ``core.utils.fulfillment.fulfill_order`` uses, and
 * payouts that really left the platform, minus the ones already paid out.
 
-Anything else — a restored balance, a wallet that was credited the gross
-amount instead of the 95% net, money parked on the wrong organizer — shows up
+Anything else - a restored balance, a wallet that was credited the gross
+amount instead of the 95% net, money parked on the wrong organizer - shows up
 here as a difference between ``true available`` and what the dashboard shows.
 
 Run it before and after recording historical payouts:

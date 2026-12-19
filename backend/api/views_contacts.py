@@ -67,12 +67,12 @@ class OrganizerContactsView(generics.ListAPIView):
     Returns every ticket sold across the organizer's events.
 
     Optional query params:
-      event_id  — restrict to one event (used by the per-event Attendees page)
-      status    — USED for checked in, NOT_USED for everyone else
-      code      — only tickets from orders that used this discount/referral code
-      search    — name, email, phone, order id/reference, QR token or event title
+      event_id  - restrict to one event (used by the per-event Attendees page)
+      status    - USED for checked in, NOT_USED for everyone else
+      code      - only tickets from orders that used this discount/referral code
+      search    - name, email, phone, order id/reference, QR token or event title
 
-    Admins are not limited to events they own — they can browse any event by
+    Admins are not limited to events they own - they can browse any event by
     passing ?event_id=<id>, or every event at once.
     """
     permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]

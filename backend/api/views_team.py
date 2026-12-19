@@ -221,7 +221,7 @@ class AcceptTeamInviteView(APIView):
         user_email = (request.user.email or '').strip().lower()
         invited_email = (member.email or '').strip().lower()
 
-        # Already accepted by this same account — a repeat click (including the
+        # Already accepted by this same account - a repeat click (including the
         # second shot React StrictMode fires in development) is a success, not
         # an error.
         if member.status == 'ACTIVE' and member.user_id == request.user.id:

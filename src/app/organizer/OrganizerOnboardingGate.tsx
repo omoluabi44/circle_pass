@@ -35,7 +35,7 @@ export default function OrganizerOnboardingGate() {
         const res = await fetch(`${API_URL}/organizer/onboarding/`, {
           headers: { Authorization: `Bearer ${token}` },
         });
-        if (!res.ok) return; // Not an organizer account — stay out of the way.
+        if (!res.ok) return; // Not an organizer account - stay out of the way.
         const data = await res.json();
         if (cancelled || !data?.needs_onboarding) return;
         setFullName(data.full_name || "");

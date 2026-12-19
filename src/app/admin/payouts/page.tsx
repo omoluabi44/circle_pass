@@ -122,7 +122,7 @@ export default function AdminPayoutsPage() {
                     onClick={() => setSelectedPayout(p)}
                   >
                     <td className="px-4 py-3 font-mono text-xs text-foreground">{p.reference}</td>
-                    <td className="px-4 py-3">{p.organizer_name || "—"}</td>
+                    <td className="px-4 py-3">{p.organizer_name || "-"}</td>
                     <td className="px-4 py-3 font-bold text-foreground">{formatCurrency(p.amount)}</td>
                     <td className="px-4 py-3 text-orange-600">{formatCurrency(p.payout_charge || 0)}</td>
                     <td className="px-4 py-3 font-semibold text-green-700">{formatCurrency(p.amount_received || 0)}</td>
@@ -180,7 +180,7 @@ export default function AdminPayoutsPage() {
                 ["Bank",            selectedPayout.bank_name],
                 ["Account",         selectedPayout.account_number],
                 ["Account Name",    selectedPayout.account_name],
-                ["Transfer Code",   selectedPayout.paystack_transfer_code || "—"],
+                ["Transfer Code",   selectedPayout.paystack_transfer_code || "-"],
                 ["Requested",       new Date(selectedPayout.requested_at).toLocaleString()],
                 ...(selectedPayout.processed_at
                   ? [["Processed", new Date(selectedPayout.processed_at).toLocaleString()]]

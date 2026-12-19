@@ -12,7 +12,7 @@ export async function getAdminOverview(token: string) {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch admin overview: ${res.status} ${res.statusText} — ${body}`);
+    throw new Error(`Failed to fetch admin overview: ${res.status} ${res.statusText} - ${body}`);
   }
   return res.json();
 }
@@ -49,7 +49,7 @@ export async function getAdminRevenue(
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch admin revenue: ${res.status} ${res.statusText} — ${body}`);
+    throw new Error(`Failed to fetch admin revenue: ${res.status} ${res.statusText} - ${body}`);
   }
   return res.json();
 }
@@ -137,7 +137,7 @@ export async function getAdminEvents(token: string) {
   });
   if (!res.ok) {
     const body = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch admin events: ${res.status} ${res.statusText} — ${body}`);
+    throw new Error(`Failed to fetch admin events: ${res.status} ${res.statusText} - ${body}`);
   }
   return res.json();
 }
@@ -246,7 +246,7 @@ export async function adminEditOrganizer(token: string, id: number, data: Record
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update organizer: ${res.status} — ${text}`);
+    throw new Error(`Failed to update organizer: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -296,7 +296,7 @@ export async function adminGetEventDetail(token: string, id: number) {
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch event detail: ${res.status} — ${text}`);
+    throw new Error(`Failed to fetch event detail: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -312,7 +312,7 @@ export async function adminEditEvent(token: string, id: number, data: Record<str
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update event: ${res.status} — ${text}`);
+    throw new Error(`Failed to update event: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -330,7 +330,7 @@ export async function adminCreateTicketType(token: string, eventId: number, data
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to create ticket type: ${res.status} — ${text}`);
+    throw new Error(`Failed to create ticket type: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -346,7 +346,7 @@ export async function adminUpdateTicketType(token: string, ttId: number, data: R
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update ticket type: ${res.status} — ${text}`);
+    throw new Error(`Failed to update ticket type: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -358,7 +358,7 @@ export async function adminDeleteTicketType(token: string, ttId: number) {
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to delete ticket type: ${res.status} — ${text}`);
+    throw new Error(`Failed to delete ticket type: ${res.status} - ${text}`);
   }
   return true;
 }
@@ -401,7 +401,7 @@ export async function getAdminTickets(
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch tickets: ${res.status} — ${text}`);
+    throw new Error(`Failed to fetch tickets: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -429,7 +429,7 @@ export async function exportAdminTicketsCsv(
   );
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Export failed: ${res.status} — ${text}`);
+    throw new Error(`Export failed: ${res.status} - ${text}`);
   }
   return res.blob();
 }
@@ -441,7 +441,7 @@ export async function getAdminTicketDetail(token: string, id: number) {
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to fetch ticket: ${res.status} — ${text}`);
+    throw new Error(`Failed to fetch ticket: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -457,7 +457,7 @@ export async function adminUpdateTicket(token: string, id: number, data: Record<
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to update ticket: ${res.status} — ${text}`);
+    throw new Error(`Failed to update ticket: ${res.status} - ${text}`);
   }
   return res.json();
 }
@@ -469,7 +469,7 @@ export async function adminDeleteTicket(token: string, id: number) {
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to delete ticket: ${res.status} — ${text}`);
+    throw new Error(`Failed to delete ticket: ${res.status} - ${text}`);
   }
   return true;
 }
@@ -490,7 +490,7 @@ export async function adminTransferEvent(
   });
   if (!res.ok) {
     const text = await res.text().catch(() => '');
-    throw new Error(`Failed to transfer event: ${res.status} — ${text}`);
+    throw new Error(`Failed to transfer event: ${res.status} - ${text}`);
   }
   return res.json();
 }

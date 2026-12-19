@@ -80,7 +80,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
               {filteredEvents.map((e: any) => (
                 <tr key={e.id} className="hover:bg-secondary transition-colors">
                   <td className="px-4 py-3 font-medium text-foreground">
-                    <Link href={`/events/${e.slug || e.id}`} target="_blank" className="hover:text-primary hover:underline">
+                    <Link href={`/e/${e.slug || e.id}`} target="_blank" className="hover:text-primary hover:underline">
                       {e.title}
                     </Link>
                   </td>
@@ -102,7 +102,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                     <Link href={`/admin/events/${e.id}/edit`} className="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold rounded-lg transition-colors">
                       Edit
                     </Link>
-                    <Link href={`/events/${e.slug || e.id}`} target="_blank" className="px-3 py-1.5 bg-secondary text-foreground text-xs font-bold rounded-lg hover:bg-secondary/80 transition-colors">
+                    <Link href={`/e/${e.slug || e.id}`} target="_blank" className="px-3 py-1.5 bg-secondary text-foreground text-xs font-bold rounded-lg hover:bg-secondary/80 transition-colors">
                       View
                     </Link>
                     {session.accessToken && (

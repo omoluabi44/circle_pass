@@ -2,7 +2,7 @@
 
 Used to recover from a delivery outage (e.g. a mail relay running out of
 credits) without touching orders, tickets or payments. Only the ticket
-recipients are emailed — a resend is not a new sale, so the organizer is never
+recipients are emailed - a resend is not a new sale, so the organizer is never
 told about it.
 
     python manage.py resend_tickets --date 2026-11-10 --dry-run
@@ -54,7 +54,7 @@ class Command(BaseCommand):
         dry_run = options['dry_run']
         self.stdout.write(
             f'{len(order_list)} completed order(s) on {options["date"]}'
-            f'{" — DRY RUN" if dry_run else ""}'
+            f'{" - DRY RUN" if dry_run else ""}'
         )
 
         ticket_emails = 0

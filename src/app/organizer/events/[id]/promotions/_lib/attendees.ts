@@ -109,7 +109,7 @@ export function printAttendeesPDF({
       @media print{body{padding:0}}
     </style>
     </head><body>
-    <h1>${escapeHtml(heading)} — Attendees</h1>
+    <h1>${escapeHtml(heading)} - Attendees</h1>
     <p class="sub">${escapeHtml(eventTitle)} · ${rows.length} ticket${rows.length === 1 ? '' : 's'}</p>
     <table>
     <thead><tr>${headers.map((h) => `<th>${escapeHtml(h)}</th>`).join('')}</tr></thead>
@@ -127,6 +127,6 @@ export async function copyToClipboard(text: string, message = "Copied") {
     await navigator.clipboard.writeText(text);
     toast.success(message);
   } catch {
-    toast.error("Could not copy — please copy it manually.");
+    toast.error("Could not copy - please copy it manually.");
   }
 }

@@ -278,7 +278,7 @@ export default function OrganizerWaitlistPage() {
 
           {isLocked ? (
             <span className="px-3.5 py-2 rounded-xl text-xs font-bold border border-border bg-secondary text-muted-foreground">
-              Event ended — waitlist locked
+              Event ended - waitlist locked
             </span>
           ) : (
             <button

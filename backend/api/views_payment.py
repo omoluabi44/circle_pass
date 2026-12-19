@@ -204,7 +204,7 @@ class PaystackWebhookView(APIView):
 
             return Response(status=status.HTTP_200_OK)
 
-        # Unhandled event type — return 200 so Paystack doesn't retry
+        # Unhandled event type - return 200 so Paystack doesn't retry
         return Response(status=status.HTTP_200_OK)
 
 
@@ -265,7 +265,7 @@ class NombaWebhookView(APIView):
             return Response(status=status.HTTP_200_OK)
 
         if payment.provider != 'NOMBA':
-            # A Nomba event for an order paid through Paystack — ignore.
+            # A Nomba event for an order paid through Paystack - ignore.
             return Response(status=status.HTTP_200_OK)
 
         event_key = (
@@ -325,7 +325,7 @@ class NombaWebhookView(APIView):
             payment_event.save(update_fields=['processed'])
             return Response(status=status.HTTP_200_OK)
 
-        # Unhandled event type — acknowledge so Nomba stops retrying.
+        # Unhandled event type - acknowledge so Nomba stops retrying.
         return Response(status=status.HTTP_200_OK)
 
 

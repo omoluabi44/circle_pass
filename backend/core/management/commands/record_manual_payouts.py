@@ -12,7 +12,7 @@ payout history and ledger all agree:
 * writes a PAYOUT entry to the wallet ledger.
 
 The reference is derived from the payout itself (``MANUAL-<date>-<org>-<amount>``),
-so running the same file twice is safe — an already-recorded payout is skipped.
+so running the same file twice is safe - an already-recorded payout is skipped.
 
 Dry run first, always:
 
@@ -170,7 +170,7 @@ class Command(BaseCommand):
 
         self.stdout.write('')
         if dry_run:
-            self.stdout.write(self.style.WARNING('DRY RUN — nothing is written.'))
+            self.stdout.write(self.style.WARNING('DRY RUN - nothing is written.'))
         self.stdout.write(
             f"{'wallet':>6} {'company':28} {'amount':>14} {'available now':>15} "
             f"{'after':>14} {'date':>12} {'state':>10}"
@@ -232,7 +232,7 @@ class Command(BaseCommand):
                     balance_after=locked.available_balance,
                     reference=item['reference'],
                     description=(
-                        f'{DESCRIPTION_PREFIX} — {item["note"]}. '
+                        f'{DESCRIPTION_PREFIX} - {item["note"]}. '
                         f'Recorded on {timezone.now().strftime("%Y-%m-%d %H:%M")}.'
                     ),
                     related_payout=payout,
@@ -242,7 +242,7 @@ class Command(BaseCommand):
         self.stdout.write('')
         if dry_run:
             self.stdout.write(self.style.WARNING(
-                f'Dry run complete — {len(planned)} row(s) checked, nothing written.'
+                f'Dry run complete - {len(planned)} row(s) checked, nothing written.'
             ))
         else:
             self.stdout.write(self.style.SUCCESS(

@@ -4,6 +4,14 @@ import { useState, useEffect, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { Search, MapPin, Calendar } from "lucide-react";
 
+export const NIGERIAN_STATES = [
+  "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue",
+  "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu",
+  "FCT Abuja", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina",
+  "Kebbi", "Kogi", "Kwara", "Lagos", "Nasarawa", "Niger", "Ogun", "Ondo",
+  "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara",
+];
+
 export function EventSearchBar({ initialParams = {} }: { initialParams?: Record<string, any> }) {
   const router = useRouter();
   const isMounted = useRef(false);
@@ -66,10 +74,10 @@ export function EventSearchBar({ initialParams = {} }: { initialParams?: Record<
           onChange={(e) => setLocation(e.target.value)}
           className="w-full bg-transparent border-none outline-none font-semibold text-[15px] text-foreground cursor-pointer appearance-none"
         >
-          <option value="any">Any Location</option>
-          <option value="lagos">Lagos, Nigeria</option>
-          <option value="abuja">Abuja, Nigeria</option>
-          <option value="accra">Accra, Ghana</option>
+          <option value="any">All of Nigeria</option>
+          {NIGERIAN_STATES.map((state) => (
+            <option key={state} value={state.toLowerCase()}>{state}</option>
+          ))}
         </select>
       </div>
 

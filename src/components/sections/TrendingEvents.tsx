@@ -23,8 +23,8 @@ export function TrendingEvents() {
         // Filter out past events
         const upcomingEvents = eventsList.filter((e: any) => new Date(e.end_time) > new Date());
         upcomingEvents.sort((a: any, b: any) => {
-          const aSold = a.tickets_sold_count ?? (a.ticket_types?.reduce((sum: number, t: any) => sum + (t.quantity_sold || 0), 0) || 0);
-          const bSold = b.tickets_sold_count ?? (b.ticket_types?.reduce((sum: number, t: any) => sum + (t.quantity_sold || 0), 0) || 0);
+          const aSold = a.tickets_sold_7d ?? 0;
+          const bSold = b.tickets_sold_7d ?? 0;
           if (bSold !== aSold) return bSold - aSold;
           const aViews = a.page_views || 0;
           const bViews = b.page_views || 0;
@@ -36,9 +36,9 @@ export function TrendingEvents() {
         // viewed, then newest. The carousel lets people swipe past the top 3.
         const mapped = upcomingEvents.map((e: any) => {
           const startDate = new Date(e.start_time);
-          const month = startDate.toLocaleDateString('en-US', { month: 'short' }).toUpperCase();
-          const day = startDate.toLocaleDateString('en-US', { day: '2-digit' });
-          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }).toLowerCase();
+          const month = startDate.toLocaleDateString('en-US', { month: 'short', timeZone: 'Africa/Lagos' }).toUpperCase();
+          const day = startDate.toLocaleDateString('en-US', { day: '2-digit', timeZone: 'Africa/Lagos' });
+          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
           
           let priceStr = 'Free';
           if (e.ticket_types && e.ticket_types.length > 0) {
@@ -67,11 +67,18 @@ export function TrendingEvents() {
             image: imageUrl,
             month,
             day,
-            location: e.venue?.name || (e.is_online ? 'Online' : 'TBA'),
+            location: e.venue?.name || (e.is_online ? 'Online' : 'Venue to be announced'),
             time,
             price: priceStr,
             isSponsored: false,
             status: e.status?.toLowerCase() === 'live' ? 'live' : 'upcoming',
+            almostSoldOut: (() => {
+              const tiers = e.ticket_types || [];
+              const cap = tiers.reduce((s: number, t: any) => s + (t.quantity || 0), 0);
+              const sold = tiers.reduce((s: number, t: any) => s + (t.quantity_sold || 0), 0);
+              const remaining = cap - sold;
+              return cap > 0 && remaining > 0 && (remaining <= 10 || remaining / cap <= 0.15);
+            })(),
           };
         });
         
@@ -98,10 +105,10 @@ export function TrendingEvents() {
           </Link>
         </div>
 
-        {/* Horizontal carousel — same navigation as the categories above */}
+        {/* Horizontal carousel - same navigation as the categories above */}
         <HorizontalCarousel>
           {trendingEvents.map((event) => (
-            <Link href={`/events/${event.slug}`} key={event.id} className="shrink-0 snap-start w-[85vw] sm:w-[60vw] md:w-[340px] lg:w-[380px] group flex flex-col bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-xl transition-all duration-300">
+            <Link href={`/e/${event.slug}`} key={event.id} className="shrink-0 snap-start w-[85vw] sm:w-[60vw] md:w-[340px] lg:w-[380px] group flex flex-col bg-card rounded-2xl overflow-hidden border border-border shadow-sm hover:shadow-xl transition-all duration-300">
               {/* Image Area */}
               <div className="relative w-full aspect-[4/3] bg-muted overflow-hidden">
                 {event.image ? (
@@ -138,6 +145,11 @@ export function TrendingEvents() {
                   )}
                   {event.status === 'live' ? 'Live' : 'Upcoming'}
                 </div>
+                {event.almostSoldOut && (
+                  <div className="absolute z-20 top-4 right-4 almost-sold-out-pill shadow-md">
+                    Almost sold out
+                  </div>
+                )}
                 {event.isSponsored && (
                   <div className="absolute z-20 top-4 right-4 bg-warning text-warning-foreground text-xs font-semibold px-3 py-1.5 rounded-full shadow-md flex items-center gap-1">
                     <Crown className="w-3.5 h-3.5" />
@@ -146,7 +158,7 @@ export function TrendingEvents() {
                 )}
               </div>
               <div className="flex p-5 flex-grow">
-                {/* Date Block — Made more visible and bold */}
+                {/* Date Block - Made more visible and bold */}
                 <div className="flex flex-col items-center mr-5 shrink-0 pt-1 bg-secondary rounded-xl px-4 py-3">
                   <span className="text-sm font-extrabold text-primary uppercase tracking-wider">{event.month}</span>
                   <span className="text-4xl font-black text-foreground leading-none mt-1">{event.day}</span>
@@ -158,13 +170,13 @@ export function TrendingEvents() {
                     {event.title}
                   </h3>
                   
-                  <div className="flex items-center gap-4 text-sm font-bold text-muted-foreground mb-6">
-                    <div className="flex items-center gap-1.5 truncate">
-                      <MapPin className="w-4 h-4 text-primary/70" />
-                      <span className="truncate">{event.location}</span>
+                  <div className="flex flex-col gap-1.5 text-sm font-bold text-muted-foreground mb-6">
+                    <div className="flex items-start gap-1.5">
+                      <MapPin className="w-4 h-4 text-primary/70 shrink-0 mt-0.5" />
+                      <span className="line-clamp-2">{event.location}</span>
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      <Clock className="w-4 h-4 text-primary/70" />
+                    <div className="flex items-center gap-1.5">
+                      <Clock className="w-4 h-4 text-primary/70 shrink-0" />
                       <span className="font-extrabold text-foreground">{event.time}</span>
                     </div>
                   </div>

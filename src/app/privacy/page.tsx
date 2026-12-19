@@ -3,7 +3,7 @@ import Link from "next/link";
 import { ArrowLeft, Mail } from "lucide-react";
 
 export const metadata: Metadata = {
-  title: "Privacy Policy | CirclePass",
+  title: "Privacy Policy",
   description:
     "How BIG CIRCLE BG (operating as CirclePass) collects, uses, protects, and retains your personal information.",
 };

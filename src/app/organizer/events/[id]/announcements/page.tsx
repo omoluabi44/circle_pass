@@ -94,7 +94,7 @@ async function parseFileEmails(file: File): Promise<string[]> {
     return parsePdfEmails(file);
   }
 
-  // txt / csv — plain text
+  // txt / csv - plain text
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
     reader.onload = (e) => resolve(extractEmails((e.target?.result as string) ?? ""));
@@ -888,7 +888,7 @@ export default function AnnouncementsPage() {
               <div>
                 <h3 className="text-base sm:text-lg font-bold text-foreground">Announcement Email Preview</h3>
                 <p className="text-xs text-muted-foreground mt-0.5">
-                  Review the layout and greeting before sending to your recipients. Your event flyer fills the full email width — upload a 1200 x 600 px (2:1) flyer for the best fit.
+                  Review the layout and greeting before sending to your recipients. Your event flyer fills the full email width - upload a 1200 x 600 px (2:1) flyer for the best fit.
                 </p>
               </div>
               <button

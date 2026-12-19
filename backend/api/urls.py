@@ -79,7 +79,7 @@ urlpatterns = [
     # Explicit ticket routes MUST be declared before the router include.
     # DefaultRouter generates `tickets/<pk>/`, which would otherwise
     # swallow `tickets/find/` and dispatch it to TicketViewSet.retrieve
-    # (IsAuthenticated) instead of the public FindTicketView — causing
+    # (IsAuthenticated) instead of the public FindTicketView - causing
     # "Authentication credentials were not provided." on /find-ticket.
     # ------------------------------------------------------------------
     path('tickets/find/', FindTicketView.as_view(), name='find_ticket'),
@@ -186,7 +186,7 @@ urlpatterns = [
     # File Upload (Presigned URL)
     path('upload/presigned-url/', PresignedUrlView.as_view(), name='presigned_url'),
     
-    # Find Ticket (public) — registered above, before the router include.
+    # Find Ticket (public) - registered above, before the router include.
     
     # Attendee: Profile
     path('attendee/profile/', AttendeeProfileView.as_view(), name='attendee_profile'),

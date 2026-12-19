@@ -139,8 +139,8 @@ class PayoutFeePreviewView(APIView):
 
 class OrganizerPayoutListCreateView(APIView):
     """
-    GET  /api/organizer/payouts/  — List organizer's payout history.
-    POST /api/organizer/payouts/  — Request a new payout withdrawal (auto-initiates Paystack transfer).
+    GET  /api/organizer/payouts/  - List organizer's payout history.
+    POST /api/organizer/payouts/  - Request a new payout withdrawal (auto-initiates Paystack transfer).
     """
     permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
 
@@ -159,10 +159,10 @@ class OrganizerPayoutListCreateView(APIView):
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
 
-        amount = data['amount']  # kobo — this is the TOTAL deducted from balance
+        amount = data['amount']  # kobo - this is the TOTAL deducted from balance
         bank_account_id = data['bank_account_id']
 
-        # Calculate fees dynamically — always server-side
+        # Calculate fees dynamically - always server-side
         payout_charge = calculate_paystack_transfer_fee(amount)
         amount_received = amount - payout_charge  # organizer receives this
 
@@ -303,7 +303,7 @@ class OrganizerPayoutListCreateView(APIView):
                         except Exception:
                             pass
                     else:
-                        # PENDING_BILLING / NEW — wait for the payout webhook.
+                        # PENDING_BILLING / NEW - wait for the payout webhook.
                         payout.save(update_fields=['paystack_transfer_code', 'updated_at'])
                 else:
                     from core.utils.transfers import initiate_transfer, create_transfer_recipient
@@ -327,7 +327,7 @@ class OrganizerPayoutListCreateView(APIView):
                     payout.save(update_fields=['paystack_transfer_code', 'updated_at'])
 
             except Exception as transfer_error:
-                # Transfer initiation failed — mark as failed and refund
+                # Transfer initiation failed - mark as failed and refund
                 OrganizerWallet.objects.filter(pk=wallet.pk).update(
                     available_balance=F('available_balance') + amount
                 )
@@ -361,7 +361,7 @@ class OrganizerPayoutListCreateView(APIView):
 
 class OrganizerPayoutDetailView(APIView):
     """
-    GET /api/organizer/payouts/<id>/  — Single payout detail.
+    GET /api/organizer/payouts/<id>/  - Single payout detail.
     """
     permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
 
@@ -380,7 +380,7 @@ class OrganizerPayoutDetailView(APIView):
 
 class AdminPayoutListView(generics.ListAPIView):
     """
-    GET /api/admin/payouts/  — All payouts for admin review.
+    GET /api/admin/payouts/  - All payouts for admin review.
     Supports ?status= query param filter.
     """
     permission_classes = [permissions.IsAuthenticated, IsAdmin]

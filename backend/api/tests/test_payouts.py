@@ -327,7 +327,7 @@ class BankAccountNameValidationTests(TestCase):
 
 class PayoutNameEnforcementTests(TestCase):
     """A payout must re-validate the destination account against the organizer's
-    current name — accounts saved under an older name must not be payable."""
+    current name - accounts saved under an older name must not be payable."""
 
     def setUp(self):
         from core.models import OrganizerBankAccount
@@ -402,7 +402,7 @@ class PayoutNameEnforcementTests(TestCase):
 
 class OrganizerNameIsTiedToPayoutTests(TestCase):
     """The Organizer Name saved in Account Settings is the name payouts are
-    validated against — the whole chain must stay wired end to end."""
+    validated against - the whole chain must stay wired end to end."""
 
     def setUp(self):
         from core.models import OrganizerBankAccount
@@ -476,7 +476,7 @@ class OrganizerNameIsTiedToPayoutTests(TestCase):
 
 class WalletPayoutSettingsSyncTests(TestCase):
     """The Payout Settings tab writes through /organizer/wallet/, but payouts read
-    from OrganizerBankAccount — saving there must update the real default account."""
+    from OrganizerBankAccount - saving there must update the real default account."""
 
     def setUp(self):
         self.user = User.objects.create_user(

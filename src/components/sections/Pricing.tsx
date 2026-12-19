@@ -6,9 +6,8 @@ export function Pricing() {
     "Free events are free",
     "5% per paid ticket, payment processing fees included. You choose whether you or your attendees pay it.",
     "Instant payout to your account",
-    "Payout fee: ₦20 up to ₦5,000; ₦30 up to ₦50,000; ₦50 above ₦50,000",
-    "No monthly subscription & setup fee",
-    "Additional services are purchased separately"
+    "No monthly subscription or setup fee",
+    "Wristbands, printing and on-site support available on request"
   ];
 
   return (
@@ -45,7 +44,7 @@ export function Pricing() {
               href="/pricing" 
               className="inline-flex items-center justify-center bg-transparent border-2 border-primary text-primary font-bold py-3.5 px-8 rounded-xl hover:bg-primary hover:text-primary-foreground transition-colors shadow-sm text-lg w-full md:w-auto"
             >
-              See detailed Pricing
+              See detailed pricing
             </Link>
           </div>
         </div>

@@ -12,7 +12,7 @@ from core.utils.email_validation import email_suggestion, normalise_email
 
 
 class EmailCheckView(APIView):
-    """GET /api/email/check/?email=... — report a likely typo, save nothing.
+    """GET /api/email/check/?email=... - report a likely typo, save nothing.
 
     The checkout and sign-up forms use this to warn before submitting; the
     serializers apply the same correction server-side, so a request that skips
@@ -33,9 +33,9 @@ class EmailCheckView(APIView):
 
 
 class EmailUnsubscribeView(APIView):
-    """GET /api/email/unsubscribe/?token=... — confirm the address.
+    """GET /api/email/unsubscribe/?token=... - confirm the address.
 
-    POST /api/email/unsubscribe/ — record the opt-out. Splitting the two means
+    POST /api/email/unsubscribe/ - record the opt-out. Splitting the two means
     a link preview or security scanner cannot unsubscribe someone by accident.
     """
     permission_classes = [AllowAny]

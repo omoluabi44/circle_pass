@@ -104,7 +104,7 @@ const downloadPayoutCSV = (payout: Payout) => {
     ["Account", payout.masked_account_number],
     ["Account Name", payout.account_name],
     ["Requested", new Date(payout.requested_at).toLocaleString()],
-    ["Processed", payout.processed_at ? new Date(payout.processed_at).toLocaleString() : "—"],
+    ["Processed", payout.processed_at ? new Date(payout.processed_at).toLocaleString() : "-"],
     ...(payout.failure_reason ? [["Failure Reason", payout.failure_reason]] : []),
   ];
   const csv = rows.map(r => r.map(c => `"${c}"`).join(",")).join("\n");
@@ -638,7 +638,7 @@ export default function WalletPage() {
 
                   <div className="p-4 bg-muted/30 rounded-xl border border-border">
                     <p className="text-xs text-muted-foreground mb-1">Available Balance</p>
-                    <p className="text-xl font-bold text-foreground">{wallet ? formatCurrency(wallet.available_balance) : "—"}</p>
+                    <p className="text-xl font-bold text-foreground">{wallet ? formatCurrency(wallet.available_balance) : "-"}</p>
                   </div>
 
                   <div>

@@ -4,6 +4,7 @@ import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
 import { MapPin, Calendar } from "lucide-react";
 import { EventImage } from "@/components/ui/EventImage";
+import { NIGERIAN_STATES } from "@/app/events/EventSearchBar";
 
 interface DiscoverySectionProps {
   limit?: number;
@@ -71,7 +72,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
           const startDate = new Date(e.start_time);
           // Always display event times in Nigeria time (Africa/Lagos).
           const dateStr = startDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'Africa/Lagos' });
-          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', timeZone: 'Africa/Lagos' }).toLowerCase();
+          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
 
           const isPast = new Date() > new Date(e.end_time);
 
@@ -97,10 +98,11 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             startTime: startDate.getTime(),
             endTime: new Date(e.end_time).getTime(),
             date: `${dateStr} \u2022 ${time}`,
-            location: e.venue?.name || e.venue?.location || e.location_name || e.city || (e.is_online ? 'Online' : 'TBA'),
+            location: e.venue?.name || e.venue?.location || e.location_name || e.city || (e.is_online ? 'Online' : 'Venue to be announced'),
             venueName: e.venue?.name || '',
             venueLocation: e.venue?.location || '',
             city: e.city || '',
+            state: (e.state || e.venue?.state || '').toLowerCase(),
             organizerName: e.organizer_name || '',
             price: formatPrice(e.ticket_types),
             image: imageUrl,
@@ -159,8 +161,14 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
       if (e.status !== activeTab) return false;
       if (activeCategory !== "ALL" && e.category !== activeCategory) return false;
       if (locationParam && locationParam !== "any") {
-        const haystack = `${e.venueName} ${e.venueLocation} ${e.location} ${e.city}`.toLowerCase();
-        if (!haystack.includes(locationParam)) return false;
+        const haystack = `${e.venueName} ${e.venueLocation} ${e.location} ${e.city} ${e.state}`.toLowerCase();
+        const stateStr = (e.state || "").toLowerCase();
+        const matchesState =
+          stateStr === locationParam ||
+          (locationParam === "fct abuja" && /(fct|abuja)/.test(`${stateStr} ${haystack}`)) ||
+          (locationParam === "lagos" && /lagos/.test(haystack)) ||
+          haystack.includes(locationParam);
+        if (!matchesState) return false;
       }
       if (!matchesDate(e)) return false;
       if (qParam) {
@@ -199,9 +207,25 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
         {/* Location Filter */}
         <div className="mb-8 flex flex-col items-center w-full max-w-4xl">
           <span className="text-xs text-muted-foreground mb-2 font-medium">Find an event in:</span>
-          <div className="flex items-center gap-2 bg-card border border-border/80 rounded-xl px-6 py-2.5 text-sm font-semibold shadow-sm text-foreground">
+          <div className="flex items-center gap-2 bg-card border border-border/80 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm text-foreground">
             <MapPin className="w-4 h-4 text-muted-foreground" />
-            Nigeria
+            <select
+              aria-label="Filter events by state"
+              value={locationParam === "any" ? "any" : locationParam}
+              onChange={(e) => {
+                const params = new URLSearchParams(window.location.search);
+                if (e.target.value === "any") params.delete("location");
+                else params.set("location", e.target.value);
+                const qs = params.toString();
+                window.location.href = qs ? `/events?${qs}` : "/events";
+              }}
+              className="bg-transparent border-none outline-none cursor-pointer text-foreground font-semibold"
+            >
+              <option value="any">All of Nigeria</option>
+              {NIGERIAN_STATES.map((state) => (
+                <option key={state} value={state.toLowerCase()}>{state}</option>
+              ))}
+            </select>
           </div>
         </div>
 
@@ -221,7 +245,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
               onClick={() => setActiveTab("past")}
               className={`pb-4 text-sm font-bold transition-colors relative ${activeTab === "past" ? "text-foreground" : "text-muted-foreground hover:text-foreground"}`}
             >
-              Past Events
+              Past
               {activeTab === "past" && (
                 <div className="absolute bottom-[-1px] left-0 w-full h-[3px] bg-primary rounded-t-full"></div>
               )}
@@ -254,7 +278,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
               {filteredEvents.map(event => (
                 <Link
-                  href={`/events/${event.slug}`}
+                  href={`/e/${event.slug}`}
                   key={event.id}
                   className={`bg-card border border-border/60 rounded-[1.25rem] p-4 flex gap-4 transition-all hover:shadow-lg hover:border-border cursor-pointer group ${activeTab === "past" ? "opacity-75 hover:opacity-100 grayscale-[0.2]" : ""}`}
                 >
@@ -329,7 +353,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
         {limit && (
           <Link
             href="/events"
-            className="inline-flex items-center justify-center px-10 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:bg-primary/90 transition-colors shadow-md text-lg"
+            className="inline-flex items-center justify-center px-10 py-4 bg-white text-primary border border-white font-bold rounded-xl hover:bg-primary hover:text-white transition-colors shadow-md text-lg"
           >
             See all events
           </Link>

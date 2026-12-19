@@ -23,7 +23,7 @@ function nairaToKobo(input: string): number | null {
 }
 
 function formatKobo(kobo: number | null): string {
-  if (kobo === null) return '—';
+  if (kobo === null) return '-';
   return `₦${(kobo / 100).toLocaleString('en-NG', { minimumFractionDigits: 2 })}`;
 }
 
@@ -64,7 +64,7 @@ export default function EditWalletBalanceModal({
       return;
     }
     if (availableDelta === 0 && pendingDelta === 0) {
-      setError('The balance is already that figure — nothing to change.');
+      setError('The balance is already that figure - nothing to change.');
       return;
     }
 

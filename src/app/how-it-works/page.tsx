@@ -1,7 +1,7 @@
 import { HowItWorks } from "@/components/sections/HowItWorks";
 
 export const metadata = {
-  title: "How It Works | CirclePass",
+  title: "How It Works",
   description: "Learn how CirclePass helps you create, sell, manage and deliver better event experiences.",
 };
 

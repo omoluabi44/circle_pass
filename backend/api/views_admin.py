@@ -134,7 +134,7 @@ def _period_window(period, start_param=None, end_param=None):
         start = datetime.combine(start_date, time.min, tzinfo=REPORTING_TZ)
         end = datetime.combine(end_date + timedelta(days=1), time.min, tzinfo=REPORTING_TZ)
         return start.astimezone(dt_timezone.utc), end.astimezone(dt_timezone.utc), (
-            f"{start_date.strftime('%d %b %Y')} – {end_date.strftime('%d %b %Y')}"
+            f"{start_date.strftime('%d %b %Y')} - {end_date.strftime('%d %b %Y')}"
         )
     else:
         raise ValueError('Unknown reporting period.')
@@ -734,7 +734,7 @@ from core.models import TicketType
 
 
 class AdminOrganizerEditView(APIView):
-    """PATCH /admin/organizers/<pk>/edit/ — update User + OrganizerProfile fields."""
+    """PATCH /admin/organizers/<pk>/edit/ - update User + OrganizerProfile fields."""
     permission_classes = [IsAdmin]
 
     def patch(self, request, pk):
@@ -884,13 +884,13 @@ class AdminOrganizerWalletView(APIView):
             ],
             'message': (
                 'Balance updated.' if changes
-                else 'No change — the balance was already that value.'
+                else 'No change - the balance was already that value.'
             ),
         })
 
 
 class AdminEventDetailView2(APIView):
-    """GET /admin/events/<pk>/detail/ — full event data for the edit form."""
+    """GET /admin/events/<pk>/detail/ - full event data for the edit form."""
     permission_classes = [IsAdmin]
 
     def get(self, request, pk):
@@ -961,7 +961,7 @@ class AdminEventDetailView2(APIView):
 
 
 class AdminEventEditView(APIView):
-    """PATCH /admin/events/<pk>/edit/ — update event fields + reassign organizer."""
+    """PATCH /admin/events/<pk>/edit/ - update event fields + reassign organizer."""
     permission_classes = [IsAdmin]
 
     EDITABLE_FIELDS = [
@@ -1008,8 +1008,8 @@ class AdminEventEditView(APIView):
 
 class AdminTicketTypeListCreateView(APIView):
     """
-    GET  /admin/events/<event_pk>/ticket-types/  — list ticket types
-    POST /admin/events/<event_pk>/ticket-types/  — create new ticket type
+    GET  /admin/events/<event_pk>/ticket-types/  - list ticket types
+    POST /admin/events/<event_pk>/ticket-types/  - create new ticket type
     """
     permission_classes = [IsAdmin]
 
@@ -1086,8 +1086,8 @@ class AdminTicketTypeListCreateView(APIView):
 
 class AdminTicketTypeDetailView(APIView):
     """
-    PATCH  /admin/ticket-types/<pk>/  — update ticket type
-    DELETE /admin/ticket-types/<pk>/  — delete (only if no sales)
+    PATCH  /admin/ticket-types/<pk>/  - update ticket type
+    DELETE /admin/ticket-types/<pk>/  - delete (only if no sales)
     """
     permission_classes = [IsAdmin]
 
@@ -1174,7 +1174,7 @@ class AdminTicketTypeDetailView(APIView):
 
 
 class AdminTicketListView(APIView):
-    """GET /admin/tickets/ — list and search all attendee tickets across all events."""
+    """GET /admin/tickets/ - list and search all attendee tickets across all events."""
     permission_classes = [IsAdmin]
 
     def get(self, request):
@@ -1261,7 +1261,7 @@ class AdminTicketListView(APIView):
 
 
 class AdminTicketExportView(APIView):
-    """GET /admin/tickets/export/ — CSV of tickets plus totals for reconciliation.
+    """GET /admin/tickets/export/ - CSV of tickets plus totals for reconciliation.
 
     Filters mirror the admin ticket list (``q``, ``status``, ``event_id``) and add
     ``ticket_type_id`` so a single ticket tier can be downloaded on its own. The
@@ -1468,7 +1468,7 @@ class AdminTicketDetailView(APIView):
         return Response({'success': True, 'message': 'Ticket updated successfully'})
 
     def post(self, request, pk):
-        """Re-send this pass's order email — used when an attendee says it never arrived.
+        """Re-send this pass's order email - used when an attendee says it never arrived.
 
         Delivery is the same call the purchase flow makes, so the mail is
         identical to the original and only goes to the address the ticket was
@@ -1527,7 +1527,7 @@ class AdminTicketDetailView(APIView):
 
 
 class AdminEventTransferView(APIView):
-    """POST /api/admin/events/<pk>/transfer/ — transfer event to another organizer by ID or email."""
+    """POST /api/admin/events/<pk>/transfer/ - transfer event to another organizer by ID or email."""
     permission_classes = [IsAdmin]
 
     def post(self, request, pk):
