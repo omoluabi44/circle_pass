@@ -208,7 +208,7 @@ def send_abandoned_checkout_reminder(order_id):
     elif items:
         ticket_label = ', '.join(i.ticket_type.name for i in items)
     else:
-        ticket_label = 'General Admission'
+        ticket_label = 'GENERAL ADMISSION'
 
     frontend_url = getattr(
         settings, 'FRONTEND_URL', 'https://thecirclepass.com'
@@ -900,3 +900,27 @@ def rollup_tracking_events_task():
         import logging
         logging.getLogger(__name__).exception("Tracking rollup failed: %s", exc)
         return {'error': str(exc)}
+
+
+@shared_task
+def send_due_meeting_links():
+    """Email scheduled online-event joining links once they are due."""
+    from core.models import Event
+    from django.utils import timezone
+    from core.utils.meeting import is_link_released, send_meeting_link_to_holders
+
+    now = timezone.now()
+    events = Event.objects.filter(
+        status__in=['PUBLISHED', 'LIVE'],
+        meeting_link__gt='',
+        meeting_link_sent_at__isnull=True,
+        link_release='SCHEDULED',
+    )
+    sent_total = 0
+    for event in events:
+        if is_link_released(event, now):
+            try:
+                sent_total += send_meeting_link_to_holders(event)
+            except Exception:
+                pass
+    return sent_total

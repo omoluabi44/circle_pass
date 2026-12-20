@@ -70,6 +70,10 @@ export interface Order {
 }
 
 export interface Ticket {
+  event_meeting_link?: string;
+  event_meeting_platform?: string;
+  event_meeting_passcode?: string;
+  event_meeting_notes?: string;
   id: number;
   ticket_type_name: string;
   ticket_type_tier: TicketTier;

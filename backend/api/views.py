@@ -962,6 +962,19 @@ class EventViewSet(viewsets.ModelViewSet):
         return obj
 
     @action(detail=True, methods=['post'], permission_classes=[IsOrganizerOrAdmin])
+    def send_meeting_link(self, request, pk=None):
+        event = self.get_object()
+        if not (event.meeting_link or '').strip():
+            return Response({'detail': 'Add a meeting link first.'}, status=status.HTTP_400_BAD_REQUEST)
+        if event.status not in ['PUBLISHED', 'LIVE']:
+            return Response({'detail': 'Publish the event before sending the link.'}, status=status.HTTP_400_BAD_REQUEST)
+        event.meeting_link_sent_at = None
+        event.save(update_fields=['meeting_link_sent_at'])
+        from core.utils.meeting import send_meeting_link_to_holders, is_link_released
+        sent = send_meeting_link_to_holders(event)
+        return Response({'detail': f'Meeting link sent to {sent} ticket holder(s).', 'sent': sent})
+
+    @action(detail=True, methods=['post'], permission_classes=[IsOrganizerOrAdmin])
     def submit(self, request, pk=None):
         if not getattr(request.user, 'is_active', True):
             return Response(
@@ -993,9 +1006,17 @@ class EventViewSet(viewsets.ModelViewSet):
                 status=status.HTTP_400_BAD_REQUEST
             )
 
+        was_draft = event.status == 'DRAFT'
         event.status = 'PUBLISHED'
         event.save(update_fields=['status'])
-        
+
+        if was_draft:
+            try:
+                from core.utils.notifications import notify_followers_new_event
+                notify_followers_new_event(event)
+            except Exception:
+                logger.exception('Follower notification failed')
+
         return Response({
             "detail": "Event published successfully.",
             "status": "PUBLISHED"
@@ -1025,6 +1046,12 @@ class EventViewSet(viewsets.ModelViewSet):
             "check_ins": check_ins,
             "sales_paused": event.sales_paused,
             "waitlist_enabled": event.waitlist_enabled,
+            "event_type": event.event_type,
+            "is_online": event.is_online,
+            "meeting_link": event.meeting_link,
+            "meeting_platform": event.meeting_platform,
+            "meeting_link_sent_at": event.meeting_link_sent_at,
+            "link_release": event.link_release,
         })
 
     @action(detail=True, methods=['get'], permission_classes=[IsOrganizerOrAdmin])

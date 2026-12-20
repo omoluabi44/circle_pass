@@ -217,5 +217,9 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.rollup_tracking_events_task',
         'schedule': 900.0,
     },
+    'send-due-meeting-links': {
+        'task': 'api.tasks.send_due_meeting_links',
+        'schedule': 300.0,
+    },
 }
 

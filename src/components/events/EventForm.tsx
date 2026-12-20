@@ -13,6 +13,16 @@ import { API_URL as API } from "@/lib/api/config";
 
 
 
+
+function detectMeetingPlatform(url: string): string {
+  const u = (url || "").toLowerCase();
+  if (u.includes("zoom.")) return "Zoom";
+  if (u.includes("meet.google.")) return "Google Meet";
+  if (u.includes("teams.microsoft.") || u.includes("teams.live.")) return "Microsoft Teams";
+  if (u.includes("youtube.") || u.includes("youtu.be")) return "YouTube Live";
+  return url.trim() ? "Online" : "";
+}
+
 function parseSafeDate(dateString: string | null | undefined): Date | null {
   if (!dateString) return null;
   let str = String(dateString).trim();
@@ -62,6 +72,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     settings: true,
   });
   const [customTag, setCustomTag] = useState("");
+  const [showClearConfirm, setShowClearConfirm] = useState(false);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -93,6 +104,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     location_name: "",
     latitude: null as number | null,
     longitude: null as number | null,
+    meeting_link: "",
+    meeting_platform: "",
+    meeting_passcode: "",
+    meeting_notes: "",
+    link_release: "IMMEDIATE",
+    link_release_hours: 1,
   });
 
 
@@ -144,6 +161,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         location_name: initialData.location_name || "",
         latitude: initialData.venue?.latitude ? Number(initialData.venue.latitude) : null,
         longitude: initialData.venue?.longitude ? Number(initialData.venue.longitude) : null,
+        meeting_link: initialData.meeting_link || "",
+        meeting_platform: initialData.meeting_platform || "",
+        meeting_passcode: initialData.meeting_passcode || "",
+        meeting_notes: initialData.meeting_notes || "",
+        link_release: initialData.link_release || "IMMEDIATE",
+        link_release_hours: initialData.link_release_hours || 1,
       }));
       setSlug(initialData.slug || "");
       setSlugEdited(true);
@@ -437,8 +460,62 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
 
 
   const [ticketTypes, setTicketTypes] = useState<any[]>([
-    { name: "General Admission", price: 0, quantity: 100, tier: "FREE", description: "", sale_start: "", sale_end: "", is_active: true }
+    { name: "GENERAL ADMISSION", price: 0, quantity: 100, tier: "FREE", description: "", sale_start: "", sale_end: "", is_active: true }
   ]);
+
+  const handleClearAll = () => {
+    localStorage.removeItem("circlepass_draft_event");
+    setFormData({
+      title: "",
+      description: "",
+      category: "",
+      event_type: "PHYSICAL",
+      is_online: false,
+      venue: "",
+      country: "",
+      state: "",
+      city: "",
+      start_time: "",
+      end_time: "",
+      capacity: 0,
+      absorb_fees: false,
+      cover_image: null,
+      organizer_contact: "",
+      notification_email: "",
+      emergency_contact: "",
+      age_restriction: "",
+      dress_code: "",
+      lineup: "",
+      tags: [],
+      waitlist_enabled: false,
+      personalized_dp_enabled: false,
+      has_onsite_services: false,
+      instagram_handle: "",
+      tiktok_handle: "",
+      whatsapp_group_link: "",
+      location_name: "",
+      latitude: null,
+      longitude: null,
+      meeting_link: "",
+      meeting_platform: "",
+      meeting_passcode: "",
+      meeting_notes: "",
+      link_release: "IMMEDIATE",
+      link_release_hours: 1,
+    });
+    setTicketTypes([
+      { name: "GENERAL ADMISSION", price: 0, quantity: 100, tier: "FREE", description: "", sale_start: "", sale_end: "", is_active: true },
+    ]);
+    setIsTBA(false);
+    setLocationQuery("");
+    setCoverPreview("");
+    setCopiedCoverUrl("");
+    setSlug("");
+    setSlugEdited(false);
+    setShowClearConfirm(false);
+    setError("");
+    toast.success("All fields cleared.");
+  };
 
   // Auto-save draft on change (only for new events)
   useEffect(() => {
@@ -624,7 +701,13 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       }
       payload.append('category', formData.category);
       payload.append('event_type', formData.event_type);
-      payload.append('is_online', String(formData.event_type === 'ONLINE'));
+      payload.append('is_online', String(formData.event_type === 'ONLINE' || formData.event_type === 'HYBRID'));
+      payload.append('meeting_link', formData.meeting_link || '');
+      payload.append('meeting_platform', formData.meeting_platform || detectMeetingPlatform(formData.meeting_link || ''));
+      payload.append('meeting_passcode', formData.meeting_passcode || '');
+      payload.append('meeting_notes', formData.meeting_notes || '');
+      payload.append('link_release', formData.link_release || 'IMMEDIATE');
+      payload.append('link_release_hours', String(formData.link_release_hours || 1));
       payload.append('venue', formData.venue);
       payload.append('country', formData.country);
       payload.append('state', formData.state);
@@ -794,7 +877,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                 }
                 if (Array.isArray(data.ticket_types) && data.ticket_types.length > 0) {
                   setTicketTypes(data.ticket_types.map((t: any) => ({
-                    name: t.name || "General Admission",
+                    name: t.name || "GENERAL ADMISSION",
                     tier: t.tier || "REGULAR",
                     description: t.description || "",
                     price: String(Math.round(Number(t.price || 0) / 100)),
@@ -859,11 +942,35 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         </div>
       )}
 
+      {showClearConfirm && (
+        <div className="fixed inset-0 z-[100] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-background border border-border rounded-2xl max-w-sm w-full p-5 shadow-xl">
+            <h3 className="text-base font-bold text-foreground">Clear everything you&apos;ve entered?</h3>
+            <p className="text-sm text-muted-foreground mt-1">This can&apos;t be undone. It clears every step, uploads, ticket tiers and lineup.</p>
+            <div className="flex justify-end gap-2 mt-5">
+              <button type="button" onClick={() => setShowClearConfirm(false)} className="px-4 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary">Cancel</button>
+              <button type="button" onClick={handleClearAll} className="px-4 py-2 rounded-lg bg-destructive text-destructive-foreground text-sm font-bold hover:bg-destructive/90">Clear</button>
+            </div>
+          </div>
+        </div>
+      )}
+
       <div className="space-y-8 bg-background p-8 rounded-xl shadow-sm border border-border">
         
         {/* Basic Info */}
         <section>
-          <h2 className="text-xl font-semibold text-foreground mb-4 border-b pb-2">Basic Information</h2>
+          <div className="flex items-center justify-between gap-3 mb-4 border-b pb-2">
+            <h2 className="text-xl font-semibold text-foreground">Basic Information</h2>
+            {!eventId && !initialData && (
+              <button
+                type="button"
+                onClick={() => setShowClearConfirm(true)}
+                className="inline-flex items-center gap-2 text-xs font-bold text-destructive hover:underline"
+              >
+                <Trash2 className="w-3.5 h-3.5" /> Clear all fields
+              </button>
+            )}
+          </div>
           <div className="space-y-4">
             <div>
               <label className="block text-sm font-medium text-muted-foreground mb-1">Event Title *</label>
@@ -1042,6 +1149,85 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                     <input type="text" className="w-full border border-border rounded-lg p-2.5 outline-none"
                       value={formData.city} onChange={e => setFormData({...formData, city: e.target.value})} />
                   </div>
+                </div>
+              </div>
+            )}
+
+            {(formData.event_type === 'ONLINE' || formData.event_type === 'HYBRID') && (
+              <div className="space-y-4 border border-border rounded-lg p-4 bg-secondary/20">
+                <h3 className="font-medium text-sm text-foreground">Online Access</h3>
+                <p className="text-xs text-muted-foreground">
+                  The joining link is never shown publicly. Only ticket holders receive it, in their ticket email and on their Digital Pass.
+                </p>
+                <div>
+                  <label className="block text-sm font-medium text-muted-foreground mb-1">Meeting link (Zoom, Google Meet, Microsoft Teams, YouTube Live or other)</label>
+                  <input
+                    type="url"
+                    placeholder="https://..."
+                    className="w-full border border-border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
+                    value={formData.meeting_link}
+                    onChange={e => {
+                      const link = e.target.value;
+                      setFormData(prev => ({ ...prev, meeting_link: link, meeting_platform: detectMeetingPlatform(link) }));
+                    }}
+                  />
+                  {formData.meeting_link && (
+                    <p className="text-xs text-muted-foreground mt-1">
+                      Detected platform: <span className="font-bold text-foreground">{formData.meeting_platform || detectMeetingPlatform(formData.meeting_link)}</span>
+                      {!/^https?:\/\//i.test(formData.meeting_link.trim()) && (
+                        <span className="text-destructive"> - link must start with http:// or https://</span>
+                      )}
+                    </p>
+                  )}
+                </div>
+                <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-sm font-medium text-muted-foreground mb-1">Passcode or joining notes (optional)</label>
+                    <input
+                      type="text"
+                      placeholder="e.g. Passcode 123456 or joining instructions"
+                      className="w-full border border-border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
+                      value={formData.meeting_passcode}
+                      onChange={e => setFormData(prev => ({ ...prev, meeting_passcode: e.target.value }))}
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-muted-foreground mb-1">When do attendees get the link?</label>
+                    <select
+                      className="w-full border border-border rounded-lg p-2.5 outline-none bg-background text-foreground"
+                      value={formData.link_release}
+                      onChange={e => setFormData(prev => ({ ...prev, link_release: e.target.value }))}
+                    >
+                      <option value="IMMEDIATE">Immediately (in ticket email and Digital Pass)</option>
+                      <option value="SCHEDULED">Scheduled (emailed before the event)</option>
+                      <option value="MANUAL">Manual (I send it when ready)</option>
+                    </select>
+                  </div>
+                </div>
+                {formData.link_release === 'SCHEDULED' && (
+                  <div>
+                    <label className="block text-sm font-medium text-muted-foreground mb-1">Send how many hours before the event?</label>
+                    <select
+                      className="w-full border border-border rounded-lg p-2.5 outline-none bg-background text-foreground"
+                      value={String(formData.link_release_hours)}
+                      onChange={e => setFormData(prev => ({ ...prev, link_release_hours: parseInt(e.target.value) || 1 }))}
+                    >
+                      <option value="1">1 hour</option>
+                      <option value="2">2 hours</option>
+                      <option value="6">6 hours</option>
+                      <option value="24">24 hours</option>
+                    </select>
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-muted-foreground mb-1">Extra joining notes (optional)</label>
+                  <textarea
+                    rows={2}
+                    placeholder="Anything ticket holders should know before joining"
+                    className="w-full border border-border rounded-lg p-2.5 outline-none focus:ring-2 focus:ring-primary bg-background text-foreground"
+                    value={formData.meeting_notes}
+                    onChange={e => setFormData(prev => ({ ...prev, meeting_notes: e.target.value }))}
+                  />
                 </div>
               </div>
             )}

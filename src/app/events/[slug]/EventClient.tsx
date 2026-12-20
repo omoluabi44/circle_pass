@@ -6,6 +6,7 @@ import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Mu
 import { QRCodeCanvas } from "qrcode.react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { EventImage } from "@/components/ui/EventImage";
+import { AddToCalendarButton } from "@/components/events/AddToCalendarButton";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { toggleSaveEvent, toggleFollowOrganizer } from "@/lib/api/engagement";
@@ -412,6 +413,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   >
                     <Bookmark className={`w-5 h-5 ${isSaved ? "fill-primary text-primary" : ""}`} />
                   </button>
+                  <AddToCalendarButton event={event} />
                   <div className="relative">
                     <button
                       onClick={() => {
@@ -576,10 +578,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   </div>
                   <div>
                     <h3 className="font-semibold text-foreground">
-                      {event.is_online ? "Online Event" : (event.location_name || "Physical Venue")}
+                      {event.is_online ? (event.meeting_platform ? `Online event · ${event.meeting_platform}` : "Online event") : (event.location_name || "Physical Venue")}
                     </h3>
                     <p className="text-sm text-muted-foreground line-clamp-1 mb-1">
-                      {event.is_online ? "Link provided upon registration" : event.venue?.name || "Venue to be announced"}
+                      {event.is_online ? "Joining link is sent to ticket holders" : event.venue?.name || "Venue to be announced"}
                     </p>
                     {!event.is_online && event.venue?.name && !/tba|to be announced/i.test(event.venue.name) && (
                       <a

@@ -22,6 +22,7 @@ export default function RealTimeEventDashboard() {
   const [error, setError] = useState<string | null>(null);
   const [updating, setUpdating] = useState(false);
   const [isShareOpen, setIsShareOpen] = useState(false);
+  const [sendingLink, setSendingLink] = useState(false);
   const [publicUrl, setPublicUrl] = useState("");
 
   const fetchOverview = useCallback(async () => {
@@ -221,6 +222,33 @@ export default function RealTimeEventDashboard() {
                 <Share2 className="w-4 h-4" />
                 Share
               </button>
+              {overview.meeting_link && overview.link_release === 'MANUAL' && (
+                <button
+                  type="button"
+                  disabled={sendingLink}
+                  onClick={async () => {
+                    if (!session?.accessToken) return;
+                    setSendingLink(true);
+                    try {
+                      const res = await fetch(`${process.env.NEXT_PUBLIC_API_URL || "https://api.thecirclepass.com/api"}/events/${id}/send_meeting_link/`, {
+                        method: "POST",
+                        headers: { Authorization: `Bearer ${session.accessToken}` },
+                      });
+                      const data = await res.json();
+                      if (!res.ok) throw new Error(data.detail || "Could not send the link.");
+                      toast.success(data.detail || "Meeting link sent.");
+                      fetchOverview();
+                    } catch (e: any) {
+                      toast.error(e.message || "Could not send the link.");
+                    } finally {
+                      setSendingLink(false);
+                    }
+                  }}
+                  className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-medium bg-primary text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+                >
+                  {sendingLink ? "Sending..." : "Send link now"}
+                </button>
+              )}
               {isShareOpen && (
                 <>
                   <div

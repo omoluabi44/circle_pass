@@ -348,9 +348,16 @@ class AdminEventViewSet(viewsets.ModelViewSet):
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):
         event = self.get_object()
+        previous = event.status
         event.status = 'PUBLISHED'
         event.save()
         send_event_status_update(event)
+        if previous != 'PUBLISHED':
+            try:
+                from core.utils.notifications import notify_followers_new_event
+                notify_followers_new_event(event)
+            except Exception:
+                pass
         return Response({"status": "PUBLISHED"})
 
     @action(detail=True, methods=['post'])

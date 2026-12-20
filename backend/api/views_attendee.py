@@ -207,7 +207,7 @@ class AttendeeDashboardView(APIView):
                 "event_title": ev.title if ev else "Event",
                 "event_date": ev.start_time.strftime("%b %d, %Y - %I:%M %p") if ev and ev.start_time else "",
                 "event_image": img,
-                "ticket_type_name": entry.ticket_type.name if entry.ticket_type else "General Admission",
+                "ticket_type_name": entry.ticket_type.name if entry.ticket_type else "GENERAL ADMISSION",
                 "ticket_price": entry.ticket_type.price if entry.ticket_type else 0,
                 "quantity": entry.quantity,
                 "status": entry.status,

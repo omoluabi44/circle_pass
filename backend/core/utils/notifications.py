@@ -107,7 +107,25 @@ def _send_ticket_email(order, tickets, recipient, name):
         else:
             cover_image_url = f"{base_api}{cover_image_url}"
 
+    meeting_link = ''
+    meeting_platform = ''
+    meeting_passcode = ''
+    meeting_notes = ''
+    try:
+        from core.utils.meeting import is_link_released
+        if getattr(event, 'is_online', False) and is_link_released(event):
+            meeting_link = event.meeting_link or ''
+            meeting_platform = event.meeting_platform or ''
+            meeting_passcode = event.meeting_passcode or ''
+            meeting_notes = event.meeting_notes or ''
+    except Exception:
+        pass
+
     context = {
+        'meeting_link': meeting_link,
+        'meeting_platform': meeting_platform,
+        'meeting_passcode': meeting_passcode,
+        'meeting_notes': meeting_notes,
         'first_name': first_name,
         'name': name,
         'email': recipient,
@@ -133,7 +151,7 @@ Order Number: {order_number}
 
 You can view and download your digital ticket QR code anytime by clicking the link below:
 {ticket_link}
-
+{chr(10) + 'Joining link (' + (meeting_platform or 'Online') + '): ' + meeting_link + chr(10) + (('Passcode: ' + meeting_passcode + chr(10)) if meeting_passcode else '') if meeting_link else ''}
 The CirclePass Team"""
 
     try:
@@ -452,7 +470,7 @@ def send_waitlist_organizer_notification(entry):
 
         subject = f"New Waitlist Request - {entry.event.title}"
         organizer_name = organizer.company_name or organizer.user.get_full_name() or 'Organizer'
-        tier_name = entry.ticket_type.name if entry.ticket_type else 'General Admission'
+        tier_name = entry.ticket_type.name if entry.ticket_type else 'GENERAL ADMISSION'
 
         context = {
             'organizer_name': organizer_name,
@@ -506,7 +524,7 @@ def send_waitlist_accepted_notification(entry):
 
         subject = f"Your Waitlist Request Was Accepted! - {entry.event.title}"
         attendee_name = entry.name or 'There'
-        tier_name = entry.ticket_type.name if entry.ticket_type else 'General Admission'
+        tier_name = entry.ticket_type.name if entry.ticket_type else 'GENERAL ADMISSION'
 
         # Format price
         unit_price = entry.ticket_type.price if entry.ticket_type else 0
@@ -760,3 +778,117 @@ def send_checkin_confirmation(ticket, checkin):
         _send_and_log_email(subject, message, [recipient])
     except Exception:
         logger.exception('Failed to send check-in email')
+
+
+def notify_followers_new_event(event):
+    """Email + in-app notification for followers when an organiser publishes a new event."""
+    from core.models import FollowedOrganizer, Notification
+    from core.utils.email_prefs import is_email_opted_out, unsubscribe_url
+    from urllib.parse import quote
+
+    try:
+        followers = list(
+            FollowedOrganizer.objects.filter(organizer=event.organizer)
+            .select_related('user')
+            .order_by('id')
+        )
+    except Exception:
+        logger.exception('Could not load followers for new event notification')
+        return
+
+    if not followers:
+        return
+
+    organizer_name = event.organizer.company_name or 'An organiser you follow'
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
+    slug = getattr(event, 'slug', '') or ''
+    event_url = f"{frontend_url}/e/{slug}?src=follower" if slug else f"{frontend_url}/events"
+    start = getattr(event, 'start_time', None)
+    try:
+        from zoneinfo import ZoneInfo
+        start_local = timezone.localtime(start, ZoneInfo('Africa/Lagos')) if start else None
+    except Exception:
+        start_local = start
+    date_display = start_local.strftime('%a %d %b %Y, %I:%M %p').replace(' 0', ' ') if start_local else 'Date to be announced'
+
+    venue = ''
+    if getattr(event, 'is_online', False):
+        venue = 'Online event'
+    else:
+        venue_obj = getattr(event, 'venue', None)
+        if venue_obj is not None:
+            venue = getattr(venue_obj, 'name', '') or ''
+        venue = venue or getattr(event, 'location_name', '') or ''
+
+    title = f"New event from {organizer_name}: {event.title}"
+    plain = (
+        f"Hi there,\n\n"
+        f"{organizer_name}, an organiser you follow on CirclePass, just published a new event.\n\n"
+        f"{event.title}\n{date_display}\n{venue}\n\n"
+        f"See the event: {event_url}\n\n"
+        f"Manage who you follow: {frontend_url}/dashboard/following\n"
+        f"Unsubscribe from emails: {{unsub}}\n\n"
+        f"CirclePass - Your Pass to the Next Experience"
+    )
+
+    for follow in followers:
+        user = follow.user
+        if not user or not user.email:
+            continue
+        try:
+            Notification.objects.create(
+                user=user,
+                type='EVENT',
+                title=title,
+                message=f"{event.title} - {date_display}" + (f" - {venue}" if venue else ""),
+            )
+        except Exception:
+            logger.exception('Could not create follower notification')
+
+        email = (user.email or '').strip()
+        if not email or is_email_opted_out(email):
+            continue
+        first_name = (user.first_name or '').strip() or 'there'
+        unsub = unsubscribe_url(email)
+        try:
+            image_html = ''
+            cover = getattr(event, 'cover_image', '') or ''
+            if cover:
+                img_url = cover if cover.startswith('http') else f"{frontend_url}/{cover.lstrip('/')}"
+                image_html = (
+                    f'<img src="{img_url}" alt="{event.title}" '
+                    f'style="width:100%;max-height:280px;object-fit:cover;border-radius:12px;margin-bottom:20px;" />'
+                )
+            html = f"""<div style="font-family:'Roboto',Arial,sans-serif;background:#f9fafb;padding:40px 20px;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;padding:40px 32px;border:1px solid #e5e7eb;">
+    <div style="text-align:center;margin-bottom:24px;">
+      <a href="{frontend_url}" style="text-decoration:none;font-family:'Fredoka',Arial,sans-serif;font-size:28px;font-weight:600;color:#5046E5;">CirclePass</a>
+    </div>
+    {image_html}
+    <h1 style="text-align:center;font-size:22px;font-weight:700;color:#1f2937;margin:0 0 8px 0;">New event from {organizer_name}</h1>
+    <p style="color:#1f2937;font-size:15px;margin:0 0 16px 0;line-height:1.6;">Hi {first_name},</p>
+    <p style="color:#4b5563;font-size:15px;margin:0 0 20px 0;line-height:1.6;">An organiser you follow just published a new event on CirclePass.</p>
+    <div style="background-color:#f5f3ff;border:1px solid #ede9fe;border-radius:12px;padding:20px;margin-bottom:24px;">
+      <h3 style="margin:0 0 8px 0;font-size:17px;color:#111827;">{event.title}</h3>
+      <p style="margin:0 0 4px 0;font-size:14px;color:#374151;">{date_display}</p>
+      <p style="margin:0;font-size:14px;color:#6b7280;">{venue}</p>
+    </div>
+    <div style="text-align:center;margin-bottom:24px;">
+      <a href="{event_url}" style="display:inline-block;background-color:#6366f1;color:#ffffff;font-size:15px;font-weight:600;text-decoration:none;padding:14px 28px;border-radius:10px;">View Event</a>
+    </div>
+    <p style="color:#4b5563;font-size:13px;margin:0 0 18px 0;line-height:1.6;text-align:center;">You are receiving this because you follow {organizer_name}. <a href="{frontend_url}/dashboard/following" style="color:#6366f1;">Manage your follows</a> or <a href="{unsub}" style="color:#6366f1;">unsubscribe</a>.</p>
+    <p style="font-size:12px;color:#9ca3af;text-align:center;margin:0;line-height:1.6;">CirclePass - Your Pass to the Next Experience<br/>
+    <a href="https://x.com/thecirclepass" style="color:#5046E5;text-decoration:none;">X</a> ·
+    <a href="https://www.instagram.com/thecircle.pass" style="color:#5046E5;text-decoration:none;">Instagram</a> ·
+    <a href="https://www.tiktok.com/@thecirclepass" style="color:#5046E5;text-decoration:none;">TikTok</a><br/>
+    Questions? Contact <a href="mailto:support@thecirclepass.com" style="color:#6366f1;text-decoration:none;">support@thecirclepass.com</a></p>
+  </div>
+</div>"""
+            _send_and_log_email(
+                f"New event from {organizer_name}: {event.title}",
+                plain.format(unsub=unsub),
+                [email],
+                html_message=html,
+            )
+        except Exception:
+            logger.exception('Failed to send follower new-event email')

@@ -163,6 +163,18 @@ class Event(models.Model):
     # Settings & Status
     status = models.CharField(max_length=50, choices=STATUS_CHOICES, default='DRAFT')
     is_online = models.BooleanField(default=False) # Keep for backward compatibility or replace logic with event_type
+    meeting_link = models.URLField(max_length=500, blank=True, default='')
+    meeting_platform = models.CharField(max_length=40, blank=True, default='')
+    meeting_passcode = models.CharField(max_length=100, blank=True, default='')
+    meeting_notes = models.TextField(blank=True, default='')
+    LINK_RELEASE_CHOICES = (
+        ('IMMEDIATE', 'Immediately'),
+        ('SCHEDULED', 'Scheduled'),
+        ('MANUAL', 'Manual'),
+    )
+    link_release = models.CharField(max_length=20, choices=LINK_RELEASE_CHOICES, default='IMMEDIATE')
+    link_release_hours = models.PositiveIntegerField(default=1)
+    meeting_link_sent_at = models.DateTimeField(null=True, blank=True)
     absorb_fees = models.BooleanField(
         default=False,
         help_text='If True, organizer absorbs the 5% CirclePass fee. If False, buyer pays it.',
@@ -245,6 +257,11 @@ class TicketType(models.Model):
 
     class Meta:
         ordering = ['sort_order', 'price']
+
+    def save(self, *args, **kwargs):
+        if self.name:
+            self.name = ' '.join(str(self.name).split()).upper()
+        super().save(*args, **kwargs)
 
     def __str__(self):
         return f'{self.name} - {self.event.title}'

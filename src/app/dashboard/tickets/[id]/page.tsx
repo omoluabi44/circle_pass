@@ -143,6 +143,27 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             </div>
           </div>
           
+          {ticket.event_meeting_link && (
+            <div className="bg-primary/5 border border-primary/20 p-4 rounded-lg space-y-2">
+              <p className="text-xs text-muted-foreground font-bold uppercase tracking-wider">
+                Online Event{ticket.event_meeting_platform ? ` · ${ticket.event_meeting_platform}` : ""}
+              </p>
+              {ticket.event_meeting_passcode && (
+                <p className="text-sm text-foreground">Passcode: <span className="font-bold">{ticket.event_meeting_passcode}</span></p>
+              )}
+              {ticket.event_meeting_notes && (
+                <p className="text-sm text-muted-foreground">{ticket.event_meeting_notes}</p>
+              )}
+              <a
+                href={ticket.event_meeting_link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 transition"
+              >
+                Join event
+              </a>
+            </div>
+          )}
           <div className="bg-muted p-4 rounded-lg flex items-start gap-3 mt-2">
             <Info className="w-5 h-5 text-primary shrink-0 mt-0.5" />
             <p className="text-sm text-muted-foreground">

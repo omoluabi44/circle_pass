@@ -293,6 +293,9 @@ class EventSerializer(serializers.ModelSerializer):
     tickets_sold_7d = serializers.SerializerMethodField()
     notification_email = serializers.SerializerMethodField()
     co_hosts = serializers.SerializerMethodField()
+    meeting_link = serializers.SerializerMethodField()
+    meeting_passcode = serializers.SerializerMethodField()
+    meeting_notes = serializers.SerializerMethodField()
 
     is_followed = serializers.SerializerMethodField()
     follower_count = serializers.SerializerMethodField()
@@ -306,8 +309,33 @@ class EventSerializer(serializers.ModelSerializer):
             'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number', 'personalized_dp_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
-            'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts'
+            'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts',
+            'meeting_platform', 'link_release', 'link_release_hours', 'meeting_link', 'meeting_passcode', 'meeting_notes'
         )
+
+    def _is_event_manager(self, obj):
+        request = self.context.get('request')
+        user = getattr(request, 'user', None)
+        if not user or not getattr(user, 'is_authenticated', False):
+            return False
+        try:
+            if getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False) or getattr(user, 'role', '') == 'ADMIN':
+                return True
+            if getattr(obj, 'organizer', None) and obj.organizer.user_id == user.id:
+                return True
+            from core.models import TeamMember
+            return TeamMember.objects.filter(organizer=obj.organizer, user=user, status='ACTIVE').exists()
+        except Exception:
+            return False
+
+    def get_meeting_link(self, obj):
+        return (obj.meeting_link or '') if self._is_event_manager(obj) else ''
+
+    def get_meeting_passcode(self, obj):
+        return (obj.meeting_passcode or '') if self._is_event_manager(obj) else ''
+
+    def get_meeting_notes(self, obj):
+        return (obj.meeting_notes or '') if self._is_event_manager(obj) else ''
 
     def get_co_hosts(self, obj):
         try:
@@ -449,7 +477,38 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number',
             'personalized_dp_enabled', 'sales_paused', 'waitlist_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
+            'meeting_link', 'meeting_platform', 'meeting_passcode', 'meeting_notes',
+            'link_release', 'link_release_hours',
         )
+
+    def validate_meeting_link(self, value):
+        value = (value or '').strip()
+        if value and not value.startswith(('http://', 'https://')):
+            raise serializers.ValidationError('Enter a valid meeting link starting with http:// or https://.')
+        return value
+
+    def update(self, instance, validated_data):
+        if validated_data.get('meeting_link'):
+            if not validated_data.get('meeting_platform'):
+                from core.utils.meeting import detect_meeting_platform
+                validated_data['meeting_platform'] = detect_meeting_platform(validated_data['meeting_link'])
+        old_link = instance.meeting_link or ''
+        old_pass = instance.meeting_passcode or ''
+        event = super().update(instance, validated_data)
+        new_link = event.meeting_link or ''
+        if new_link and (new_link != old_link or (event.meeting_passcode or '') != old_pass) and event.meeting_link_sent_at:
+            try:
+                from core.utils.meeting import send_meeting_link_to_holders
+                send_meeting_link_to_holders(event)
+            except Exception:
+                pass
+        return event
+
+    def create(self, validated_data):
+        if validated_data.get('meeting_link') and not validated_data.get('meeting_platform'):
+            from core.utils.meeting import detect_meeting_platform
+            validated_data['meeting_platform'] = detect_meeting_platform(validated_data['meeting_link'])
+        return super().create(validated_data)
 
     def validate_notification_email(self, value):
         """Each event sends its sale notifications here, so it is compulsory."""
@@ -775,6 +834,41 @@ class TicketSerializer(serializers.ModelSerializer):
     checked_in_by = serializers.SerializerMethodField()
     order_id = serializers.IntegerField(read_only=True)
     order_reference = serializers.SerializerMethodField()
+    event_meeting_link = serializers.SerializerMethodField()
+    event_meeting_platform = serializers.SerializerMethodField()
+    event_meeting_passcode = serializers.SerializerMethodField()
+    event_meeting_notes = serializers.SerializerMethodField()
+
+    def _meeting_event(self, obj):
+        try:
+            return obj.order.event
+        except Exception:
+            return None
+
+    def get_event_meeting_link(self, obj):
+        from core.utils.meeting import is_link_released
+        event = self._meeting_event(obj)
+        if event and is_link_released(event):
+            return event.meeting_link or ''
+        return ''
+
+    def get_event_meeting_platform(self, obj):
+        event = self._meeting_event(obj)
+        return (event.meeting_platform or '') if event else ''
+
+    def get_event_meeting_passcode(self, obj):
+        from core.utils.meeting import is_link_released
+        event = self._meeting_event(obj)
+        if event and is_link_released(event):
+            return event.meeting_passcode or ''
+        return ''
+
+    def get_event_meeting_notes(self, obj):
+        from core.utils.meeting import is_link_released
+        event = self._meeting_event(obj)
+        if event and is_link_released(event):
+            return event.meeting_notes or ''
+        return ''
 
     def get_order_reference(self, obj):
         order = obj.order
@@ -791,6 +885,7 @@ class TicketSerializer(serializers.ModelSerializer):
             'attendee_name', 'attendee_email', 'status', 'qr_token',
             'checked_in_at', 'checked_in_by',
             'issued_at', 'created_at',
+            'event_meeting_link', 'event_meeting_platform', 'event_meeting_passcode', 'event_meeting_notes',
         )
 
     def _valid_checkin(self, obj):
