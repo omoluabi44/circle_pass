@@ -175,6 +175,7 @@ class Event(models.Model):
     link_release = models.CharField(max_length=20, choices=LINK_RELEASE_CHOICES, default='IMMEDIATE')
     link_release_hours = models.PositiveIntegerField(default=1)
     meeting_link_sent_at = models.DateTimeField(null=True, blank=True)
+    self_checkin_enabled = models.BooleanField(default=False)
     absorb_fees = models.BooleanField(
         default=False,
         help_text='If True, organizer absorbs the 5% CirclePass fee. If False, buyer pays it.',

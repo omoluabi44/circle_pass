@@ -1056,6 +1056,7 @@ class EventViewSet(viewsets.ModelViewSet):
             "meeting_platform": event.meeting_platform,
             "meeting_link_sent_at": event.meeting_link_sent_at,
             "link_release": event.link_release,
+            "cover_image": event.cover_image,
         })
 
     @action(detail=True, methods=['get'], permission_classes=[IsOrganizerOrAdmin])

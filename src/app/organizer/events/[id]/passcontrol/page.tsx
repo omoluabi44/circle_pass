@@ -5,12 +5,13 @@ import { useParams } from 'next/navigation';
 import { QRScanner } from '@/components/checkin/QRScanner';
 import { ManualSearch } from '@/components/checkin/ManualSearch';
 import { LiveFeed } from '@/components/checkin/LiveFeed';
-import { QrCode, Search } from 'lucide-react';
+import { AttendanceByQr } from '@/components/checkin/AttendanceByQr';
+import { QrCode, Search, Smartphone } from 'lucide-react';
 
 export default function PassControlPage() {
   const params = useParams();
   const eventId = params.id as string;
-  const [activeTab, setActiveTab] = useState<'qr' | 'manual'>('qr');
+  const [activeTab, setActiveTab] = useState<'qr' | 'manual' | 'self'>('qr');
   const [refreshTrigger, setRefreshTrigger] = useState(0);
 
   // Called when a checkin succeeds (QR or manual)
@@ -52,7 +53,18 @@ export default function PassControlPage() {
               }`}
             >
               <Search size={20} />
-              Manual Search
+              Find Ticket
+            </button>
+            <button
+              onClick={() => setActiveTab('self')}
+              className={`flex-1 py-4 px-6 flex items-center justify-center gap-2 font-medium transition-colors ${
+                activeTab === 'self'
+                  ? 'text-[#6366f1] border-b-2 border-[#6366f1] bg-[#6366f1]/5'
+                  : 'text-gray-500 hover:text-gray-700 hover:bg-gray-50'
+              }`}
+            >
+              <Smartphone size={20} />
+              Attendance by QR
             </button>
           </div>
 
@@ -60,8 +72,10 @@ export default function PassControlPage() {
           <div className="p-6">
             {activeTab === 'qr' ? (
               <QRScanner eventId={eventId} onSuccess={onCheckInSuccess} />
-            ) : (
+            ) : activeTab === 'manual' ? (
               <ManualSearch eventId={eventId} onSuccess={onCheckInSuccess} />
+            ) : (
+              <AttendanceByQr eventId={eventId} />
             )}
           </div>
         </div>

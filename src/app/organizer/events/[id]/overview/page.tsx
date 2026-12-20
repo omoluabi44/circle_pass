@@ -293,6 +293,13 @@ export default function RealTimeEventDashboard() {
                   >
                     <QrCode className="w-4 h-4" /> Download QR Code
                   </button>
+                  <Link
+                    href={`/organizer/events/${id}/qr-flyer`}
+                    onClick={() => setIsShareOpen(false)}
+                    className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors text-primary"
+                  >
+                    <QrCode className="w-4 h-4" /> Place QR on Flyer
+                  </Link>
                   </div>
                 </>
               )}

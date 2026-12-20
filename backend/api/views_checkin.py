@@ -369,3 +369,164 @@ class CheckInTicketListView(APIView):
             'count': len(rows),
             'tickets': rows,
         })
+
+
+# ============================================================
+# Attendance by QR (self check-in) - Part 3 item 32
+# ============================================================
+import hashlib
+import hmac
+import time
+from django.conf import settings as _dj_settings
+from django.utils import timezone
+from core.models import Event
+
+
+def _self_checkin_sig(event_id, bucket):
+    key = str(getattr(_dj_settings, 'SECRET_KEY', 'circlepass')).encode('utf-8')
+    msg = f'self-checkin:{event_id}:{bucket}'.encode('utf-8')
+    return hmac.new(key, msg, hashlib.sha256).hexdigest()[:32]
+
+
+def _self_checkin_token(event_id, bucket=None):
+    if bucket is None:
+        bucket = int(time.time() // 30)
+    return f'{bucket}.{_self_checkin_sig(event_id, bucket)}'
+
+
+def _self_checkin_valid(event_id, token, now_ts=None):
+    if not token or '.' not in str(token):
+        return False
+    if now_ts is None:
+        now_ts = time.time()
+    bucket_now = int(now_ts // 30)
+    parts = str(token).split('.', 1)
+    try:
+        bucket = int(parts[0])
+    except ValueError:
+        return False
+    if bucket not in (bucket_now, bucket_now - 1):
+        return False
+    expected = _self_checkin_sig(event_id, bucket)
+    return hmac.compare_digest(expected, parts[1])
+
+
+def _can_manage_event_checkin(user, event):
+    if is_admin_user(user) or event.organizer.user_id == user.id:
+        return True
+    return TeamMember.objects.filter(
+        user=user, organizer=event.organizer, status='ACTIVE'
+    ).filter(Q(event=event) | Q(event__isnull=True)).exists()
+
+
+class SelfCheckInTokenView(APIView):
+    """GET /api/check-in/self-token/?event_id=... - rotating QR for self check-in."""
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrTeamMember]
+
+    def get(self, request):
+        event_id = request.query_params.get('event_id')
+        try:
+            event = Event.objects.select_related('organizer').get(pk=event_id)
+        except (Event.DoesNotExist, ValueError, TypeError):
+            return Response({'detail': 'Event not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not _can_manage_event_checkin(request.user, event):
+            return Response({'detail': 'You do not have permission for this event.'}, status=status.HTTP_403_FORBIDDEN)
+        frontend = getattr(_dj_settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
+        bucket = int(time.time() // 30)
+        token = _self_checkin_token(event.id, bucket)
+        return Response({
+            'enabled': bool(event.self_checkin_enabled),
+            'token': token,
+            'url': f"{frontend}/check-in/{event.id}?t={token}",
+            'expires_in': max(1, 30 - int(time.time() % 30)),
+            'event_id': event.id,
+        })
+
+
+class SelfCheckInToggleView(APIView):
+    """POST /api/check-in/self-toggle/ {event_id, enabled} - switch Attendance by QR on/off."""
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrTeamMember]
+
+    def post(self, request):
+        event_id = request.data.get('event_id')
+        try:
+            event = Event.objects.select_related('organizer').get(pk=event_id)
+        except (Event.DoesNotExist, ValueError, TypeError):
+            return Response({'detail': 'Event not found.'}, status=status.HTTP_404_NOT_FOUND)
+        if not _can_manage_event_checkin(request.user, event):
+            return Response({'detail': 'You do not have permission for this event.'}, status=status.HTTP_403_FORBIDDEN)
+        event.self_checkin_enabled = bool(request.data.get('enabled'))
+        event.save(update_fields=['self_checkin_enabled'])
+        return Response({'enabled': event.self_checkin_enabled})
+
+
+class SelfCheckInPublicView(APIView):
+    """POST /api/check-in/self/ {event_id, token, email} - attendee checks themselves in."""
+    permission_classes = [permissions.AllowAny]
+
+    def post(self, request):
+        event_id = request.data.get('event_id')
+        token = request.data.get('token')
+        email = (request.data.get('email') or '').strip().lower()
+        if not email or '@' not in email:
+            return Response({'detail': 'Enter the email address used to buy your ticket.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not _self_checkin_valid(event_id, token):
+            return Response({'detail': 'This QR code has expired. Scan the latest one on screen.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        try:
+            event = Event.objects.get(pk=event_id)
+        except (Event.DoesNotExist, ValueError, TypeError):
+            return Response({'detail': 'Event not found.'}, status=status.HTTP_404_NOT_FOUND)
+
+        if not event.self_checkin_enabled:
+            return Response({'detail': 'Self check-in is not switched on for this event.'}, status=status.HTTP_400_BAD_REQUEST)
+        if event.status not in ('PUBLISHED', 'LIVE', 'COMPLETED'):
+            return Response({'detail': 'This event is not open for check-in.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        now = timezone.now()
+        from datetime import timedelta
+        if event.start_time and now < event.start_time - timedelta(hours=1):
+            return Response({'detail': 'Check-in has not opened yet for this event.'}, status=status.HTTP_400_BAD_REQUEST)
+        if event.end_time and now > event.end_time + timedelta(hours=3):
+            return Response({'detail': 'Check-in has closed for this event.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        with transaction.atomic():
+            tickets = list(
+                Ticket.objects.select_for_update()
+                .filter(ticket_type__event=event, attendee_email__iexact=email)
+                .exclude(status__in=['CANCELLED', 'INVALIDATED', 'PENDING'])
+                .select_related('ticket_type', 'order')
+                .order_by('id')
+            )
+            if not tickets:
+                return Response({'detail': 'No ticket found for that email at this event. Try the email you bought with or ask an usher for help.'}, status=status.HTTP_404_NOT_FOUND)
+
+            unused = next((t for t in tickets if t.status in ('ISSUED', 'ACTIVE')), None)
+            if unused is None:
+                used = next((t for t in tickets if t.status == 'USED'), None)
+                if used is not None:
+                    last = CheckIn.objects.filter(ticket=used, status='Valid').order_by('-scanned_at').first()
+                    return Response({
+                        'status': 'Already Used',
+                        'already_checked_in': True,
+                        'detail': f"You're already checked in" + (f" at {_lagos_time(last.scanned_at)}" if last else ''),
+                        'attendee_name': used.attendee_name,
+                        'ticket_tier': used.ticket_type.name if used.ticket_type else '',
+                        'event_title': event.title,
+                        'checked_in_at': _lagos_time(last.scanned_at) if last else '',
+                    }, status=status.HTTP_200_OK)
+                return Response({'detail': 'This ticket cannot be checked in right now.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            ticket = unused
+            ticket.status = 'USED'
+            ticket.save(update_fields=['status'])
+            checkin = CheckIn.objects.create(ticket=ticket, status='Valid', method='SELF', scanned_by=None)
+            return Response({
+                'status': 'Valid',
+                'already_checked_in': False,
+                'detail': "You're checked in",
+                'attendee_name': ticket.attendee_name,
+                'ticket_tier': ticket.ticket_type.name if ticket.ticket_type else '',
+                'event_title': event.title,
+                'checked_in_at': _lagos_time(checkin.scanned_at),
+            }, status=status.HTTP_200_OK)

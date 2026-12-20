@@ -66,7 +66,10 @@ admin_router.register(r'events', AdminEventViewSet, basename='admin-events')
 admin_router.register(r'payouts', AdminPayoutViewSet, basename='admin-payouts')
 
 from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView
-from .views_checkin import CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView
+from .views_checkin import (
+    CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView,
+    SelfCheckInTokenView, SelfCheckInToggleView, SelfCheckInPublicView,
+)
 from .views_tracking import TrackEventView, IdentifyVisitorView
 from .views_legal import LegalAcceptView, AdminLegalAcceptancesView
 from .views_audit import AdminAuditLogView
@@ -133,6 +136,9 @@ urlpatterns = [
     path('check-in/search/', CheckInManualSearchView.as_view(), name='checkin_search'),
     path('check-in/stats/', CheckInStatsView.as_view(), name='checkin_stats'),
     path('check-in/tickets/', CheckInTicketListView.as_view(), name='checkin_tickets'),
+    path('check-in/self-token/', SelfCheckInTokenView.as_view(), name='checkin_self_token'),
+    path('check-in/self-toggle/', SelfCheckInToggleView.as_view(), name='checkin_self_toggle'),
+    path('check-in/self/', SelfCheckInPublicView.as_view(), name='checkin_self'),
 
     # Tracking (Part 2 item 74)
     path('tracking/events/', TrackEventView.as_view(), name='tracking_events'),
