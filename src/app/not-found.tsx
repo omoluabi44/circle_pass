@@ -1,5 +1,10 @@
 import Link from "next/link";
 
+export const metadata = {
+  title: "Page not found",
+  description: "The CirclePass page you are looking for does not exist.",
+};
+
 export default function NotFound() {
   return (
     <main className="min-h-[70vh] flex flex-col items-center justify-center px-4 text-center bg-background">

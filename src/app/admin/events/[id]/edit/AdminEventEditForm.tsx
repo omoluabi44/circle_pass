@@ -12,7 +12,7 @@ import { API_URL } from '@/lib/api/config';
 import { EventImage } from '@/components/ui/EventImage';
 
 const TIER_OPTIONS = ['FREE', 'EARLY_BIRD', 'REGULAR', 'VIP', 'VVIP', 'CUSTOM'];
-const STATUS_OPTIONS = ['DRAFT', 'SUBMITTED', 'UNDER_REVIEW', 'APPROVED', 'PUBLISHED', 'LIVE', 'COMPLETED', 'ARCHIVED', 'REJECTED'];
+const STATUS_OPTIONS = ['DRAFT', 'PUBLISHED', 'COMPLETED', 'CANCELLED'];
 const EVENT_TYPE_OPTIONS = ['PHYSICAL', 'ONLINE', 'HYBRID'];
 
 interface TicketTypeRow {

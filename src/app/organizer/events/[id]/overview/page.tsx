@@ -3,7 +3,6 @@
 import { useState, useEffect, useCallback } from "react";
 import { Activity, PauseCircle, PlayCircle, ListPlus, Users, ArrowLeft, Ticket, RefreshCw, Share2, Link as LinkIcon, MessageCircle, Music2, QrCode } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
-import { ShareLinksPanel } from "@/components/organizer/ShareLinksPanel";
 import { DuplicateEventButton } from "@/components/organizer/DuplicateEventButton";
 import { formatLagosDate } from "@/lib/time";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
@@ -190,6 +189,22 @@ export default function RealTimeEventDashboard() {
           </div>
           
           <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+            {id && (
+              <Link
+                href={`/organizer/events/${id}/team?invite=co_host`}
+                className="inline-flex items-center gap-2 border border-border bg-background hover:bg-secondary text-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                Add co-host
+              </Link>
+            )}
+            {id && (
+              <Link
+                href={`/organizer/events/${id}/team?invite=scanner`}
+                className="inline-flex items-center gap-2 border border-border bg-background hover:bg-secondary text-foreground px-4 py-2 rounded-lg text-sm font-medium transition-colors"
+              >
+                Add scanner
+              </Link>
+            )}
             {id && session?.accessToken && (
               <DuplicateEventButton eventId={id} eventTitle={overview.title} token={session.accessToken} />
             )}
@@ -306,8 +321,6 @@ export default function RealTimeEventDashboard() {
           </div>
         </div>
       </header>
-
-      {overview.slug && <ShareLinksPanel slug={overview.slug} />}
 
       <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
         {/* Main Stats Card */}

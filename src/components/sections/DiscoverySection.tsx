@@ -72,8 +72,8 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
         const mapped = eventsList.map((e: any) => {
           const startDate = new Date(e.start_time);
           // Always display event times in Nigeria time (Africa/Lagos).
-          const dateStr = startDate.toLocaleDateString('en-US', { month: 'short', day: '2-digit', year: 'numeric', timeZone: 'Africa/Lagos' });
-          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' });
+          const dateStr = startDate.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'Africa/Lagos' });
+          const time = startDate.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: 'Africa/Lagos' }).replace(/\s+/g, ' ');
 
           const isPast = new Date() > new Date(e.end_time);
 
@@ -98,7 +98,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             title: e.title,
             startTime: startDate.getTime(),
             endTime: new Date(e.end_time).getTime(),
-            date: `${dateStr} \u2022 ${time}`,
+            date: `${dateStr}, ${time}`,
             location: e.venue?.name || e.venue?.location || e.location_name || e.city || (e.is_online ? 'Online' : 'Venue to be announced'),
             venueName: e.venue?.name || '',
             venueLocation: e.venue?.location || '',
@@ -168,7 +168,6 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
     .filter(e => {
       if (e.status !== activeTab) return false;
       if (activeCategory !== "ALL" && e.category !== activeCategory) return false;
-      if (tagParam && !(e.tags || []).some((t: string) => t.toLowerCase() === tagParam.toLowerCase())) return false;
       if (locationParam && locationParam !== "any") {
         const haystack = `${e.venueName} ${e.venueLocation} ${e.location} ${e.city} ${e.state}`.toLowerCase();
         const stateStr = (e.state || "").toLowerCase();
@@ -235,28 +234,6 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                 <option key={state} value={state.toLowerCase()}>{state}</option>
               ))}
             </select>
-          </div>
-          <div className="mb-8 flex flex-col items-center w-full max-w-4xl">
-            <span className="text-xs text-muted-foreground mb-2 font-medium">Filter by event tag:</span>
-            <div className="flex items-center gap-2 bg-card border border-border/80 rounded-xl px-4 py-2 text-sm font-semibold shadow-sm text-foreground">
-              <select
-                aria-label="Filter events by tag"
-                value={tagParam}
-                onChange={(e) => {
-                  const params = new URLSearchParams(window.location.search);
-                  if (!e.target.value) params.delete("tag");
-                  else params.set("tag", e.target.value);
-                  const qs = params.toString();
-                  window.location.href = qs ? `/events?${qs}` : "/events";
-                }}
-                className="bg-transparent border-none outline-none cursor-pointer text-foreground font-semibold"
-              >
-                <option value="">All tags</option>
-                {Array.from(new Set(events.flatMap((e: any) => e.tags || []))).map((tag: any) => (
-                  <option key={tag} value={tag}>{tag}</option>
-                ))}
-              </select>
-            </div>
           </div>
         </div>
 

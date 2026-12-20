@@ -551,6 +551,7 @@ class EventViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         from core.utils.lifecycle import auto_complete_events
+        from django.utils import timezone
         auto_complete_events()
         user = self.request.user
         is_public = self.request.query_params.get('public') == 'true'

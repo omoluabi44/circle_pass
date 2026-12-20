@@ -2,7 +2,7 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Music2, Link as LinkIcon, MessageCircle, QrCode, Mic2, Sparkles, ShieldAlert, Shirt } from "lucide-react";
+import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Music2, Link as LinkIcon, MessageCircle, QrCode, Mic2, Sparkles, ShieldAlert, Shirt, Image as ImageIcon } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { EventImage } from "@/components/ui/EventImage";
@@ -86,7 +86,7 @@ function EventCountdown({ targetDate, endDate }: { targetDate?: string; endDate?
         <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
           <Clock className="w-3.5 h-3.5 text-primary" /> Starts in
         </span>
-        <span className="text-xs text-primary font-semibold hidden sm:inline-block">Counting down to showtime</span>
+
       </div>
       <div className="grid grid-cols-4 gap-2 sm:gap-3 text-center">
         <div className="bg-primary border border-primary/20 rounded-xl p-2.5 sm:p-3 shadow-sm transition-transform">
@@ -428,20 +428,40 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       <Share2 className="w-5 h-5" />
                     </button>
                     {isShareOpen && !isDraft && (
-                      <div className="absolute right-0 mt-2 w-48 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
-                        <button 
-                          onClick={() => {
-                            navigator.clipboard.writeText(`${eventPublicUrl}?src=other`);
+                      <div className="absolute right-0 mt-2 w-56 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
+                        <button
+                          onClick={async () => {
+                            const url = `${eventPublicUrl}?src=other`;
+                            try { await navigator.clipboard.writeText(url); } catch {}
                             trackEvent("share_click", { eventId: event.id, metadata: { channel: "copy" } });
                             setIsShareOpen(false);
                             alert("Link copied!");
                           }}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
-                          <LinkIcon className="w-4 h-4 text-muted-foreground" /> Copy Link
+                          <LinkIcon className="w-4 h-4 text-muted-foreground" /> Copy link
                         </button>
-                        <a 
-                          href={`https://wa.me/?text=${encodeURIComponent('Check out this event: ' + `${eventPublicUrl}?src=whatsapp`)}`}
+                        {typeof navigator !== "undefined" && "share" in navigator && (
+                          <button
+                            onClick={async () => {
+                              const url = `${eventPublicUrl}?src=other`;
+                              trackEvent("share_click", { eventId: event.id, metadata: { channel: "native" } });
+                              try {
+                                await (navigator as any).share({
+                                  title: event.title,
+                                  text: `Check out ${event.title} on CirclePass`,
+                                  url,
+                                });
+                                setIsShareOpen(false);
+                              } catch {}
+                            }}
+                            className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                          >
+                            <Share2 className="w-4 h-4 text-muted-foreground" /> Share via phone
+                          </button>
+                        )}
+                        <a
+                          href={`https://wa.me/?text=${encodeURIComponent("Check out this event: " + `${eventPublicUrl}?src=whatsapp`)}`}
                           onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "whatsapp" } })}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -449,34 +469,78 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                         >
                           <MessageCircle className="w-4 h-4 text-green-500" /> WhatsApp
                         </a>
-                        <a 
-                          href={`${eventPublicUrl}?src=instagram`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "instagram" } })}
+                        <a
+                          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Check out " + event.title)}&url=${encodeURIComponent(`${eventPublicUrl}?src=x`)}`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "x" } })}
                           target="_blank"
                           rel="noopener noreferrer"
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                        >
+                          <span className="w-4 h-4 text-foreground font-black text-center leading-none">X</span> X
+                        </a>
+                        <a
+                          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${eventPublicUrl}?src=facebook`)}`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "facebook" } })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                        >
+                          <span className="w-4 h-4 text-blue-600 font-black text-center leading-none">f</span> Facebook
+                        </a>
+                        <a
+                          href={`mailto:?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent("Check out this event: " + `${eventPublicUrl}?src=email`)}`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "email" } })}
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                        >
+                          <LinkIcon className="w-4 h-4 text-muted-foreground" /> Email
+                        </a>
+                        <button
+                          onClick={async () => {
+                            const url = `${eventPublicUrl}?src=instagram`;
+                            try { await navigator.clipboard.writeText(url); } catch {}
+                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "instagram" } });
+                            setIsShareOpen(false);
+                            alert("Link copied. Paste it in your Instagram story, bio or caption.");
+                            window.open("https://www.instagram.com/", "_blank");
+                          }}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
                           <InstagramIcon className="w-4 h-4 text-pink-500" /> Instagram
-                        </a>
-                        <a 
-                          href={`${eventPublicUrl}?src=tiktok`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "tiktok" } })}
-                          target="_blank"
-                          rel="noopener noreferrer"
+                        </button>
+                        <button
+                          onClick={async () => {
+                            const url = `${eventPublicUrl}?src=tiktok`;
+                            try { await navigator.clipboard.writeText(url); } catch {}
+                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "tiktok" } });
+                            setIsShareOpen(false);
+                            alert("Link copied. Paste it in your TikTok caption or bio.");
+                            window.open("https://www.tiktok.com/", "_blank");
+                          }}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
                           <Music2 className="w-4 h-4 text-foreground" /> TikTok
-                        </a>
-                          <div className="h-px bg-border my-1" />
-                          <button 
-                            onClick={() => {
-                              trackEvent("share_click", { eventId: event.id, metadata: { channel: "qr" } });
-                              downloadQRCode();
-                            }}
-                            className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors text-primary"
-                          >
-                            <QrCode className="w-4 h-4" /> Download QR Code
-                          </button>
+                        </button>
+                        <div className="h-px bg-border my-1" />
+                        <button
+                          onClick={() => {
+                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "flyer" } });
+                            const flyer = event.cover_image;
+                            if (flyer) window.open(flyer, "_blank");
+                            setIsShareOpen(false);
+                          }}
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                        >
+                          <ImageIcon className="w-4 h-4 text-muted-foreground" /> Download flyer
+                        </button>
+                        <button
+                          onClick={() => {
+                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "qr" } });
+                            downloadQRCode();
+                          }}
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors text-primary"
+                        >
+                          <QrCode className="w-4 h-4" /> Download QR code
+                        </button>
                       </div>
                     )}
                   </div>
@@ -916,8 +980,13 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       )}
                     </div>
                     <div className="min-w-0">
-                      <p className="text-xs text-muted-foreground mb-0.5">Organised by</p>
+                      <p className="text-xs text-muted-foreground mb-0.5">Hosted by</p>
                       <p className="font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">{event.organizer_name}</p>
+                      {Array.isArray(event.co_hosts) && event.co_hosts.length > 0 && (
+                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
+                          with {event.co_hosts.join(', ')}
+                        </p>
+                      )}
                       <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
                         {followerCount} follower{followerCount !== 1 ? 's' : ''}
                       </p>

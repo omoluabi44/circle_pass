@@ -378,8 +378,10 @@ class CheckIn(models.Model):
 
 class TeamMember(models.Model):
     ROLE_CHOICES = (
-        ('ORGANIZER_ADMIN', 'Organiser/Admin'),
-        ('SCANNER_STAFF', 'Scanner/Staff'),
+        ('CO_HOST', 'Co-host'),
+        ('SCANNER', 'Scanner'),
+        ('ORGANIZER_ADMIN', 'Co-host'),
+        ('SCANNER_STAFF', 'Scanner'),
     )
     STATUS_CHOICES = (
         ('PENDING', 'Pending'),
@@ -1130,3 +1132,28 @@ class LegalAcceptance(models.Model):
 
     def __str__(self):
         return f'{self.email} accepted {self.document} {self.version}'
+
+
+class AuditLog(models.Model):
+    """Immutable record of admin and sensitive organiser actions."""
+
+    actor = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='audit_logs')
+    actor_name = models.CharField(max_length=255, blank=True, default='')
+    actor_role = models.CharField(max_length=40, blank=True, default='')
+    action = models.CharField(max_length=100, db_index=True)
+    entity_type = models.CharField(max_length=80, blank=True, default='')
+    entity_id = models.CharField(max_length=80, blank=True, default='')
+    summary = models.TextField(blank=True, default='')
+    before = models.JSONField(default=dict, blank=True)
+    after = models.JSONField(default=dict, blank=True)
+    ip_address = models.GenericIPAddressField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True, db_index=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [
+            models.Index(fields=['entity_type', 'entity_id'], name='audit_entity_idx'),
+        ]
+
+    def __str__(self):
+        return f'{self.created_at:%Y-%m-%d %H:%M} {self.actor_name}: {self.action}'

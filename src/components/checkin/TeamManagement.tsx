@@ -1,57 +1,79 @@
 'use client';
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useCallback } from 'react';
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { formatLagosTime } from "@/lib/time";
-import { Users, UserPlus, Trash2, Shield, User, Mail } from 'lucide-react';
+import { Users, UserPlus, Trash2, Shield, User, Mail, Send, X, Crown, Eye } from 'lucide-react';
 
-export function TeamManagement({ eventId }: { eventId: string }) {
+export function TeamManagement({ eventId }: { eventId?: string }) {
   const { data: session } = useSession();
+  const token = (session as any)?.accessToken as string | undefined;
   const [members, setMembers] = useState<any[]>([]);
+  const [events, setEvents] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [showInviteModal, setShowInviteModal] = useState(false);
-  const [inviteForm, setInviteForm] = useState({ email: '', role: 'SCANNER_STAFF', scope: 'event' });
+  const [inviteForm, setInviteForm] = useState({
+    email: '',
+    role: 'CO_HOST',
+    scope: eventId ? 'event' : 'all',
+    event_id: '',
+  });
   const [inviteStatus, setInviteStatus] = useState({ loading: false, error: '', success: '' });
+  const [actionStatus, setActionStatus] = useState<{ id: number | null; type: string; error?: string; success?: string } | null>(null);
 
-  // History modal state
   const [showHistoryModal, setShowHistoryModal] = useState(false);
   const [historyLoading, setHistoryLoading] = useState(false);
   const [historyData, setHistoryData] = useState<any>(null);
 
-  const fetchMembers = async () => {
-    if (!eventId) return;
+  const listUrl = eventId ? `${API_URL}/events/${eventId}/team/` : `${API_URL}/organizer/team/`;
+  const detailUrl = (memberId: number) =>
+    eventId ? `${API_URL}/events/${eventId}/team/${memberId}/` : `${API_URL}/organizer/team/${memberId}/`;
+
+  const fetchMembers = useCallback(async () => {
+    if (!token) return;
     try {
-      const token = (session as any)?.accessToken;
-      const res = await fetch(`${API_URL}/events/${eventId}/team/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        setMembers(await res.json());
-      }
+      const res = await fetch(listUrl, { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) setMembers(await res.json());
     } catch (e) {
       console.error(e);
     } finally {
       setLoading(false);
     }
-  };
+  }, [token, listUrl]);
 
   useEffect(() => {
     fetchMembers();
-  }, [eventId]);
+  }, [fetchMembers]);
+
+  useEffect(() => {
+    if (eventId || !token) return;
+    fetch(`${API_URL}/events/`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        const list = Array.isArray(data) ? data : (data.results || []);
+        setEvents(list);
+      })
+      .catch(() => {});
+  }, [eventId, token]);
+
+  // "Add co-host" / "Add scanner" links from Overview can open the invite box directly.
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const invite = new URLSearchParams(window.location.search).get("invite");
+    if (!invite) return;
+    const role = (invite === "scanner" || invite === "SCANNER") ? "SCANNER" : "CO_HOST";
+    setInviteForm((prev) => ({ ...prev, role }));
+    setShowInviteModal(true);
+  }, []);
 
   const handleViewHistory = async (memberId: number) => {
     setShowHistoryModal(true);
     setHistoryLoading(true);
     setHistoryData(null);
     try {
-      const token = (session as any)?.accessToken;
-      const res = await fetch(`${API_URL}/events/${eventId}/team/${memberId}/`, {
-        headers: { 'Authorization': `Bearer ${token}` }
-      });
-      if (res.ok) {
-        setHistoryData(await res.json());
-      }
+      const res = await fetch(detailUrl(memberId), { headers: { Authorization: `Bearer ${token}` } });
+      if (res.ok) setHistoryData(await res.json());
     } catch (e) {
       console.error(e);
     } finally {
@@ -63,214 +85,323 @@ export function TeamManagement({ eventId }: { eventId: string }) {
     e.preventDefault();
     setInviteStatus({ loading: true, error: '', success: '' });
     try {
-      const token = (session as any)?.accessToken;
-      const res = await fetch(`${API_URL}/events/${eventId}/team/`, {
+      const payload: any = {
+        email: inviteForm.email,
+        role: inviteForm.role,
+        scope: eventId ? inviteForm.scope : (inviteForm.scope === 'event' ? 'event' : 'all'),
+      };
+      if (!eventId && inviteForm.scope === 'event') {
+        if (!inviteForm.event_id) {
+          setInviteStatus({ loading: false, error: 'Choose an event for this invitation.', success: '' });
+          return;
+        }
+        payload.event_id = inviteForm.event_id;
+      }
+      const res = await fetch(listUrl, {
         method: 'POST',
         headers: {
           'Content-Type': 'application/json',
-          'Authorization': `Bearer ${token}`
+          Authorization: `Bearer ${token}`,
         },
-        body: JSON.stringify(inviteForm)
+        body: JSON.stringify(payload),
       });
-      
       if (res.ok) {
         setInviteStatus({ loading: false, error: '', success: 'Invitation sent successfully!' });
-        setInviteForm({ email: '', role: 'SCANNER_STAFF', scope: 'event' });
+        setInviteForm((prev) => ({ ...prev, email: '' }));
         fetchMembers();
-        setTimeout(() => setShowInviteModal(false), 2000);
+        setTimeout(() => setShowInviteModal(false), 1400);
       } else {
-        const err = await res.json();
+        const err = await res.json().catch(() => ({}));
         setInviteStatus({ loading: false, error: err.detail || 'Failed to send invite.', success: '' });
       }
-    } catch (e) {
+    } catch {
       setInviteStatus({ loading: false, error: 'Network error.', success: '' });
     }
   };
 
-  const handleRevoke = async (memberId: number) => {
-    if (!confirm("Are you sure you want to revoke access for this member?")) return;
+  const handleResend = async (memberId: number) => {
+    if (!confirm("Resend this invitation email?")) return;
+    setActionStatus({ id: memberId, type: 'resend' });
     try {
-      const token = (session as any)?.accessToken;
-      const res = await fetch(`${API_URL}/events/${eventId}/team/${memberId}/`, {
+      const res = await fetch(detailUrl(memberId), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok) {
+        setActionStatus({ id: memberId, type: 'resend', success: data.detail || 'Invitation resent.' });
+        setTimeout(() => setActionStatus(null), 2500);
+      } else {
+        setActionStatus({ id: memberId, type: 'resend', error: data.detail || 'Could not resend invite.' });
+      }
+    } catch {
+      setActionStatus({ id: memberId, type: 'resend', error: 'Network error.' });
+    }
+  };
+
+  const handleRevoke = async (member: any) => {
+    const verb = member.status === 'ACTIVE' ? 'remove this team member' : 'cancel this invitation';
+    if (!confirm(`Are you sure you want to ${verb}?`)) return;
+    setActionStatus({ id: member.id, type: 'remove' });
+    try {
+      const res = await fetch(detailUrl(member.id), {
         method: 'DELETE',
-        headers: { 'Authorization': `Bearer ${token}` }
+        headers: { Authorization: `Bearer ${token}` },
       });
       if (res.ok) {
         fetchMembers();
+        setActionStatus(null);
+      } else {
+        const data = await res.json().catch(() => ({}));
+        setActionStatus({ id: member.id, type: 'remove', error: data.detail || 'Could not remove this member.' });
       }
-    } catch (e) {
-      console.error(e);
+    } catch {
+      setActionStatus({ id: member.id, type: 'remove', error: 'Network error.' });
     }
   };
 
   if (loading) {
-    return <div className="animate-pulse flex space-x-4"><div className="flex-1 space-y-4 py-1"><div className="h-4 bg-gray-200 rounded w-3/4"></div></div></div>;
+    return <div className="animate-pulse flex space-x-4"><div className="flex-1 space-y-4 py-1"><div className="h-4 bg-muted rounded w-3/4"></div></div></div>;
   }
+
+  const ownerMember = members.find((m) => m.is_owner || m.role === 'OWNER');
+  const currentEmail = (session?.user?.email || '').toLowerCase();
+  const canRemove = Boolean(ownerMember && currentEmail === String(ownerMember.email || '').toLowerCase());
 
   return (
     <div className="space-y-6">
-      <div className="flex justify-between items-center">
+      <div className="flex flex-col sm:flex-row justify-between sm:items-center gap-3">
         <div>
-          <h3 className="text-lg font-semibold text-gray-900">Event Team</h3>
-          <p className="text-sm text-gray-500">Manage who has access to scan tickets and manage this event.</p>
+          <h3 className="text-lg font-semibold text-foreground">Event Team</h3>
+          <p className="text-sm text-muted-foreground">
+            {eventId
+              ? 'Co-hosts can help manage this event. Scanners only get PassControl for this event.'
+              : 'Invite co-hosts or scanners who help across all your events, or assign them to a specific event.'}
+          </p>
         </div>
-        <button
-          onClick={() => setShowInviteModal(true)}
-          className="flex items-center gap-2 px-4 py-2 bg-[#6366f1] text-white rounded-lg text-sm font-medium hover:bg-[#5046e5] transition-colors shadow-sm"
-        >
-          <UserPlus size={16} />
-          Add Team Member
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => {
+              setInviteForm((prev) => ({ ...prev, role: 'CO_HOST' }));
+              setShowInviteModal(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2 bg-primary text-primary-foreground rounded-lg text-sm font-bold hover:bg-primary/90 transition-colors shadow-sm"
+          >
+            <UserPlus size={16} /> Add co-host
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setInviteForm((prev) => ({ ...prev, role: 'SCANNER' }));
+              setShowInviteModal(true);
+            }}
+            className="flex items-center gap-2 px-4 py-2 bg-background border border-border text-foreground rounded-lg text-sm font-bold hover:bg-secondary transition-colors"
+          >
+            <UserPlus size={16} /> Add scanner
+          </button>
+        </div>
       </div>
 
-      <div className="bg-white rounded-xl border border-gray-100 overflow-x-auto shadow-sm">
-        <table className="w-full text-sm text-left text-gray-500 min-w-[800px]">
-          <thead className="text-xs text-gray-500 uppercase bg-gray-50 border-b border-gray-100">
+      <div className="bg-card rounded-xl border border-border overflow-x-auto shadow-sm">
+        <table className="w-full text-sm text-left min-w-[760px]">
+          <thead className="text-xs text-muted-foreground uppercase bg-secondary/60 border-b border-border">
             <tr>
-              <th className="px-6 py-4 font-medium">Member</th>
-              <th className="px-6 py-4 font-medium">Role</th>
-              <th className="px-6 py-4 font-medium">Access Scope</th>
-              <th className="px-6 py-4 font-medium">Status</th>
-              <th className="px-6 py-4 font-medium">Scans</th>
-              <th className="px-6 py-4 font-medium text-right">Actions</th>
+              <th className="px-5 py-4 font-semibold">Member</th>
+              <th className="px-5 py-4 font-semibold">Role</th>
+              <th className="px-5 py-4 font-semibold">Access Scope</th>
+              <th className="px-5 py-4 font-semibold">Status</th>
+              <th className="px-5 py-4 font-semibold">Scans</th>
+              <th className="px-5 py-4 font-semibold text-right">Actions</th>
             </tr>
           </thead>
-          <tbody>
+          <tbody className="divide-y divide-border">
             {members.length === 0 ? (
               <tr>
-                <td colSpan={6} className="px-6 py-8 text-center text-gray-500">
-                  <div className="flex flex-col items-center justify-center">
-                    <Users className="w-8 h-8 text-gray-300 mb-2" />
-                    <p>No team members added yet.</p>
-                  </div>
+                <td colSpan={6} className="px-6 py-8 text-center text-muted-foreground">
+                  <Users className="w-8 h-8 text-muted-foreground/40 mx-auto mb-2" />
+                  No team members added yet.
                 </td>
               </tr>
             ) : (
-              members.map((member: any) => (
-                <tr key={member.id} className="border-b border-gray-50 hover:bg-gray-50/50 transition-colors">
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-3">
-                      <div className="w-8 h-8 rounded-full bg-gray-100 flex items-center justify-center text-gray-500">
-                        <User size={14} />
+              members.map((member: any) => {
+                const isOwner = member.is_owner || member.role === 'OWNER';
+                const isCoHost = member.role === 'CO_HOST' || member.role === 'ORGANIZER_ADMIN';
+                const isPending = member.status !== 'ACTIVE';
+                const showOwnerControls = isOwner && !canRemove;
+                return (
+                  <tr key={`${member.id}-${member.email}`} className="hover:bg-secondary/30 transition-colors">
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-3">
+                        <div className="w-8 h-8 rounded-full bg-primary/10 text-primary flex items-center justify-center">
+                          {isOwner ? <Crown size={15} /> : <User size={15} />}
+                        </div>
+                        <div>
+                          <div className="font-semibold text-foreground">{member.email}</div>
+                          {isOwner && <div className="text-[11px] text-muted-foreground">Account owner</div>}
+                        </div>
                       </div>
-                      <div className="font-medium text-gray-900">{member.email}</div>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4">
-                    <div className="flex items-center gap-1.5">
-                      <Shield size={14} className={member.role === 'ORGANIZER_ADMIN' ? 'text-purple-500' : 'text-blue-500'} />
-                      <span className="font-medium text-gray-700">
-                        {member.role === 'ORGANIZER_ADMIN' ? 'Organiser / Admin' : 'Scanner / Staff'}
+                    </td>
+                    <td className="px-5 py-4">
+                      <div className="flex items-center gap-1.5">
+                        <Shield size={14} className={isCoHost ? 'text-primary' : 'text-blue-500'} />
+                        <span className="font-medium text-foreground">
+                          {isOwner ? 'Owner' : (member.role_label || (isCoHost ? 'Co-host' : 'Scanner'))}
+                        </span>
+                      </div>
+                    </td>
+                    <td className="px-5 py-4 text-muted-foreground">{isOwner ? 'All events' : member.scope}</td>
+                    <td className="px-5 py-4">
+                      <span className={`px-2.5 py-1 rounded-full text-xs font-bold border ${
+                        !isPending
+                          ? 'bg-success/10 text-success border-success/20'
+                          : 'bg-warning/10 text-warning border-warning/20'
+                      }`}>
+                        {!isPending ? 'Active' : 'Pending invite'}
                       </span>
-                    </div>
-                  </td>
-                  <td className="px-6 py-4 text-gray-600">{member.scope}</td>
-                  <td className="px-6 py-4">
-                    <span className={`px-2.5 py-1 rounded-full text-xs font-medium border ${
-                      member.status === 'ACTIVE' 
-                        ? 'bg-green-50 text-green-700 border-green-200' 
-                        : 'bg-amber-50 text-amber-700 border-amber-200'
-                    }`}>
-                      {member.status === 'ACTIVE' ? 'Active' : 'Pending'}
-                    </span>
-                  </td>
-                  <td className="px-6 py-4 text-gray-600 font-semibold">
-                    {member.scan_count || 0}
-                  </td>
-                  <td className="px-6 py-4 text-right">
-                    <div className="flex justify-end items-center">
-                      <button
-                        onClick={() => handleViewHistory(member.id)}
-                        className="text-blue-600 hover:text-blue-800 px-3 py-1.5 rounded-lg hover:bg-blue-50 transition-colors mr-2 text-sm font-medium"
-                        title="View Scan History"
-                      >
-                        History
-                      </button>
-                      <button
-                        onClick={() => handleRevoke(member.id)}
-                        className="text-red-500 hover:text-red-700 px-3 py-1.5 rounded-lg hover:bg-red-50 transition-colors text-sm font-medium flex items-center gap-1"
-                        title="Revoke Access"
-                      >
-                        <Trash2 size={16} />
-                        <span className="hidden sm:inline">Remove</span>
-                      </button>
-                    </div>
-                  </td>
-                </tr>
-              ))
+                    </td>
+                    <td className="px-5 py-4 text-muted-foreground font-semibold">{member.scan_count || 0}</td>
+                    <td className="px-5 py-4 text-right">
+                      <div className="flex flex-wrap justify-end items-center gap-1.5">
+                        {!isOwner && !isPending && (
+                          <button
+                            type="button"
+                            onClick={() => handleViewHistory(member.id)}
+                            className="text-primary hover:bg-primary/10 px-2.5 py-1.5 rounded-lg transition-colors text-xs font-bold inline-flex items-center gap-1"
+                            title="View scan history"
+                          >
+                            <Eye size={14} /> History
+                          </button>
+                        )}
+                        {!isOwner && isPending && (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() => handleResend(member.id)}
+                              disabled={actionStatus?.id === member.id}
+                              className="text-primary hover:bg-primary/10 px-2.5 py-1.5 rounded-lg transition-colors text-xs font-bold inline-flex items-center gap-1 disabled:opacity-60"
+                            >
+                              <Send size={13} /> Resend
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => handleRevoke(member)}
+                              disabled={actionStatus?.id === member.id}
+                              className="text-destructive hover:bg-destructive/10 px-2.5 py-1.5 rounded-lg transition-colors text-xs font-bold inline-flex items-center gap-1 disabled:opacity-60"
+                            >
+                              <X size={14} /> Cancel invite
+                            </button>
+                          </>
+                        )}
+                        {!isOwner && !isPending && canRemove && (
+                          <button
+                            type="button"
+                            onClick={() => handleRevoke(member)}
+                            disabled={actionStatus?.id === member.id}
+                            className="text-destructive hover:bg-destructive/10 px-2.5 py-1.5 rounded-lg transition-colors text-xs font-bold inline-flex items-center gap-1 disabled:opacity-60"
+                            title="Remove team member"
+                          >
+                            <Trash2 size={14} /> Remove
+                          </button>
+                        )}
+                        {isOwner && (
+                          <span className="text-xs text-muted-foreground">{showOwnerControls ? 'Owner' : 'You'}</span>
+                        )}
+                      </div>
+                      {actionStatus && actionStatus.id === member.id && (actionStatus.error || actionStatus.success) && (
+                        <p className={`text-xs mt-1 ${actionStatus.error ? 'text-destructive' : 'text-success'}`}>
+                          {actionStatus.error || actionStatus.success}
+                        </p>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })
             )}
           </tbody>
         </table>
       </div>
 
-      {/* Invite Modal */}
       {showInviteModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-lg font-semibold text-gray-900 font-heading">Invite Team Member</h3>
-              <button onClick={() => setShowInviteModal(false)} className="text-gray-400 hover:text-gray-600">×</button>
+          <div className="bg-card rounded-2xl w-full max-w-md shadow-xl overflow-hidden border border-border">
+            <div className="px-6 py-4 border-b border-border flex justify-between items-center">
+              <h3 className="text-lg font-semibold text-foreground">Invite Team Member</h3>
+              <button type="button" onClick={() => setShowInviteModal(false)} className="text-muted-foreground hover:text-foreground">×</button>
             </div>
             <form onSubmit={handleInvite} className="p-6 space-y-5">
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Email Address</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Email Address</label>
                 <div className="relative">
                   <div className="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
-                    <Mail className="h-4 w-4 text-gray-400" />
+                    <Mail className="h-4 w-4 text-muted-foreground" />
                   </div>
                   <input
                     type="email"
                     required
                     value={inviteForm.email}
-                    onChange={e => setInviteForm({...inviteForm, email: e.target.value})}
-                    className="block w-full pl-10 px-3 py-2 border border-gray-300 rounded-lg focus:ring-[#6366f1] focus:border-[#6366f1] sm:text-sm"
+                    onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                    className="block w-full pl-10 pr-3 py-2.5 border border-border rounded-lg bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
                     placeholder="colleague@example.com"
                   />
                 </div>
               </div>
-
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Role</label>
+                <label className="block text-sm font-medium text-muted-foreground mb-1.5">Role</label>
                 <select
                   value={inviteForm.role}
-                  onChange={e => setInviteForm({...inviteForm, role: e.target.value})}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-[#6366f1] focus:border-[#6366f1] sm:text-sm"
+                  onChange={(e) => setInviteForm({ ...inviteForm, role: e.target.value })}
+                  className="w-full px-3 py-2.5 border border-border rounded-lg bg-background text-sm"
                 >
-                  <option value="SCANNER_STAFF">Scanner / Staff (Scan tickets only)</option>
-                  <option value="ORGANIZER_ADMIN">Organiser / Admin (Full access)</option>
+                  <option value="CO_HOST">Co-host: manage the event, no money or owner actions</option>
+                  <option value="SCANNER">Scanner: PassControl only, no sales or contact data</option>
                 </select>
               </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1.5">Access Scope</label>
-                <select
-                  value={inviteForm.scope}
-                  onChange={e => setInviteForm({...inviteForm, scope: e.target.value})}
-                  className="block w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-[#6366f1] focus:border-[#6366f1] sm:text-sm"
-                >
-                  <option value="event">This Event Only</option>
-                  <option value="all">All My Events</option>
-                </select>
-                <p className="text-xs text-gray-500 mt-1.5">
-                  Choose if they should only access this specific event, or every event you organize.
-                </p>
-              </div>
-
-              {inviteStatus.error && <div className="text-red-500 text-sm bg-red-50 p-2 rounded">{inviteStatus.error}</div>}
-              {inviteStatus.success && <div className="text-green-600 text-sm bg-green-50 p-2 rounded">{inviteStatus.success}</div>}
-
-              <div className="pt-2 flex gap-3">
+              {!eventId && (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-muted-foreground mb-1.5">Access Scope</label>
+                    <select
+                      value={inviteForm.scope}
+                      onChange={(e) => setInviteForm({ ...inviteForm, scope: e.target.value })}
+                      className="w-full px-3 py-2.5 border border-border rounded-lg bg-background text-sm"
+                    >
+                      <option value="all">All events (helps on every event)</option>
+                      <option value="event">One specific event</option>
+                    </select>
+                  </div>
+                  {inviteForm.scope === 'event' && (
+                    <div>
+                      <label className="block text-sm font-medium text-muted-foreground mb-1.5">Event</label>
+                      <select
+                        value={inviteForm.event_id}
+                        onChange={(e) => setInviteForm({ ...inviteForm, event_id: e.target.value })}
+                        className="w-full px-3 py-2.5 border border-border rounded-lg bg-background text-sm"
+                        required
+                      >
+                        <option value="">Select an event...</option>
+                        {events.map((ev: any) => (
+                          <option key={ev.id} value={ev.id}>{ev.title}</option>
+                        ))}
+                      </select>
+                    </div>
+                  )}
+                </>
+              )}
+              {inviteStatus.error && <div className="text-destructive text-sm bg-destructive/10 p-2 rounded">{inviteStatus.error}</div>}
+              {inviteStatus.success && <div className="text-success text-sm bg-success/10 p-2 rounded">{inviteStatus.success}</div>}
+              <div className="flex gap-3 pt-2">
                 <button
                   type="button"
                   onClick={() => setShowInviteModal(false)}
-                  className="flex-1 px-4 py-2.5 border border-gray-300 text-gray-700 rounded-xl text-sm font-medium hover:bg-gray-50"
+                  className="flex-1 px-4 py-2.5 border border-border rounded-lg text-foreground font-bold hover:bg-secondary text-sm"
                 >
                   Cancel
                 </button>
                 <button
                   type="submit"
                   disabled={inviteStatus.loading}
-                  className="flex-1 px-4 py-2.5 bg-[#6366f1] text-white rounded-xl text-sm font-medium hover:bg-[#5046e5] disabled:opacity-50"
+                  className="flex-1 px-4 py-2.5 bg-primary text-primary-foreground rounded-lg font-bold hover:bg-primary/90 disabled:opacity-50 text-sm"
                 >
                   {inviteStatus.loading ? 'Sending...' : 'Send Invitation'}
                 </button>
@@ -279,60 +410,35 @@ export function TeamManagement({ eventId }: { eventId: string }) {
           </div>
         </div>
       )}
-      {/* History Modal */}
+
       {showHistoryModal && (
         <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-white rounded-2xl w-full max-w-md shadow-xl overflow-hidden flex flex-col max-h-[80vh]">
-            <div className="px-6 py-4 border-b border-gray-100 flex justify-between items-center bg-gray-50/50">
-              <h3 className="text-lg font-semibold text-gray-900 font-heading">Scan History</h3>
-              <button onClick={() => setShowHistoryModal(false)} className="text-gray-400 hover:text-gray-600">×</button>
+          <div className="bg-card rounded-2xl w-full max-w-lg max-h-[85vh] shadow-xl overflow-hidden border border-border flex flex-col">
+            <div className="px-6 py-4 border-b border-border flex justify-between items-center">
+              <div>
+                <h3 className="text-lg font-semibold text-foreground">Scan History</h3>
+                {historyData?.member_email && <p className="text-xs text-muted-foreground">{historyData.member_email}</p>}
+              </div>
+              <button type="button" onClick={() => setShowHistoryModal(false)} className="text-muted-foreground hover:text-foreground">×</button>
             </div>
-            
-            <div className="p-6 overflow-y-auto flex-1">
+            <div className="p-6 overflow-y-auto">
               {historyLoading ? (
-                <div className="animate-pulse space-y-4">
-                  <div className="h-4 bg-gray-200 rounded w-1/2"></div>
-                  <div className="h-10 bg-gray-100 rounded"></div>
-                  <div className="h-10 bg-gray-100 rounded"></div>
-                </div>
-              ) : historyData ? (
-                <div>
-                  <div className="flex justify-between items-center mb-6">
-                    <div>
-                      <p className="text-sm text-gray-500">Team Member</p>
-                      <p className="font-medium text-gray-900">{historyData.member_email}</p>
-                    </div>
-                    <div className="text-right">
-                      <p className="text-sm text-gray-500">Total Scans</p>
-                      <p className="font-bold text-[#6366f1] text-xl">{historyData.total_scans}</p>
-                    </div>
-                  </div>
-                  
-                  <h4 className="text-xs font-bold text-gray-500 uppercase tracking-wider mb-3 border-b pb-2">Recent Scans (Max 50)</h4>
-                  
-                  {historyData.recent_scans.length === 0 ? (
-                    <p className="text-gray-500 text-sm text-center py-4 bg-gray-50 rounded-lg">No scans performed by this member.</p>
-                  ) : (
-                    <div className="space-y-3">
-                      {historyData.recent_scans.map((scan: any) => (
-                        <div key={scan.id} className="flex justify-between items-center p-3 rounded-lg border border-gray-100 bg-gray-50/50">
-                          <div>
-                            <p className="text-sm font-medium text-gray-900">{scan.attendee_name || 'Guest'}</p>
-                            <p className="text-xs text-gray-500">{scan.ticket_type} • {formatLagosTime(scan.scanned_at)}</p>
-                          </div>
-                          <span className={`text-[11px] font-medium px-2 py-1 rounded-md ${
-                            scan.status === 'Valid' ? 'bg-green-50 text-green-700' :
-                            scan.status === 'Already Used' ? 'bg-amber-50 text-amber-700' : 'bg-red-50 text-red-700'
-                          }`}>
-                            {scan.status}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <div className="text-center py-8 text-muted-foreground">Loading history...</div>
+              ) : !historyData || !historyData.recent_scans || historyData.recent_scans.length === 0 ? (
+                <p className="text-center text-muted-foreground py-8">No scans yet.</p>
               ) : (
-                <p className="text-center text-red-500">Failed to load history.</p>
+                <div className="space-y-2">
+                  <p className="text-sm text-muted-foreground mb-3">Total scans: {historyData.total_scans}</p>
+                  {historyData.recent_scans.map((scan: any) => (
+                    <div key={scan.id} className="flex items-center justify-between p-3 rounded-xl border border-border">
+                      <div>
+                        <p className="font-semibold text-foreground text-sm">{scan.attendee_name || 'Guest'}</p>
+                        <p className="text-xs text-muted-foreground">{scan.ticket_type} • {formatLagosTime(scan.scanned_at)}</p>
+                      </div>
+                      <span className="text-xs font-bold px-2 py-0.5 rounded-full bg-success/10 text-success">{scan.status}</span>
+                    </div>
+                  ))}
+                </div>
               )}
             </div>
           </div>

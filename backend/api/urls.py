@@ -69,7 +69,11 @@ from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView
 from .views_checkin import CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView
 from .views_tracking import TrackEventView, IdentifyVisitorView
 from .views_legal import LegalAcceptView, AdminLegalAcceptancesView
-from .views_team import TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView
+from .views_audit import AdminAuditLogView
+from .views_team import (
+    TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView,
+    OrganizerTeamView, OrganizerTeamDetailView,
+)
 from .views import SupportTicketViewSet
 
 router = DefaultRouter()
@@ -137,10 +141,13 @@ urlpatterns = [
     # Legal acceptance records
     path('legal/accept/', LegalAcceptView.as_view(), name='legal_accept'),
     path('admin/legal/acceptances/', AdminLegalAcceptancesView.as_view(), name='admin_legal_acceptances'),
+    path('admin/audit-logs/', AdminAuditLogView.as_view(), name='admin_audit_logs'),
     
     # Team Management
     path('events/<int:event_id>/team/', TeamMemberManagementView.as_view(), name='team_management'),
     path('events/<int:event_id>/team/<int:pk>/', TeamMemberDetailView.as_view(), name='team_detail'),
+    path('organizer/team/', OrganizerTeamView.as_view(), name='organizer_team'),
+    path('organizer/team/<int:pk>/', OrganizerTeamDetailView.as_view(), name='organizer_team_detail'),
     path('team/accept/', AcceptTeamInviteView.as_view(), name='team_accept_invite'),
     path('user/team-roles/', UserTeamRolesView.as_view(), name='user_team_roles'),
     

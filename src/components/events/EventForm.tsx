@@ -1397,14 +1397,58 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
               <label className="flex items-center gap-2 cursor-pointer w-fit">
                 <input type="checkbox" className="w-5 h-5 text-primary rounded" 
                   checked={formData.has_onsite_services} onChange={e => { setFormData({...formData, has_onsite_services: e.target.checked}); if (e.target.checked) { toast.success("Admin has been notified for onsite services request.", { icon: "??" }); } }} />
-                <span className="text-sm font-medium text-foreground">Enable On-site Services</span>
+                <span className="text-sm font-medium text-foreground">Request on-site services</span>
               </label>
-              <p className="text-sm text-muted-foreground">This feature provides dedicated on-site staff for check-in and event management. It charges an additional 13% of the ticket price.</p>
+              <p className="text-sm text-muted-foreground">We'll contact you with a custom quote for on-site staff, check-in support and event management.</p>
             </div>
           </div>
         </section>
 
 
+      </div>
+
+      <div className="mt-8 rounded-xl border border-border bg-background p-4">
+        <h3 className="text-sm font-bold text-foreground mb-1">Team</h3>
+        <p className="text-xs text-muted-foreground mb-3">
+          Add a co-host to help manage this event or a scanner for the door. You can also do this later from the event Overview.
+        </p>
+        <div className="flex flex-wrap gap-2">
+          {eventId ? (
+            <>
+              <Link
+                href={`/organizer/events/${eventId}/team?invite=co_host`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-background text-sm font-bold text-foreground hover:bg-secondary"
+              >
+                Add co-host
+              </Link>
+              <Link
+                href={`/organizer/events/${eventId}/team?invite=scanner`}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-background text-sm font-bold text-foreground hover:bg-secondary"
+              >
+                Add scanner
+              </Link>
+            </>
+          ) : (
+            <>
+              <button
+                type="button"
+                onClick={() => { toast("Save this event as a draft first, then add co-hosts and scanners."); handleSave(false); }}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-background text-sm font-bold text-foreground hover:bg-secondary disabled:opacity-60"
+              >
+                Add co-host
+              </button>
+              <button
+                type="button"
+                onClick={() => { toast("Save this event as a draft first, then add co-hosts and scanners."); handleSave(false); }}
+                disabled={loading}
+                className="inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-border bg-background text-sm font-bold text-foreground hover:bg-secondary disabled:opacity-60"
+              >
+                Add scanner
+              </button>
+            </>
+          )}
+        </div>
       </div>
 
       <div className="mt-8 flex flex-wrap justify-end gap-4">

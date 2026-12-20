@@ -75,20 +75,7 @@ export default function AdminDashboardPage() {
           <AlertCircle className="w-5 h-5" />
           Needs Attention
         </h2>
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          <Link href="/admin/events?tab=pending" className="bg-background border border-border rounded-xl p-4 flex items-center justify-between hover:border-destructive/50 hover:shadow-sm transition-all group">
-            <div className="flex items-center gap-3">
-              <div className="w-10 h-10 rounded-full bg-destructive/10 text-destructive flex items-center justify-center">
-                <Calendar className="w-5 h-5" />
-              </div>
-              <div>
-                <p className="font-bold text-lg">{data.events_awaiting_review}</p>
-                <p className="text-sm text-muted-foreground">Events Awaiting Review</p>
-              </div>
-            </div>
-            <ArrowRight className="w-5 h-5 text-muted-foreground group-hover:text-destructive transition-colors" />
-          </Link>
-
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
           <Link href="/admin/payouts?tab=pending" className="bg-background border border-border rounded-xl p-4 flex items-center justify-between hover:border-amber-500/50 hover:shadow-sm transition-all group">
             <div className="flex items-center gap-3">
               <div className="w-10 h-10 rounded-full bg-amber-500/10 text-amber-600 flex items-center justify-center">
@@ -152,8 +139,9 @@ export default function AdminDashboardPage() {
                 <p className="text-sm font-medium text-muted-foreground">Published Events</p>
               </div>
               <div className="text-right">
-                <p className="text-xl font-bold text-foreground mb-1">Live</p>
-                <p className="text-sm font-medium text-muted-foreground">Upcoming</p>
+                <p className="text-xl font-bold text-foreground mb-1">{data.live_events_count ?? 0}</p>
+                <p className="text-sm font-medium text-muted-foreground">Live</p>
+                <p className="text-sm font-medium text-muted-foreground mt-1">{data.upcoming_events_count ?? 0} upcoming</p>
               </div>
             </Link>
 

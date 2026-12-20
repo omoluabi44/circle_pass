@@ -292,6 +292,7 @@ class EventSerializer(serializers.ModelSerializer):
     tickets_sold_count = serializers.SerializerMethodField()
     tickets_sold_7d = serializers.SerializerMethodField()
     notification_email = serializers.SerializerMethodField()
+    co_hosts = serializers.SerializerMethodField()
 
     is_followed = serializers.SerializerMethodField()
     follower_count = serializers.SerializerMethodField()
@@ -305,8 +306,29 @@ class EventSerializer(serializers.ModelSerializer):
             'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number', 'personalized_dp_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
-            'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email'
+            'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts'
         )
+
+    def get_co_hosts(self, obj):
+        try:
+            from core.models import TeamMember
+            qs = TeamMember.objects.filter(
+                organizer=obj.organizer,
+                status='ACTIVE',
+                role__in=['CO_HOST', 'ORGANIZER_ADMIN'],
+            ).filter(
+                __import__('django.db.models', fromlist=['Q']).Q(event=obj) |
+                __import__('django.db.models', fromlist=['Q']).Q(event__isnull=True)
+            ).select_related('user')
+            names = []
+            for m in qs:
+                if m.user:
+                    names.append((m.user.get_full_name() or '').strip() or m.user.username or m.email)
+                else:
+                    names.append(m.email)
+            return list(dict.fromkeys(names))
+        except Exception:
+            return []
 
     def get_notification_email(self, obj):
         """Only the event owner (or an admin) sees the notification inbox."""

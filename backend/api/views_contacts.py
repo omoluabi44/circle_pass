@@ -402,7 +402,7 @@ class OrganizerOrdersView(APIView):
                 'Tier', 'Quantity', 'Subtotal (NGN)', 'Discount (NGN)',
                 'CirclePass Fee (NGN)', 'Total Paid (NGN)', 'Promo Code', 'Check-in Status',
             ])
-            for o in qs.iterator():
+            for o in qs:
                 d = serialize_order(o)
                 writer.writerow([
                     d['order_number'], d['reference'],

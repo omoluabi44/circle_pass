@@ -61,7 +61,41 @@ def user_can_manage_event(user, event):
         return True
     try:
         from core.models import TeamMember
-        return TeamMember.objects.filter(event=event, user=user, status='ACTIVE').exists()
+        from django.db.models import Q
+        return TeamMember.objects.filter(
+            organizer=organizer,
+            user=user,
+            status='ACTIVE',
+            role__in=['CO_HOST', 'ORGANIZER_ADMIN'],
+        ).filter(Q(event=event) | Q(event__isnull=True)).exists()
+    except Exception:
+        return False
+
+
+def user_is_event_owner(user, event):
+    """The account holder is the only Owner; co-hosts are not owners."""
+    if not user or not user.is_authenticated or event is None:
+        return False
+    organizer = getattr(event, 'organizer', None)
+    return bool(organizer is not None and organizer.user_id == user.id)
+
+
+def user_can_scan_event(user, event):
+    """Owner, co-host or an active scanner assigned to the event (or all events)."""
+    if not user or not user.is_authenticated or event is None:
+        return False
+    organizer = getattr(event, 'organizer', None)
+    if organizer is not None and organizer.user_id == user.id:
+        return True
+    try:
+        from core.models import TeamMember
+        from django.db.models import Q
+        return TeamMember.objects.filter(
+            organizer=organizer,
+            user=user,
+            status='ACTIVE',
+            role__in=['CO_HOST', 'SCANNER', 'ORGANIZER_ADMIN', 'SCANNER_STAFF'],
+        ).filter(Q(event=event) | Q(event__isnull=True)).exists()
     except Exception:
         return False
 

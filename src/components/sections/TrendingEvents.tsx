@@ -99,7 +99,7 @@ export function TrendingEvents() {
           <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
             Trending Events
           </h2>
-          <Link href="/events" className="text-white hover:text-white/80 font-semibold text-sm md:text-base flex items-center gap-1.5 transition-colors drop-shadow-sm">
+          <Link href="/events" className="inline-flex items-center gap-2 bg-white text-primary border border-white font-bold text-sm md:text-base px-5 py-2.5 rounded-xl transition-colors duration-200 hover:bg-[#5B4BC4] hover:text-white hover:border-[#5B4BC4] shadow-sm">
             See More <span>&rarr;</span>
           </Link>
         </div>

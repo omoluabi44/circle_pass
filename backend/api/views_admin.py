@@ -205,7 +205,14 @@ class AdminOverviewView(APIView):
     def get(self, request, *args, **kwargs):
         total_users = User.objects.count()
         active_events = Event.objects.filter(status__in=['PUBLISHED', 'LIVE']).count()
-        events_awaiting_review = Event.objects.filter(status='UNDER_REVIEW').count()
+        now = timezone.now()
+        live_events_count = Event.objects.filter(
+            status__in=['PUBLISHED', 'LIVE'], start_time__lte=now, end_time__gte=now
+        ).count()
+        upcoming_events_count = Event.objects.filter(
+            status__in=['PUBLISHED', 'LIVE'], start_time__gt=now
+        ).count()
+        events_awaiting_review = 0
         
         pending_payouts_count = Payout.objects.filter(status__in=['Pending', 'PROCESSING']).count()
         failed_payouts_count = Payout.objects.filter(
@@ -250,6 +257,8 @@ class AdminOverviewView(APIView):
         return Response({
             'total_users': total_users,
             'active_events': active_events,
+            'live_events_count': live_events_count,
+            'upcoming_events_count': upcoming_events_count,
             'events_awaiting_review': events_awaiting_review,
             'pending_payouts_count': pending_payouts_count,
             'failed_payouts_count': failed_payouts_count,

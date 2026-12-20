@@ -212,8 +212,8 @@ export default function SettingsPage() {
     if (!confirm("Are you sure you want to cancel this event? This action cannot be undone.")) return;
     if (!session?.accessToken) return;
     try {
-      await updateEvent(session.accessToken as string, id, { status: 'ARCHIVED' });
-      setEventStatus('ARCHIVED');
+      await updateEvent(session.accessToken as string, id, { status: 'CANCELLED' });
+      setEventStatus('CANCELLED');
       toast.success("Event cancelled successfully.");
     } catch (err: any) {
       toast.error(err.message || "Failed to cancel event.");
@@ -452,11 +452,10 @@ export default function SettingsPage() {
               onChange={(e) => setEventStatus(e.target.value)}
               className="bg-background border border-border rounded-xl px-4 py-2 text-foreground text-sm font-medium focus:outline-none focus:border-primary transition-colors"
             >
-              <option value="DRAFT">Draft (Hidden)</option>
-              <option value="SUBMITTED">Submitted for Review</option>
-              <option value="PUBLISHED">Published (Public)</option>
-              <option value="ARCHIVED">Archived (Hidden/Cancelled)</option>
+              <option value="DRAFT">Draft</option>
+              <option value="PUBLISHED">Published</option>
               <option value="COMPLETED">Completed</option>
+              <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
         </div>
