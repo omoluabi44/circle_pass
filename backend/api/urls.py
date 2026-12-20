@@ -74,6 +74,11 @@ from .views_checkin import (
 from .views_tracking import TrackEventView, IdentifyVisitorView
 from .views_legal import LegalAcceptView, AdminLegalAcceptancesView
 from .views_audit import AdminAuditLogView
+from .views_admin_extra import (
+    AdminOrderListView, AdminOrderDetailView, AdminPlatformSettingsView,
+    AdminCategoryListCreateView, AdminCategoryDetailView,
+    AdminAdminsView, AdminAdminDetailView,
+)
 from .views_team import (
     TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView,
     OrganizerTeamView, OrganizerTeamDetailView,
@@ -239,6 +244,13 @@ urlpatterns = [
     # Admin Views
     path('admin/overview/', AdminOverviewView.as_view(), name='admin_overview'),
     path('admin/revenue/', AdminRevenueView.as_view(), name='admin_revenue'),
+    path('admin/orders/', AdminOrderListView.as_view(), name='admin_orders'),
+    path('admin/orders/<int:pk>/', AdminOrderDetailView.as_view(), name='admin_order_detail'),
+    path('admin/settings/', AdminPlatformSettingsView.as_view(), name='admin_platform_settings'),
+    path('admin/categories/', AdminCategoryListCreateView.as_view(), name='admin_categories'),
+    path('admin/categories/<int:pk>/', AdminCategoryDetailView.as_view(), name='admin_category_detail'),
+    path('admin/admins/', AdminAdminsView.as_view(), name='admin_admins'),
+    path('admin/admins/<int:pk>/', AdminAdminDetailView.as_view(), name='admin_admin_detail'),
     path('admin/settings/payment-gateway/', AdminPaymentGatewayView.as_view(), name='admin_payment_gateway'),
     path('admin/', include(admin_router.urls)),
     

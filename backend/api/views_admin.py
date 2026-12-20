@@ -8,10 +8,10 @@ from django.utils import timezone
 from datetime import datetime, time, timedelta, timezone as dt_timezone
 from zoneinfo import ZoneInfo
 from core.models import (
-    User, OrganizerProfile, Event, Payout, Order, OrganizerVerification, Ticket,
+    User, OrganizerProfile, Event, Payout, Order, OrderItem, OrganizerVerification, Ticket,
     OrganizerWallet, WalletTransaction,
 )
-from .permissions import IsAdmin
+from .permissions import IsAdmin, is_admin_user
 from core.utils.notifications import send_event_status_update, send_organizer_verification_update
 from rest_framework import serializers
 
@@ -24,7 +24,8 @@ class AdminUserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ('id', 'username', 'email', 'role', 'date_joined', 'organizer_id', 'company_name', 'full_name', 'phone_number')
+        fields = ('id', 'username', 'email', 'role', 'date_joined', 'organizer_id', 'company_name', 'full_name', 'phone_number', 'first_name', 'last_name', 'is_suspended', 'is_active', 'admin_role')
+        read_only_fields = ('id', 'date_joined', 'organizer_id', 'company_name', 'full_name', 'phone_number', 'is_suspended', 'admin_role')
 
     def get_organizer_id(self, obj):
         try:
@@ -225,6 +226,27 @@ class AdminOverviewView(APIView):
         platform_revenue = _revenue_in_window()['total_fees']
         total_event_visits = Event.objects.aggregate(total=Sum('page_views'))['total'] or 0
 
+        # Period windows for the admin dashboard (Part 3 item 36).
+        from api.views_admin_extra import _lagos_day_start
+        from core.models import Payment
+        windows = {}
+        for label, days_ago in (('today', 0), ('7d', 6), ('30d', 29)):
+            since = _lagos_day_start(days_ago)
+            completed = Order.objects.filter(status='COMPLETED', created_at__gte=since)
+            tickets_sold = OrderItem.objects.filter(order__in=completed).aggregate(q=Sum('quantity'))['q'] or 0
+            gross = completed.aggregate(s=Sum('total_amount'))['s'] or 0
+            fees = completed.aggregate(s=Sum('fee_amount'))['s'] or 0
+            windows[label] = {
+                'tickets_sold': int(tickets_sold),
+                'gross_revenue': int(gross),
+                'circlepass_fees': int(fees),
+                'new_users': User.objects.filter(date_joined__gte=since).count(),
+                'new_organisers': OrganizerProfile.objects.filter(user__date_joined__gte=since).count(),
+                'live_events': live_events_count,
+                'pending_payouts': pending_payouts_count,
+                'failed_payments': Payment.objects.filter(status='FAILED', created_at__gte=since).count(),
+            }
+
         # Payouts feed for the admin dashboard (every request, success, failure).
         recent_payouts = [{
             'id': p.id,
@@ -266,6 +288,7 @@ class AdminOverviewView(APIView):
             'total_ticket_scans': total_ticket_scans,
             'platform_revenue': platform_revenue,
             'total_event_visits': total_event_visits,
+            'windows': windows,
             'recent_payouts': recent_payouts,
             'events_summary': events_summary,
         })
@@ -303,25 +326,64 @@ class AdminUserViewSet(viewsets.ModelViewSet):
     queryset = User.objects.all().order_by('-date_joined')
     serializer_class = AdminUserSerializer
 
+    def _role_ok(self, request):
+        role = getattr(request.user, 'admin_role', 'SUPER_ADMIN') or 'SUPER_ADMIN'
+        return is_admin_user(request.user) and role in ('SUPER_ADMIN', 'SUPPORT')
+
+    def partial_update(self, request, *args, **kwargs):
+        if not self._role_ok(request):
+            return Response({'detail': 'Your admin role cannot edit users.'}, status=403)
+        return super().partial_update(request, *args, **kwargs)
+
+    @action(detail=True, methods=['post'])
+    def suspend(self, request, pk=None):
+        if not self._role_ok(request):
+            return Response({'detail': 'Your admin role cannot suspend users.'}, status=403)
+        from core.utils.audit import log_audit
+        user = self.get_object()
+        if user.pk == request.user.pk:
+            return Response({'detail': 'You cannot suspend your own account.'}, status=400)
+        before = {'is_suspended': user.is_suspended}
+        user.is_suspended = True
+        user.save(update_fields=['is_suspended'])
+        log_audit(request.user, action='user.suspend', entity_type='User', entity_id=user.id,
+                  summary=f'Suspended {user.email}', before=before, after={'is_suspended': True}, request=request)
+        return Response({'is_suspended': True})
+
+    @action(detail=True, methods=['post'])
+    def unsuspend(self, request, pk=None):
+        if not self._role_ok(request):
+            return Response({'detail': 'Your admin role cannot unsuspend users.'}, status=403)
+        from core.utils.audit import log_audit
+        user = self.get_object()
+        before = {'is_suspended': user.is_suspended}
+        user.is_suspended = False
+        user.is_active = True
+        user.save(update_fields=['is_suspended', 'is_active'])
+        log_audit(request.user, action='user.unsuspend', entity_type='User', entity_id=user.id,
+                  summary=f'Unsuspended {user.email}', before=before, after={'is_suspended': False}, request=request)
+        return Response({'is_suspended': False})
+
+    @action(detail=True, methods=['post'])
+    def reset_password(self, request, pk=None):
+        if not self._role_ok(request):
+            return Response({'detail': 'Your admin role cannot reset passwords.'}, status=403)
+        import secrets
+        from core.utils.audit import log_audit
+        user = self.get_object()
+        new_password = (request.data.get('password') or '').strip() or secrets.token_urlsafe(9)
+        if len(new_password) < 8:
+            return Response({'detail': 'Password must be at least 8 characters.'}, status=400)
+        user.set_password(new_password)
+        user.save(update_fields=['password'])
+        log_audit(request.user, action='user.reset_password', entity_type='User', entity_id=user.id,
+                  summary=f'Reset password for {user.email}', request=request)
+        return Response({'detail': 'Password reset.', 'temporary_password': None if request.data.get('password') else new_password})
+
 class AdminOrganizerVerificationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
     queryset = OrganizerVerification.objects.all()
     serializer_class = AdminOrganizerVerificationSerializer
-
-    @action(detail=True, methods=['post'])
-    def toggle_hidden(self, request, pk=None):
-        from core.utils.audit import log_audit
-        event = self.get_object()
-        before = {'is_hidden': event.is_hidden}
-        event.is_hidden = not event.is_hidden
-        event.save(update_fields=['is_hidden'])
-        log_audit(
-            request.user, action='event.hide' if event.is_hidden else 'event.unhide',
-            entity_type='Event', entity_id=event.id,
-            summary=('Hidden' if event.is_hidden else 'Unhidden') + f' {event.title}',
-            before=before, after={'is_hidden': event.is_hidden}, request=request,
-        )
-        return Response({'is_hidden': event.is_hidden})
 
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):
@@ -359,6 +421,21 @@ class AdminEventViewSet(viewsets.ModelViewSet):
         if status_filter:
             qs = qs.filter(status=status_filter)
         return qs
+
+    @action(detail=True, methods=['post'])
+    def toggle_hidden(self, request, pk=None):
+        from core.utils.audit import log_audit
+        event = self.get_object()
+        before = {'is_hidden': event.is_hidden}
+        event.is_hidden = not event.is_hidden
+        event.save(update_fields=['is_hidden'])
+        log_audit(
+            request.user, action='event.hide' if event.is_hidden else 'event.unhide',
+            entity_type='Event', entity_id=event.id,
+            summary=('Hidden' if event.is_hidden else 'Unhidden') + f' {event.title}',
+            before=before, after={'is_hidden': event.is_hidden}, request=request,
+        )
+        return Response({'is_hidden': event.is_hidden})
 
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):

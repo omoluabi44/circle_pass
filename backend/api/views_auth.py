@@ -152,6 +152,12 @@ class EmailLoginView(APIView):
             _record_failure(keys)
             return Response(details, status=status.HTTP_400_BAD_REQUEST)
 
+        if getattr(user, 'is_suspended', False):
+            return Response(
+                {'code': 'suspended', 'detail': 'This account has been suspended. Contact support@thecirclepass.com for help.'},
+                status=status.HTTP_403_FORBIDDEN,
+            )
+
         if not user.has_usable_password():
             return Response(
                 {

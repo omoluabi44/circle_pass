@@ -10,8 +10,16 @@ class User(AbstractUser):
         ('ORGANIZER', 'Organiser'),
         ('ATTENDEE', 'Attendee'),
     )
+    ADMIN_ROLE_CHOICES = (
+        ('SUPER_ADMIN', 'Super admin'),
+        ('FINANCE', 'Finance'),
+        ('SUPPORT', 'Support'),
+        ('CONTENT', 'Content'),
+    )
     role = models.CharField(max_length=20, choices=ROLE_CHOICES, default='ATTENDEE')
     email = models.EmailField(unique=True)
+    is_suspended = models.BooleanField(default=False)
+    admin_role = models.CharField(max_length=20, choices=ADMIN_ROLE_CHOICES, default='SUPER_ADMIN')
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
@@ -496,6 +504,17 @@ class PlatformSetting(models.Model):
         default='PAYSTACK',
         help_text='Active gateway for new paid checkouts.',
     )
+    fee_percent = models.IntegerField(default=5)
+    max_tickets_per_order = models.IntegerField(default=10)
+    support_email = models.EmailField(default='info@thecirclepass.com')
+    support_phone_attendee = models.CharField(max_length=30, default='2349135512889')
+    support_phone_organiser = models.CharField(max_length=30, default='2348075003645')
+    whatsapp_support = models.CharField(max_length=30, default='2349135512889')
+    x_url = models.CharField(max_length=300, blank=True, default='')
+    instagram_url = models.CharField(max_length=300, blank=True, default='')
+    facebook_url = models.CharField(max_length=300, blank=True, default='')
+    tiktok_url = models.CharField(max_length=300, blank=True, default='')
+    event_tags = models.JSONField(default=list, blank=True)
     updated_by = models.ForeignKey(
         User, on_delete=models.SET_NULL, null=True, blank=True, related_name='+'
     )

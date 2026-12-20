@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { Trash2, BarChart3, Phone, MessageCircle } from "lucide-react";
+import { Trash2, BarChart3, Phone, MessageCircle, Search, Ban, CheckCircle2, KeyRound, Pencil } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useSession } from "@/context/AuthContext";
 import { deleteAdminUser } from "@/lib/api/admin";
+import { API_URL } from "@/lib/api/config";
 import Link from "next/link";
 import { formatLagosDate } from "@/lib/time";
 
@@ -18,6 +19,8 @@ interface User {
   company_name?: string | null;
   full_name?: string | null;
   phone_number?: string | null;
+  is_suspended?: boolean;
+  admin_role?: string;
 }
 
 /** Turn a local Nigerian number into a wa.me link (234… instead of 0…). */
@@ -36,10 +39,101 @@ export default function UserListTabs({ users: initialUsers }: { users: User[] })
   const [activeTab, setActiveTab] = useState<string>("ALL");
   const [localUsers, setLocalUsers] = useState<User[]>(initialUsers);
   const [isDeleting, setIsDeleting] = useState<number | null>(null);
+  const [search, setSearch] = useState("");
+  const [busyId, setBusyId] = useState<number | null>(null);
 
-  const filteredUsers = activeTab === "ALL" 
-    ? localUsers 
-    : localUsers.filter(u => u.role === activeTab);
+  const filteredUsers = localUsers
+    .filter(u => activeTab === "ALL" || u.role === activeTab)
+    .filter(u => {
+      const q = search.trim().toLowerCase();
+      if (!q) return true;
+      return [u.username, u.email, u.full_name, u.company_name, u.phone_number]
+        .filter(Boolean)
+        .some(v => String(v).toLowerCase().includes(q));
+    });
+
+  const patchUser = async (userId: number, patch: Record<string, any>) => {
+    const token = session?.accessToken;
+    if (!token) return;
+    setBusyId(userId);
+    try {
+      const res = await fetch(`${API_URL}/admin/users/${userId}/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(patch),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not update user.");
+      setLocalUsers(prev => prev.map(u => (u.id === userId ? { ...u, ...patch, ...data } : u)));
+      toast.success("User updated.");
+    } catch (e: any) {
+      toast.error(e?.message || "Could not update user.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleSuspend = async (user: User) => {
+    const token = session?.accessToken;
+    if (!token) return;
+    const next = !user.is_suspended;
+    if (!confirm(next ? `Suspend ${user.email}? They will not be able to log in.` : `Unsuspend ${user.email}?`)) return;
+    setBusyId(user.id);
+    try {
+      const res = await fetch(`${API_URL}/admin/users/${user.id}/${next ? "suspend" : "unsuspend"}/`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not update suspension.");
+      setLocalUsers(prev => prev.map(u => (u.id === user.id ? { ...u, is_suspended: next } : u)));
+      toast.success(next ? "User suspended." : "User unsuspended.");
+    } catch (e: any) {
+      toast.error(e?.message || "Could not update suspension.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleResetPassword = async (user: User) => {
+    const token = session?.accessToken;
+    if (!token) return;
+    const pw = window.prompt(`Set a new password for ${user.email} (leave blank to generate a temporary one):`, "");
+    if (pw === null) return;
+    setBusyId(user.id);
+    try {
+      const res = await fetch(`${API_URL}/admin/users/${user.id}/reset_password/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify(pw ? { password: pw } : {}),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not reset password.");
+      if (data.temporary_password) {
+        window.prompt("Temporary password (share securely with the user):", data.temporary_password);
+      } else {
+        toast.success("Password reset.");
+      }
+    } catch (e: any) {
+      toast.error(e?.message || "Could not reset password.");
+    } finally {
+      setBusyId(null);
+    }
+  };
+
+  const handleEditUser = async (user: User) => {
+    const fullName = window.prompt("Full name (first and last):", user.full_name || "");
+    if (fullName === null) return;
+    const email = window.prompt("Email address:", user.email);
+    if (email === null) return;
+    const parts = fullName.trim().split(/\s+/);
+    await patchUser(user.id, {
+      first_name: parts[0] || "",
+      last_name: parts.slice(1).join(" "),
+      email: email.trim(),
+      username: email.trim().toLowerCase() === user.email.toLowerCase() ? user.username : email.trim(),
+    });
+  };
 
   const handleDelete = async (userId: number) => {
     if (!confirm("Are you sure you want to completely delete this user? This cannot be undone.")) return;
@@ -59,6 +153,16 @@ export default function UserListTabs({ users: initialUsers }: { users: User[] })
 
   return (
     <div>
+      <div className="relative mb-4">
+        <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Search users by name, email, phone or company"
+          className="w-full pl-9 pr-3 py-2.5 rounded-lg border border-border bg-background text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+        />
+      </div>
       <div className="flex gap-2 mb-4 border-b border-border pb-2 overflow-x-auto">
         {["ALL", "ADMIN", "ORGANIZER", "ATTENDEE"].map((tab) => (
           <button
@@ -139,8 +243,11 @@ export default function UserListTabs({ users: initialUsers }: { users: User[] })
                       u.role === 'ORGANIZER' ? 'bg-primary/10 text-primary' :
                       'bg-success/10 text-success'
                     }`}>
-                      {u.role}
+                      {u.role === 'ADMIN' && u.admin_role ? `ADMIN · ${u.admin_role.replace('_', ' ')}` : u.role}
                     </span>
+                    {u.is_suspended && (
+                      <span className="ml-1 px-2 py-1 rounded-full text-[10px] font-bold bg-destructive/10 text-destructive">SUSPENDED</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-muted-foreground">
                     {formatLagosDate(u.date_joined)}
@@ -157,6 +264,30 @@ export default function UserListTabs({ users: initialUsers }: { users: User[] })
                           <span>View Dashboard</span>
                         </Link>
                       )}
+                      <button
+                        onClick={() => handleEditUser(u)}
+                        disabled={busyId === u.id}
+                        className="p-1.5 text-muted-foreground hover:bg-secondary rounded-lg transition-colors disabled:opacity-50"
+                        title="Edit user"
+                      >
+                        <Pencil className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleResetPassword(u)}
+                        disabled={busyId === u.id}
+                        className="p-1.5 text-muted-foreground hover:bg-secondary rounded-lg transition-colors disabled:opacity-50"
+                        title="Reset password"
+                      >
+                        <KeyRound className="w-4 h-4" />
+                      </button>
+                      <button
+                        onClick={() => handleSuspend(u)}
+                        disabled={busyId === u.id}
+                        className={`p-1.5 rounded-lg transition-colors disabled:opacity-50 ${u.is_suspended ? "text-success hover:bg-success/10" : "text-amber-600 hover:bg-amber-500/10"}`}
+                        title={u.is_suspended ? "Unsuspend user" : "Suspend user"}
+                      >
+                        {u.is_suspended ? <CheckCircle2 className="w-4 h-4" /> : <Ban className="w-4 h-4" />}
+                      </button>
                       <button 
                         onClick={() => handleDelete(u.id)}
                         disabled={isDeleting === u.id}

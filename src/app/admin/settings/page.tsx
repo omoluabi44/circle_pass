@@ -10,6 +10,7 @@ import {
   updatePaymentGateway,
   type PaymentGatewayOption,
 } from "@/lib/api/admin";
+import { PlatformSettingsManager } from "@/components/admin/PlatformSettingsManager";
 
 type Gateway = "PAYSTACK" | "NOMBA";
 
@@ -220,6 +221,8 @@ export default function SettingsPage() {
           </p>
         </div>
       </section>
+
+      <PlatformSettingsManager />
     </div>
   );
 }

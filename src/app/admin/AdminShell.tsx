@@ -67,6 +67,10 @@ export default function AdminLayout({
               <Ticket className="w-5 h-5" />
               Tickets & Orders
             </Link>
+            <Link href="/admin/orders" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/orders') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+              <Ticket className="w-5 h-5" />
+              Orders
+            </Link>
             <Link href="/admin/transactions" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/transactions') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <Banknote className="w-5 h-5" />
               Transactions
@@ -180,6 +184,9 @@ export default function AdminLayout({
                 <h4 className="px-3 text-xs font-bold uppercase tracking-wider text-muted-foreground mb-3">Commerce</h4>
                 <Link href="/admin/tickets" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/tickets') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                   <Ticket className="w-5 h-5" /> Tickets & Orders
+                </Link>
+                <Link href="/admin/orders" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/orders') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+                  <Ticket className="w-5 h-5" /> Orders
                 </Link>
                 <Link href="/admin/transactions" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/transactions') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                   <Banknote className="w-5 h-5" /> Transactions

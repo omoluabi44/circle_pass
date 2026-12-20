@@ -88,6 +88,12 @@ def google_auth(request):
     
     # If the user registered manually but didn't verify their email,
     # and then logs in via Google, Google has verified their email. So activate them automatically!
+    if not created and getattr(user, 'is_suspended', False):
+        return Response(
+            {'detail': 'This account has been suspended. Contact support@thecirclepass.com for help.'},
+            status=403,
+        )
+
     needs_save = False
     if not created:
         if not user.is_active:

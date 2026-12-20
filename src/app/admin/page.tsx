@@ -104,6 +104,49 @@ export default function AdminDashboardPage() {
         </div>
       </section>
 
+      {data.windows && (
+        <section className="bg-card border border-border rounded-2xl p-6 overflow-x-auto">
+          <h2 className="text-lg font-bold text-foreground mb-4">Activity by period</h2>
+          <table className="w-full text-sm text-left min-w-[720px]">
+            <thead className="text-xs uppercase tracking-wider text-muted-foreground border-b border-border">
+              <tr>
+                <th className="py-2 pr-4">Period</th>
+                <th className="py-2 pr-4">Tickets sold</th>
+                <th className="py-2 pr-4">Gross revenue</th>
+                <th className="py-2 pr-4">CirclePass fees</th>
+                <th className="py-2 pr-4">New users</th>
+                <th className="py-2 pr-4">New organisers</th>
+                <th className="py-2 pr-4">Live events</th>
+                <th className="py-2 pr-4">Pending payouts</th>
+                <th className="py-2">Failed payments</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-border">
+              {([
+                ["today", "Today"],
+                ["7d", "Last 7 days"],
+                ["30d", "Last 30 days"],
+              ] as const).map(([key, label]) => {
+                const w = data.windows[key] || {};
+                return (
+                  <tr key={key}>
+                    <td className="py-3 pr-4 font-bold text-foreground">{label}</td>
+                    <td className="py-3 pr-4">{w.tickets_sold ?? 0}</td>
+                    <td className="py-3 pr-4">₦{Math.round((w.gross_revenue || 0) / 100).toLocaleString("en-NG")}</td>
+                    <td className="py-3 pr-4">₦{Math.round((w.circlepass_fees || 0) / 100).toLocaleString("en-NG")}</td>
+                    <td className="py-3 pr-4">{w.new_users ?? 0}</td>
+                    <td className="py-3 pr-4">{w.new_organisers ?? 0}</td>
+                    <td className="py-3 pr-4">{w.live_events ?? 0}</td>
+                    <td className="py-3 pr-4">{w.pending_payouts ?? 0}</td>
+                    <td className="py-3">{w.failed_payments ?? 0}</td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        </section>
+      )}
+
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-8">
         
         {/* Engagement & Growth */}
