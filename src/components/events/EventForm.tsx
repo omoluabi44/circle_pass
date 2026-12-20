@@ -43,6 +43,34 @@ function getLocalDatetimeString(dateString: string | null | undefined): string {
   return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
 }
 
+type LineupMemberDraft = {
+  section_name: string;
+  role: string;
+  name: string;
+  bio: string;
+  photo: string;
+  x_url: string;
+  instagram_url: string;
+  linkedin_url: string;
+  facebook_url: string;
+  whatsapp_url: string;
+  website_url: string;
+};
+
+const EMPTY_LINEUP_MEMBER = (section: string): LineupMemberDraft => ({
+  section_name: section,
+  role: "",
+  name: "",
+  bio: "",
+  photo: "",
+  x_url: "",
+  instagram_url: "",
+  linkedin_url: "",
+  facebook_url: "",
+  whatsapp_url: "",
+  website_url: "",
+});
+
 export default function EventForm({ initialData, eventId }: { initialData?: any; eventId?: string }) {
   const { data: session } = useSession();
   const [locationQuery, setLocationQuery] = useState("");
@@ -73,6 +101,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
   });
   const [customTag, setCustomTag] = useState("");
   const [showClearConfirm, setShowClearConfirm] = useState(false);
+  const [lineupMembers, setLineupMembers] = useState<LineupMemberDraft[]>([]);
+  const [lineupSections, setLineupSections] = useState<string[]>([]);
+  const [showSectionPicker, setShowSectionPicker] = useState(false);
+  const [customSectionName, setCustomSectionName] = useState("");
+  const [uploadingLineupIdx, setUploadingLineupIdx] = useState<number | null>(null);
+  const [dragLineupIdx, setDragLineupIdx] = useState<number | null>(null);
   const [formData, setFormData] = useState({
     title: "",
     description: "",
@@ -121,6 +155,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
           const draft = JSON.parse(saved);
           if (draft.formData) setFormData(prev => ({ ...prev, ...draft.formData, cover_image: null }));
           if (draft.ticketTypes) setTicketTypes(draft.ticketTypes);
+          if (Array.isArray(draft.lineupMembers)) setLineupMembers(draft.lineupMembers);
+          if (Array.isArray(draft.lineupSections)) setLineupSections(draft.lineupSections);
           if (draft.isTBA !== undefined) setIsTBA(draft.isTBA);
           if (draft.locationQuery !== undefined) setLocationQuery(draft.locationQuery);
         } catch (e) {
@@ -184,6 +220,23 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
           sale_end: getLocalDatetimeString(t.sale_end),
           is_active: t.is_active !== false,
         })));
+      }
+      const existingLineup = Array.isArray(initialData.lineup_members) ? initialData.lineup_members : [];
+      if (existingLineup.length > 0) {
+        setLineupMembers(existingLineup.map((m: any) => ({
+          section_name: m.section_name || "Lineup",
+          role: m.role || "",
+          name: m.name || "",
+          bio: m.bio || "",
+          photo: m.photo || "",
+          x_url: m.x_url || "",
+          instagram_url: m.instagram_url || "",
+          linkedin_url: m.linkedin_url || "",
+          facebook_url: m.facebook_url || "",
+          whatsapp_url: m.whatsapp_url || "",
+          website_url: m.website_url || "",
+        })));
+        setLineupSections(Array.from(new Set(existingLineup.map((m: any) => (m.section_name || "Lineup").trim() || "Lineup"))));
       }
     }
   }, [initialData]);
@@ -506,6 +559,10 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     setTicketTypes([
       { name: "GENERAL ADMISSION", price: 0, quantity: 100, tier: "FREE", description: "", sale_start: "", sale_end: "", is_active: true },
     ]);
+    setLineupMembers([]);
+    setLineupSections([]);
+    setShowSectionPicker(false);
+    setCustomSectionName("");
     setIsTBA(false);
     setLocationQuery("");
     setCoverPreview("");
@@ -523,12 +580,93 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       const draft = {
         formData: { ...formData, cover_image: null },
         ticketTypes,
+        lineupMembers,
+        lineupSections,
         isTBA,
         locationQuery
       };
       localStorage.setItem("circlepass_draft_event", JSON.stringify(draft));
     }
-  }, [formData, ticketTypes, isTBA, locationQuery, eventId]);
+  }, [formData, ticketTypes, lineupMembers, lineupSections, isTBA, locationQuery, eventId]);
+
+  const addLineupSection = (rawName: string) => {
+    const name = (rawName || '').trim().replace(/\s+/g, ' ');
+    if (!name) return;
+    setLineupSections(prev => (prev.some(s => s.toLowerCase() === name.toLowerCase()) ? prev : [...prev, name]));
+    setShowSectionPicker(false);
+    setCustomSectionName("");
+  };
+
+  const renameLineupSection = (oldName: string, newName: string) => {
+    setLineupSections(prev => prev.map(s => (s === oldName ? newName : s)));
+    setLineupMembers(prev => prev.map(m => (m.section_name === oldName ? { ...m, section_name: newName } : m)));
+  };
+
+  const removeLineupSection = (name: string) => {
+    setLineupSections(prev => prev.filter(s => s !== name));
+    setLineupMembers(prev => prev.filter(m => m.section_name !== name));
+  };
+
+  const addLineupMember = (section: string) => {
+    setLineupMembers(prev => [...prev, EMPTY_LINEUP_MEMBER(section)]);
+  };
+
+  const updateLineupMember = (index: number, field: keyof LineupMemberDraft, value: string) => {
+    setLineupMembers(prev => prev.map((m, i) => (i === index ? { ...m, [field]: value } : m)));
+  };
+
+  const removeLineupMember = (index: number) => {
+    setLineupMembers(prev => prev.filter((_, i) => i !== index));
+  };
+
+  const moveLineupMember = (section: string, index: number, dir: -1 | 1) => {
+    setLineupMembers(prev => {
+      const positions = prev.map((m, i) => (m.section_name === section ? i : -1)).filter(i => i >= 0);
+      const at = positions.indexOf(index);
+      const swapWith = positions[at + dir];
+      if (at < 0 || swapWith === undefined) return prev;
+      const next = [...prev];
+      [next[index], next[swapWith]] = [next[swapWith], next[index]];
+      return next;
+    });
+  };
+
+  const dropLineupMember = (targetIndex: number) => {
+    if (dragLineupIdx === null || dragLineupIdx === targetIndex) {
+      setDragLineupIdx(null);
+      return;
+    }
+    setLineupMembers(prev => {
+      const next = [...prev];
+      const dragged = next[dragLineupIdx];
+      const targetSection = next[targetIndex]?.section_name || dragged.section_name;
+      const moved = { ...dragged, section_name: targetSection };
+      next.splice(dragLineupIdx, 1);
+      const insertAt = dragLineupIdx < targetIndex ? targetIndex - 1 : targetIndex;
+      next.splice(insertAt, 0, moved);
+      return next;
+    });
+    setDragLineupIdx(null);
+  };
+
+  const handleLineupPhoto = async (index: number, file: File | null) => {
+    if (!file) return;
+    const token = (session as any)?.accessToken;
+    if (!token) {
+      toast.error("Not authenticated.");
+      return;
+    }
+    setUploadingLineupIdx(index);
+    try {
+      const url = await uploadToS3(file, "lineup_photos", token);
+      updateLineupMember(index, "photo", url);
+      toast.success("Photo uploaded.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not upload photo.");
+    } finally {
+      setUploadingLineupIdx(null);
+    }
+  };
 
   const handleTicketChange = (index: number, field: string, value: string | number | boolean) => {
     const updated = [...ticketTypes];
@@ -729,6 +867,11 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('age_restriction', formData.age_restriction);
       payload.append('dress_code', formData.dress_code);
       payload.append('lineup', formData.lineup);
+      payload.append('lineup_members', JSON.stringify(
+        lineupMembers
+          .filter(m => (m.name || '').trim())
+          .map(m => ({ ...m, name: m.name.trim(), section_name: (m.section_name || 'Lineup').trim() || 'Lineup' }))
+      ));
       const effectiveTags = Array.from(new Set([
         ...(formData.tags || []),
         formData.age_restriction.trim(),
@@ -1399,6 +1542,256 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                 value={formData.lineup} onChange={e => setFormData({...formData, lineup: e.target.value})} />
             </div>
           </div>
+
+        </section>
+
+        {/* Structured Lineup, Speakers & Headliners */}
+        <section className="space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b pb-2">
+            <div>
+              <h2 className="text-xl font-semibold text-foreground">Lineup, Speakers &amp; Headliners</h2>
+              <p className="text-xs text-muted-foreground mt-1">Add sections for Speakers, Artists or a Lineup. Add people with a photo, role, short bio and social links.</p>
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowSectionPicker(prev => !prev)}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90"
+            >
+              <Plus className="w-4 h-4" /> Add Section
+            </button>
+          </div>
+
+          {showSectionPicker && (
+            <div className="rounded-xl border border-border bg-card p-4 space-y-3">
+              <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">Choose a section</p>
+              <div className="flex flex-wrap gap-2">
+                {["Speakers", "Artists", "Lineup"].map(name => (
+                  <button
+                    key={name}
+                    type="button"
+                    onClick={() => addLineupSection(name)}
+                    className="px-3 py-2 rounded-lg border border-border text-sm font-bold text-foreground hover:bg-secondary"
+                  >
+                    {name}
+                  </button>
+                ))}
+              </div>
+              <div className="flex gap-2">
+                <input
+                  type="text"
+                  value={customSectionName}
+                  onChange={e => setCustomSectionName(e.target.value)}
+                  placeholder="Or type a custom section name"
+                  className="flex-1 border border-border rounded-lg px-3 py-2 text-sm bg-background outline-none focus:ring-2 focus:ring-primary/20"
+                />
+                <button
+                  type="button"
+                  onClick={() => addLineupSection(customSectionName)}
+                  disabled={!customSectionName.trim()}
+                  className="px-3 py-2 rounded-lg bg-secondary border border-border text-xs font-bold text-foreground hover:bg-secondary/70 disabled:opacity-50"
+                >
+                  Add
+                </button>
+              </div>
+            </div>
+          )}
+
+          <datalist id="lineup-role-options">
+            <option value="Keynote Speaker" />
+            <option value="Panelist" />
+            <option value="Host" />
+            <option value="Headliner" />
+            <option value="Performer" />
+            <option value="DJ" />
+          </datalist>
+
+          {lineupSections.length === 0 && (
+            <p className="text-sm text-muted-foreground">No sections yet. Use &quot;Add Section&quot; to add Speakers, Artists or a Lineup.</p>
+          )}
+
+          {lineupSections.map((section) => {
+            const indexed = lineupMembers.map((m, i) => ({ m, i })).filter(x => x.m.section_name === section);
+            return (
+              <div key={section} className="rounded-2xl border border-border bg-background p-4 space-y-4">
+                <div className="flex items-center gap-2">
+                  <input
+                    type="text"
+                    value={section}
+                    onChange={e => renameLineupSection(section, e.target.value)}
+                    aria-label="Section name"
+                    className="flex-1 font-bold text-foreground bg-transparent border-b border-transparent focus:border-primary outline-none text-base"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => addLineupMember(section)}
+                    className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-xs font-bold text-primary hover:bg-secondary"
+                  >
+                    <Plus className="w-3.5 h-3.5" /> Add Member
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => removeLineupSection(section)}
+                    aria-label={`Remove ${section} section`}
+                    className="p-2 text-destructive hover:bg-destructive/10 rounded-lg"
+                  >
+                    <Trash2 className="w-4 h-4" />
+                  </button>
+                </div>
+
+                {indexed.length === 0 && (
+                  <p className="text-xs text-muted-foreground">No people in this section yet.</p>
+                )}
+
+                <div className="space-y-3">
+                  {indexed.map(({ m: member, i }, pos) => (
+                    <div
+                      key={i}
+                      draggable
+                      onDragStart={() => setDragLineupIdx(i)}
+                      onDragOver={e => e.preventDefault()}
+                      onDrop={() => dropLineupMember(i)}
+                      className="rounded-xl border border-border bg-card p-4 space-y-3"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
+                          {member.name || "New member"}
+                        </span>
+                        <div className="flex items-center gap-1">
+                          <button
+                            type="button"
+                            onClick={() => moveLineupMember(section, i, -1)}
+                            disabled={pos === 0}
+                            aria-label="Move up"
+                            className="p-1.5 rounded-lg border border-border text-muted-foreground hover:bg-secondary disabled:opacity-30"
+                          >
+                            <ArrowUp className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => moveLineupMember(section, i, 1)}
+                            disabled={pos === indexed.length - 1}
+                            aria-label="Move down"
+                            className="p-1.5 rounded-lg border border-border text-muted-foreground hover:bg-secondary disabled:opacity-30"
+                          >
+                            <ArrowDown className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => removeLineupMember(i)}
+                            aria-label="Remove member"
+                            className="p-1.5 rounded-lg text-destructive hover:bg-destructive/10"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div className="flex flex-col sm:flex-row gap-4">
+                        <div className="flex items-center gap-3">
+                          {member.photo ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img src={member.photo} alt={member.name || "Headshot"} className="w-20 h-20 rounded-full object-cover aspect-square border border-border" />
+                          ) : (
+                            <div className="w-20 h-20 rounded-full bg-secondary border border-dashed border-border flex items-center justify-center text-[10px] text-muted-foreground text-center px-2">
+                              No photo
+                            </div>
+                          )}
+                          <label className="text-xs font-bold text-primary cursor-pointer hover:underline">
+                            {uploadingLineupIdx === i ? "Uploading..." : member.photo ? "Change photo" : "Upload headshot"}
+                            <input
+                              type="file"
+                              accept="image/*"
+                              className="hidden"
+                              onChange={e => handleLineupPhoto(i, e.target.files?.[0] || null)}
+                            />
+                          </label>
+                        </div>
+                        <div className="flex-1 grid grid-cols-1 sm:grid-cols-2 gap-3">
+                          <div>
+                            <label className="block text-xs text-muted-foreground mb-1">Name</label>
+                            <input
+                              type="text"
+                              value={member.name}
+                              onChange={e => updateLineupMember(i, "name", e.target.value)}
+                              placeholder="Full name"
+                              className="w-full border border-border rounded-lg p-2 text-sm bg-background outline-none"
+                            />
+                          </div>
+                          <div>
+                            <label className="block text-xs text-muted-foreground mb-1">Role</label>
+                            <input
+                              type="text"
+                              list="lineup-role-options"
+                              value={member.role}
+                              onChange={e => updateLineupMember(i, "role", e.target.value)}
+                              placeholder="Headliner, Speaker, DJ..."
+                              className="w-full border border-border rounded-lg p-2 text-sm bg-background outline-none"
+                            />
+                          </div>
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs text-muted-foreground mb-1">Short bio</label>
+                        <textarea
+                          rows={2}
+                          value={member.bio}
+                          onChange={e => updateLineupMember(i, "bio", e.target.value)}
+                          placeholder="A sentence or two about this person"
+                          className="w-full border border-border rounded-lg p-2 text-sm bg-background outline-none"
+                        />
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+                        <input
+                          type="url"
+                          value={member.x_url}
+                          onChange={e => updateLineupMember(i, "x_url", e.target.value)}
+                          placeholder="X link"
+                          className="w-full border border-border rounded-lg p-2 text-xs bg-background outline-none"
+                        />
+                        <input
+                          type="url"
+                          value={member.instagram_url}
+                          onChange={e => updateLineupMember(i, "instagram_url", e.target.value)}
+                          placeholder="Instagram link"
+                          className="w-full border border-border rounded-lg p-2 text-xs bg-background outline-none"
+                        />
+                        <input
+                          type="url"
+                          value={member.linkedin_url}
+                          onChange={e => updateLineupMember(i, "linkedin_url", e.target.value)}
+                          placeholder="LinkedIn link"
+                          className="w-full border border-border rounded-lg p-2 text-xs bg-background outline-none"
+                        />
+                        <input
+                          type="url"
+                          value={member.facebook_url}
+                          onChange={e => updateLineupMember(i, "facebook_url", e.target.value)}
+                          placeholder="Facebook link"
+                          className="w-full border border-border rounded-lg p-2 text-xs bg-background outline-none"
+                        />
+                        <input
+                          type="url"
+                          value={member.whatsapp_url}
+                          onChange={e => updateLineupMember(i, "whatsapp_url", e.target.value)}
+                          placeholder="WhatsApp link"
+                          className="w-full border border-border rounded-lg p-2 text-xs bg-background outline-none"
+                        />
+                        <input
+                          type="url"
+                          value={member.website_url}
+                          onChange={e => updateLineupMember(i, "website_url", e.target.value)}
+                          placeholder="Website link"
+                          className="w-full border border-border rounded-lg p-2 text-xs bg-background outline-none"
+                        />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            );
+          })}
         </section>
 
         {/* Ticket Types */}

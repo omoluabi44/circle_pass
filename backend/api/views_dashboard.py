@@ -138,11 +138,18 @@ class OrganizerDashboardView(APIView):
                 "revenue": revenue,
             })
 
-        # 5. Total Followers
+        # 5. Total Followers + growth
         followers_count = 0
+        followers_new_7d = 0
+        followers_new_30d = 0
         if user.role == 'ORGANIZER':
             from core.models import FollowedOrganizer
-            followers_count = FollowedOrganizer.objects.filter(organizer__user=user).count()
+            from django.utils import timezone as _tz
+            from datetime import timedelta as _td
+            _fq = FollowedOrganizer.objects.filter(organizer__user=user)
+            followers_count = _fq.count()
+            followers_new_7d = _fq.filter(created_at__gte=_tz.now() - _td(days=7)).count()
+            followers_new_30d = _fq.filter(created_at__gte=_tz.now() - _td(days=30)).count()
             
         # 6. Referrals summary
         # Start from the codes the organizer created, so a new code shows up
@@ -156,5 +163,7 @@ class OrganizerDashboardView(APIView):
             "checkin_rate": checkin_rate,
             "active_events": active_events_data,
             "followers_count": followers_count,
+            "followers_new_7d": followers_new_7d,
+            "followers_new_30d": followers_new_30d,
             "referrals": referrals
         })

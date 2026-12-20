@@ -13,6 +13,7 @@ import { useCart } from "@/context/CartContext";
 import { emailSuggestion } from "@/lib/email";
 import { EventImage } from "@/components/ui/EventImage";
 import { trackEvent, getTrackingAttribution } from "@/lib/tracking";
+import { toggleFollowOrganizer } from "@/lib/api/engagement";
 
 type AttendeeFormState = {
   first_name: string;
@@ -44,12 +45,15 @@ export default function CheckoutPage() {
   useEffect(() => {
     const fetchEvent = async () => {
       try {
-        const res = await fetch(`${API_URL}/events/?slug=${slug}`, { cache: 'no-store' });
+        const headers: Record<string, string> = {};
+        if ((session as any)?.accessToken) headers.Authorization = `Bearer ${(session as any).accessToken}`;
+        const res = await fetch(`${API_URL}/events/?slug=${slug}`, { cache: 'no-store', headers });
         if (!res.ok) throw new Error("Event not found");
         const data = await res.json();
         const eventData = Array.isArray(data) ? data[0] : (data.results ? data.results[0] : data);
         if (!eventData) throw new Error("Event not found");
         setEvent(eventData);
+        setCheckoutFollowing(Boolean(eventData.is_followed));
       } catch (err: any) {
         setEventError(err.message);
       } finally {
@@ -57,7 +61,7 @@ export default function CheckoutPage() {
       }
     };
     fetchEvent();
-  }, [slug]);
+  }, [slug, (session as any)?.accessToken]);
 
   // Fetch event custom fields (public endpoint)
   useEffect(() => {
@@ -76,6 +80,24 @@ export default function CheckoutPage() {
   const [resendMessage, setResendMessage] = useState<string>("");
   const [success, setSuccess] = useState<boolean>(false);
   const [successData, setSuccessData] = useState<any>(null);
+  const [checkoutFollowing, setCheckoutFollowing] = useState<boolean>(false);
+  const [checkoutFollowBusy, setCheckoutFollowBusy] = useState<boolean>(false);
+
+  const handleCheckoutFollow = async () => {
+    const orgId = event?.organizer || event?.organizer_id;
+    const token = (session as any)?.accessToken;
+    if (!orgId || !token) return;
+    setCheckoutFollowBusy(true);
+    try {
+      const res: any = await toggleFollowOrganizer(Number(orgId), token);
+      const following = res?.following !== undefined ? Boolean(res.following) : !checkoutFollowing;
+      setCheckoutFollowing(following);
+    } catch {
+      // keep silent; the follow prompt is optional
+    } finally {
+      setCheckoutFollowBusy(false);
+    }
+  };
 
   const [guestStep, setGuestStep] = useState(false);
   const [guestData, setGuestData] = useState({ name: '', email: '', phone: '', password: '' });
@@ -882,6 +904,26 @@ export default function CheckoutPage() {
                         {resendMessage}
                       </p>
                     )}
+                  </div>
+                )}
+                {!successData?.payment_required && !successData?.message && session?.accessToken && event?.organizer_name && (event?.organizer || event?.organizer_id) && (
+                  <div className="w-full max-w-md mb-5 rounded-2xl border border-primary/20 bg-primary/5 p-4 text-left flex items-center justify-between gap-3">
+                    <div>
+                      <p className="text-sm font-bold text-foreground">
+                        Follow {event.organizer_name} for their next event
+                      </p>
+                      <p className="text-xs text-muted-foreground mt-0.5">
+                        {checkoutFollowing ? "You'll get an email and in-app alert when they publish." : "Get an alert when they publish a new event."}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={handleCheckoutFollow}
+                      disabled={checkoutFollowBusy}
+                      className={`shrink-0 px-4 py-2 rounded-lg text-xs font-bold transition disabled:opacity-60 ${checkoutFollowing ? "bg-secondary text-foreground border border-border" : "bg-primary text-primary-foreground hover:bg-primary/90"}`}
+                    >
+                      {checkoutFollowBusy ? "Saving..." : checkoutFollowing ? "Following" : "Follow"}
+                    </button>
                   </div>
                 )}
                 <div className="flex flex-wrap items-center gap-3 justify-center">

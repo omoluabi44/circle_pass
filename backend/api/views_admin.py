@@ -71,7 +71,7 @@ class AdminEventSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Event
-        fields = ('id', 'title', 'slug', 'description', 'cover_image', 'capacity', 'event_type', 'is_online', 'venue_name', 'country', 'state', 'city', 'status', 'organizer_name', 'start_time', 'end_time', 'organizer_contact', 'notification_email', 'emergency_contact', 'age_restriction', 'dress_code', 'page_views', 'tickets_sold')
+        fields = ('id', 'title', 'slug', 'description', 'cover_image', 'capacity', 'event_type', 'is_online', 'venue_name', 'country', 'state', 'city', 'status', 'is_hidden', 'organizer_name', 'start_time', 'end_time', 'organizer_contact', 'notification_email', 'emergency_contact', 'age_restriction', 'dress_code', 'page_views', 'tickets_sold')
 
     def get_tickets_sold(self, obj):
         return Ticket.objects.filter(order__event=obj, order__status='COMPLETED').count()
@@ -307,6 +307,21 @@ class AdminOrganizerVerificationViewSet(viewsets.ModelViewSet):
     permission_classes = [IsAdmin]
     queryset = OrganizerVerification.objects.all()
     serializer_class = AdminOrganizerVerificationSerializer
+
+    @action(detail=True, methods=['post'])
+    def toggle_hidden(self, request, pk=None):
+        from core.utils.audit import log_audit
+        event = self.get_object()
+        before = {'is_hidden': event.is_hidden}
+        event.is_hidden = not event.is_hidden
+        event.save(update_fields=['is_hidden'])
+        log_audit(
+            request.user, action='event.hide' if event.is_hidden else 'event.unhide',
+            entity_type='Event', entity_id=event.id,
+            summary=('Hidden' if event.is_hidden else 'Unhidden') + f' {event.title}',
+            before=before, after={'is_hidden': event.is_hidden}, request=request,
+        )
+        return Response({'is_hidden': event.is_hidden})
 
     @action(detail=True, methods=['post'])
     def approve(self, request, pk=None):

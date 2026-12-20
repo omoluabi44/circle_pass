@@ -1,7 +1,8 @@
 "use client";
 import { useSession } from "@/context/AuthContext";
 import { useEffect, useState } from "react";
-import { Users, Calendar, ExternalLink } from "lucide-react";
+import { Users, Calendar, ExternalLink, Bell, Mail, MessageCircle, Loader2 } from "lucide-react";
+import { toast } from "react-hot-toast";
 import Link from "next/link";
 import { API_URL } from "@/lib/api/config";
 
@@ -9,6 +10,44 @@ export default function FollowingPage() {
   const { data: session } = useSession();
   const [organizers, setOrganizers] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
+  const [busyId, setBusyId] = useState<number | null>(null);
+
+  const updatePref = async (organizerId: number, field: "notify_email" | "notify_in_app" | "notify_whatsapp", value: boolean) => {
+    const token = session?.accessToken;
+    if (!token) return;
+    setOrganizers(prev => prev.map(o => (o.organizer_id === organizerId ? { ...o, [field]: value } : o)));
+    try {
+      const res = await fetch(`${API_URL}/organizers/${organizerId}/follow-prefs/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ [field]: value }),
+      });
+      if (!res.ok) throw new Error("Could not update preferences.");
+    } catch (e: any) {
+      setOrganizers(prev => prev.map(o => (o.organizer_id === organizerId ? { ...o, [field]: !value } : o)));
+      toast.error(e?.message || "Could not update preferences.");
+    }
+  };
+
+  const handleUnfollow = async (organizerId: number, name: string) => {
+    const token = session?.accessToken;
+    if (!token) return;
+    if (!confirm(`Unfollow ${name}?`)) return;
+    setBusyId(organizerId);
+    try {
+      const res = await fetch(`${API_URL}/organizers/${organizerId}/follow-prefs/`, {
+        method: "DELETE",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Could not unfollow this organiser.");
+      setOrganizers(prev => prev.filter(o => o.organizer_id !== organizerId));
+      toast.success(`Unfollowed ${name}.`);
+    } catch (e: any) {
+      toast.error(e?.message || "Could not unfollow this organiser.");
+    } finally {
+      setBusyId(null);
+    }
+  };
 
   useEffect(() => {
     if (!session?.accessToken) return;
@@ -54,7 +93,8 @@ export default function FollowingPage() {
           {organizers.map((item: any) => {
             const org = item.organizer || item;
             return (
-              <div key={org.id || item.id} className="bg-card border border-border rounded-2xl p-5 flex items-center gap-4 hover:shadow-md hover:border-primary/30 transition-all">
+              <div key={org.id || item.id} className="bg-card border border-border rounded-2xl p-5 space-y-4 hover:shadow-md hover:border-primary/30 transition-all">
+                <div className="flex items-center gap-4">
                 <div className="w-14 h-14 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold text-xl">
                   {(org.company_name || 'O')[0].toUpperCase()}
                 </div>
@@ -67,9 +107,35 @@ export default function FollowingPage() {
                     )}
                   </div>
                 </div>
-                <Link href={`/organizers/${org.id}`} className="shrink-0 p-2 text-muted-foreground hover:text-primary transition-colors">
-                  <ExternalLink className="w-5 h-5" />
-                </Link>
+                <div className="shrink-0 flex items-center gap-1.5">
+                  <Link href={`/organizers/${item.organizer_id || org.id}`} className="p-2 text-muted-foreground hover:text-primary transition-colors" title="View organiser">
+                    <ExternalLink className="w-5 h-5" />
+                  </Link>
+                  <button
+                    type="button"
+                    onClick={() => handleUnfollow(item.organizer_id || org.id, org.company_name || "this organiser")}
+                    disabled={busyId === (item.organizer_id || org.id)}
+                    className="px-3 py-1.5 rounded-lg border border-border text-xs font-bold text-foreground hover:bg-secondary disabled:opacity-60"
+                  >
+                    {busyId === (item.organizer_id || org.id) ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : "Unfollow"}
+                  </button>
+                </div>
+                </div>
+                <div className="flex flex-wrap items-center gap-4 pt-3 border-t border-border text-xs">
+                  <span className="font-bold uppercase tracking-wider text-muted-foreground">Send me:</span>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={item.notify_email !== false} onChange={e => updatePref(item.organizer_id || org.id, "notify_email", e.target.checked)} className="accent-[#6366f1]" />
+                    <Mail className="w-3.5 h-3.5 text-muted-foreground" /> Email
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer">
+                    <input type="checkbox" checked={item.notify_in_app !== false} onChange={e => updatePref(item.organizer_id || org.id, "notify_in_app", e.target.checked)} className="accent-[#6366f1]" />
+                    <Bell className="w-3.5 h-3.5 text-muted-foreground" /> In-app
+                  </label>
+                  <label className="inline-flex items-center gap-1.5 cursor-pointer text-muted-foreground" title="WhatsApp alerts will be available once WhatsApp updates are live">
+                    <input type="checkbox" checked={Boolean(item.notify_whatsapp)} onChange={e => updatePref(item.organizer_id || org.id, "notify_whatsapp", e.target.checked)} className="accent-[#6366f1]" />
+                    <MessageCircle className="w-3.5 h-3.5" /> WhatsApp
+                  </label>
+                </div>
               </div>
             );
           })}

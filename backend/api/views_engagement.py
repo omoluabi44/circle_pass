@@ -83,6 +83,62 @@ class FollowOrganizerToggleView(APIView):
         return Response({'following': True, 'detail': 'Now following organizer.'}, status=status.HTTP_201_CREATED)
 
 
+class FollowPreferencesView(APIView):
+    """PATCH /api/organizers/<id>/follow-prefs/ - choose what a follow sends you."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def patch(self, request, pk):
+        follow = FollowedOrganizer.objects.filter(user=request.user, organizer_id=pk).first()
+        if not follow:
+            return Response({'detail': 'You are not following this organiser.'}, status=status.HTTP_404_NOT_FOUND)
+        for field in ('notify_email', 'notify_in_app', 'notify_whatsapp'):
+            if field in request.data:
+                setattr(follow, field, bool(request.data.get(field)))
+        follow.save(update_fields=['notify_email', 'notify_in_app', 'notify_whatsapp'])
+        return Response({
+            'following': True,
+            'notify_email': follow.notify_email,
+            'notify_in_app': follow.notify_in_app,
+            'notify_whatsapp': follow.notify_whatsapp,
+        })
+
+    def delete(self, request, pk):
+        deleted, _ = FollowedOrganizer.objects.filter(user=request.user, organizer_id=pk).delete()
+        return Response({'following': False, 'deleted': bool(deleted)})
+
+
+class FollowUnsubscribeView(APIView):
+    """GET/POST /api/follow/unsubscribe/?token=... - stop following one organiser."""
+    permission_classes = [permissions.AllowAny]
+
+    def _resolve(self, data):
+        from core.utils.follow import read_follow_unsubscribe_token
+        token = data.get('token', '')
+        parsed = read_follow_unsubscribe_token(token)
+        if not parsed:
+            return None, None
+        user_id, organizer_id = parsed
+        return FollowedOrganizer.objects.filter(user_id=user_id, organizer_id=organizer_id).select_related('organizer').first(), organizer_id
+
+    def get(self, request):
+        follow, _ = self._resolve(request.query_params)
+        if not follow:
+            return Response({'detail': 'This unfollow link is invalid or has expired.'}, status=status.HTTP_400_BAD_REQUEST)
+        return Response({
+            'following': True,
+            'organizer_name': follow.organizer.company_name or 'this organiser',
+            'organizer_id': follow.organizer_id,
+        })
+
+    def post(self, request):
+        follow, org_id = self._resolve(request.data)
+        if not follow:
+            return Response({'detail': 'This unfollow link is invalid or has expired.'}, status=status.HTTP_400_BAD_REQUEST)
+        name = follow.organizer.company_name or 'This organiser'
+        follow.delete()
+        return Response({'following': False, 'organizer_id': org_id, 'organizer_name': name, 'detail': f'You are no longer following {name}.'})
+
+
 class FollowedOrganizerListView(APIView):
     """
     GET /api/followed-organizers/

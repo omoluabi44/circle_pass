@@ -3,7 +3,7 @@ from rest_framework import serializers
 from djoser.serializers import UserCreateSerializer as BaseUserCreateSerializer, UserSerializer as BaseUserSerializer
 from core.models import (
     User, OrganizerProfile, Event, TicketType, Order, OrderItem, Ticket, EventCategory, Venue,
-    OrganizerWallet, WalletTransaction, Payout, SavedEvent, FollowedOrganizer
+    OrganizerWallet, WalletTransaction, Payout, SavedEvent, FollowedOrganizer, EventLineupMember
 )
 
 
@@ -281,6 +281,16 @@ class VenueSerializer(serializers.ModelSerializer):
 # ==========================================
 # EVENT SERIALIZERS
 # ==========================================
+class EventLineupMemberSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = EventLineupMember
+        fields = (
+            'id', 'section_name', 'role', 'name', 'bio', 'photo',
+            'x_url', 'instagram_url', 'linkedin_url', 'facebook_url',
+            'whatsapp_url', 'website_url', 'sort_order',
+        )
+
+
 class EventSerializer(serializers.ModelSerializer):
     organizer_name = serializers.CharField(source='organizer.company_name', read_only=True)
     organizer_instagram = serializers.CharField(source='organizer.instagram_handle', read_only=True)
@@ -299,6 +309,12 @@ class EventSerializer(serializers.ModelSerializer):
 
     is_followed = serializers.SerializerMethodField()
     follower_count = serializers.SerializerMethodField()
+    lineup_members = serializers.SerializerMethodField()
+
+    def get_lineup_members(self, obj):
+        from core.models import EventLineupMember
+        qs = EventLineupMember.objects.filter(event=obj).order_by('sort_order', 'id')
+        return EventLineupMemberSerializer(qs, many=True).data
 
     class Meta:
         model = Event
@@ -310,7 +326,8 @@ class EventSerializer(serializers.ModelSerializer):
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
             'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts',
-            'meeting_platform', 'link_release', 'link_release_hours', 'meeting_link', 'meeting_passcode', 'meeting_notes'
+            'meeting_platform', 'link_release', 'link_release_hours', 'meeting_link', 'meeting_passcode', 'meeting_notes',
+            'lineup_members'
         )
 
     def _is_event_manager(self, obj):
@@ -467,6 +484,7 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
     slug = serializers.CharField(required=False, allow_blank=True, max_length=100)
     latitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True, write_only=True)
     longitude = serializers.DecimalField(max_digits=9, decimal_places=6, required=False, allow_null=True, write_only=True)
+    lineup_members = serializers.JSONField(write_only=True, required=False)
 
     class Meta:
         model = Event
@@ -478,7 +496,7 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             'personalized_dp_enabled', 'sales_paused', 'waitlist_enabled',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'meeting_link', 'meeting_platform', 'meeting_passcode', 'meeting_notes',
-            'link_release', 'link_release_hours',
+            'link_release', 'link_release_hours', 'lineup_members',
         )
 
     def validate_meeting_link(self, value):
@@ -640,10 +658,47 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             except json.JSONDecodeError:
                 pass
 
+        lineup_val = clean_data.get('lineup_members')
+        if lineup_val is not None and isinstance(lineup_val, str):
+            import json
+            try:
+                clean_data['lineup_members'] = json.loads(lineup_val)
+            except json.JSONDecodeError:
+                clean_data.pop('lineup_members', None)
+
         return super().to_internal_value(clean_data)
+
+    def _sync_lineup_members(self, event, members):
+        from core.models import EventLineupMember
+        EventLineupMember.objects.filter(event=event).delete()
+        if not isinstance(members, list):
+            return
+        url_fields = ('photo', 'x_url', 'instagram_url', 'linkedin_url', 'facebook_url', 'whatsapp_url', 'website_url')
+        created = 0
+        for m in members:
+            if not isinstance(m, dict):
+                continue
+            name = ' '.join(str(m.get('name') or '').split()).strip()[:150]
+            if not name:
+                continue
+            data = {
+                'event': event,
+                'section_name': (' '.join(str(m.get('section_name') or '').split()) or 'Lineup')[:80],
+                'role': ' '.join(str(m.get('role') or '').split()).strip()[:80],
+                'name': name,
+                'bio': str(m.get('bio') or '').strip()[:2000],
+                'sort_order': created,
+            }
+            for field in url_fields:
+                data[field] = str(m.get(field) or '').strip()[:500]
+            EventLineupMember.objects.create(**data)
+            created += 1
+            if created >= 100:
+                break
 
     def create(self, validated_data):
         ticket_types_data = validated_data.pop('ticket_types', [])
+        lineup_members_data = validated_data.pop('lineup_members', None)
         venue_name = validated_data.pop('venue_name', None)
         category_name = validated_data.pop('category_name', None)
         latitude = validated_data.pop('latitude', None)
@@ -685,10 +740,13 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         for idx, ticket_data in enumerate(ticket_types_data):
             ticket_data.setdefault('sort_order', idx)
             TicketType.objects.create(event=event, **ticket_data)
+        if lineup_members_data is not None:
+            self._sync_lineup_members(event, lineup_members_data)
         return event
 
     def update(self, instance, validated_data):
         ticket_types_data = validated_data.pop('ticket_types', None)
+        lineup_members_data = validated_data.pop('lineup_members', None)
         venue_name = validated_data.pop('venue_name', None)
         category_name = validated_data.pop('category_name', None)
         latitude = validated_data.pop('latitude', None)
@@ -751,6 +809,9 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
                     instance.ticket_types.filter(id=ticket_id).update(**ticket_data)
                 else:
                     TicketType.objects.create(event=instance, **ticket_data)
+
+        if lineup_members_data is not None:
+            self._sync_lineup_members(instance, lineup_members_data)
 
         return instance
 
@@ -1135,7 +1196,7 @@ class FollowedOrganizerSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = FollowedOrganizer
-        fields = ('id', 'organizer_id', 'company_name', 'is_verified', 'follower_count', 'upcoming_event_count', 'followed_at')
+        fields = ('id', 'organizer_id', 'company_name', 'is_verified', 'follower_count', 'upcoming_event_count', 'followed_at', 'notify_email', 'notify_in_app', 'notify_whatsapp')
         read_only_fields = fields
 
     def get_follower_count(self, obj):

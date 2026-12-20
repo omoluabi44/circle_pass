@@ -89,6 +89,9 @@ export default function OrganizerDashboard() {
           <div>
             <p className="text-muted-foreground text-sm font-medium mb-2">Total Followers</p>
             <h2 className="text-3xl font-bold text-foreground mb-2">{data?.followers_count || 0}</h2>
+            <p className="text-xs text-success font-medium">
+              +{data?.followers_new_7d || 0} in the last 7 days · +{data?.followers_new_30d || 0} in 30 days
+            </p>
           </div>
           <Link href="/organizer/contacts" className="text-xs text-primary font-bold hover:underline mt-3">
             View followers list →

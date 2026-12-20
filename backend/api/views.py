@@ -571,9 +571,9 @@ class EventViewSet(viewsets.ModelViewSet):
                 return Event.objects.filter(
                     Q(organizer__user=user) |
                     Q(event_team_members__user=user, event_team_members__status='ACTIVE') |
-                    Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'])
+                    (Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) & Q(is_hidden=False))
                 ).distinct()
-            return Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'])
+            return Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'], is_hidden=False)
 
         if user.is_authenticated and not is_public:
             # The organizer workspace is personal: it only ever lists events you
@@ -588,10 +588,10 @@ class EventViewSet(viewsets.ModelViewSet):
             if user.is_authenticated and (is_admin_user(user) or getattr(user, 'role', '') == 'ORGANIZER'):
                 # If public request but authenticated as organizer/admin, let them see public events PLUS their own drafts
                 qs = Event.objects.filter(
-                    Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) | Q(organizer__user=user)
+                    (Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) & Q(is_hidden=False)) | Q(organizer__user=user)
                 ).order_by(F('start_time').asc(nulls_last=True), 'id')
             else:
-                qs = Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']).order_by(
+                qs = Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'], is_hidden=False).order_by(
                     F('start_time').asc(nulls_last=True), 'id'
                 )
 
@@ -818,6 +818,24 @@ class EventViewSet(viewsets.ModelViewSet):
                 sort_order=tt.sort_order,
             )
 
+        from core.models import EventLineupMember
+        for member in source.lineup_members.all():
+            EventLineupMember.objects.create(
+                event=new_event,
+                section_name=member.section_name,
+                role=member.role,
+                name=member.name,
+                bio=member.bio,
+                photo=member.photo,
+                x_url=member.x_url,
+                instagram_url=member.instagram_url,
+                linkedin_url=member.linkedin_url,
+                facebook_url=member.facebook_url,
+                whatsapp_url=member.whatsapp_url,
+                website_url=member.website_url,
+                sort_order=member.sort_order,
+            )
+
         for field in source.custom_fields.all():
             EventCustomField.objects.create(
                 event=new_event,
@@ -848,6 +866,22 @@ class EventViewSet(viewsets.ModelViewSet):
             data['description'] = source.description or ''
         if 'lineup' in parts:
             data['lineup'] = source.lineup or ''
+            data['lineup_members'] = [
+                {
+                    'section_name': m.section_name,
+                    'role': m.role,
+                    'name': m.name,
+                    'bio': m.bio,
+                    'photo': m.photo,
+                    'x_url': m.x_url,
+                    'instagram_url': m.instagram_url,
+                    'linkedin_url': m.linkedin_url,
+                    'facebook_url': m.facebook_url,
+                    'whatsapp_url': m.whatsapp_url,
+                    'website_url': m.website_url,
+                }
+                for m in source.lineup_members.all()
+            ]
         if 'event_tags' in parts:
             data['age_restriction'] = source.age_restriction or ''
             data['dress_code'] = source.dress_code or ''

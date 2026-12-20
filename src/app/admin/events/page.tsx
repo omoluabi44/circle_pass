@@ -20,12 +20,16 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
   }
 
   const params = await searchParams;
-  const tab = params.tab || "all";
+  const tab = (params.tab || "all").toLowerCase();
   let filteredEvents = events;
-  if (tab === "pending") {
-    filteredEvents = events.filter((e: any) => e.status === "UNDER_REVIEW");
+  if (tab === "draft") {
+    filteredEvents = events.filter((e: any) => e.status === "DRAFT");
   } else if (tab === "live") {
     filteredEvents = events.filter((e: any) => e.status === "PUBLISHED" || e.status === "LIVE");
+  } else if (tab === "completed") {
+    filteredEvents = events.filter((e: any) => e.status === "COMPLETED");
+  } else if (tab === "cancelled") {
+    filteredEvents = events.filter((e: any) => e.status === "CANCELLED");
   }
 
   return (
@@ -33,7 +37,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
       <header className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4">
         <div>
           <h1 className="text-3xl font-bold mb-2">Event Management</h1>
-          <p className="text-muted-foreground">Manage all events, pending reviews, and publications from this central hub.</p>
+          <p className="text-muted-foreground">Manage all events on CirclePass: review, hide, feature, cancel or download flyers.</p>
         </div>
       </header>
 
@@ -45,21 +49,28 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
           All Events
         </Link>
         <Link 
-          href="/admin/events?tab=pending" 
-          className={`px-4 py-2 rounded-lg text-sm font-medium flex items-center gap-2 ${tab === 'pending' ? 'bg-amber-500 text-white' : 'hover:bg-secondary'}`}
-        >
-          Needs Review
-          {events.filter((e: any) => e.status === "UNDER_REVIEW").length > 0 && (
-            <span className="bg-white/20 px-2 py-0.5 rounded-full text-xs">
-              {events.filter((e: any) => e.status === "UNDER_REVIEW").length}
-            </span>
-          )}
-        </Link>
-        <Link 
           href="/admin/events?tab=live" 
           className={`px-4 py-2 rounded-lg text-sm font-medium ${tab === 'live' ? 'bg-success text-white' : 'hover:bg-secondary'}`}
         >
-          Live/Published
+          Published
+        </Link>
+        <Link
+          href="/admin/events?tab=draft"
+          className={`px-4 py-2 rounded-lg text-sm font-medium ${tab === 'draft' ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}
+        >
+          Draft
+        </Link>
+        <Link
+          href="/admin/events?tab=completed"
+          className={`px-4 py-2 rounded-lg text-sm font-medium ${tab === 'completed' ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}
+        >
+          Completed
+        </Link>
+        <Link
+          href="/admin/events?tab=cancelled"
+          className={`px-4 py-2 rounded-lg text-sm font-medium ${tab === 'cancelled' ? 'bg-primary text-primary-foreground' : 'hover:bg-secondary'}`}
+        >
+          Cancelled
         </Link>
       </div>
 
@@ -91,13 +102,16 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                   </td>
                   <td className="px-4 py-3">
                     <span className={`px-2 py-1 rounded-full text-xs font-bold ${
-                      (e.status === 'PUBLISHED' || e.status === 'LIVE') ? 'bg-success/10 text-success' : 
-                      e.status === 'UNDER_REVIEW' ? 'bg-amber-500/10 text-amber-600' : 
-                      e.status === 'REJECTED' ? 'bg-destructive/10 text-destructive' : 
+                      (e.status === 'PUBLISHED' || e.status === 'LIVE') ? 'bg-success/10 text-success' :
+                      e.status === 'COMPLETED' ? 'bg-secondary text-foreground' :
+                      e.status === 'CANCELLED' ? 'bg-destructive/10 text-destructive' :
                       'bg-primary/10 text-primary'
                     }`}>
-                      {e.status}
+                      {e.status === 'LIVE' ? 'PUBLISHED' : e.status}
                     </span>
+                    {e.is_hidden && (
+                      <span className="ml-1 px-2 py-1 rounded-full text-[10px] font-bold bg-amber-500/10 text-amber-600">HIDDEN</span>
+                    )}
                   </td>
                   <td className="px-4 py-3 text-right flex items-center justify-end h-full min-h-[3.5rem] gap-2">
                     <Link href={`/admin/events/${e.id}/edit`} className="px-3 py-1.5 bg-primary/10 text-primary hover:bg-primary/20 text-xs font-bold rounded-lg transition-colors">
@@ -106,6 +120,11 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                     <Link href={`/e/${e.slug || e.id}`} target="_blank" className="px-3 py-1.5 bg-secondary text-foreground text-xs font-bold rounded-lg hover:bg-secondary/80 transition-colors">
                       View
                     </Link>
+                    {e.cover_image && (
+                      <a href={e.cover_image} target="_blank" rel="noopener noreferrer" className="px-3 py-1.5 bg-secondary text-foreground text-xs font-bold rounded-lg hover:bg-secondary/80 transition-colors">
+                        Flyer
+                      </a>
+                    )}
                     {session.accessToken && (
                       <ClientEventButtons 
                         id={e.id} 
@@ -113,6 +132,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                         status={e.status} 
                         title={e.title}
                         organizerName={e.organizer_name}
+                        isHidden={Boolean(e.is_hidden)}
                       />
                     )}
                   </td>

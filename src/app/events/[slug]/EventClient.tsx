@@ -7,6 +7,7 @@ import { QRCodeCanvas } from "qrcode.react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { EventImage } from "@/components/ui/EventImage";
 import { AddToCalendarButton } from "@/components/events/AddToCalendarButton";
+import { EventLineup } from "@/components/events/EventLineup";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { toggleSaveEvent, toggleFollowOrganizer } from "@/lib/api/engagement";
@@ -607,6 +608,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   {event.description}
                 </div>
               </div>
+            )}
+
+            {Array.isArray((event as any).lineup_members) && (event as any).lineup_members.length > 0 && (
+              <EventLineup members={(event as any).lineup_members} />
             )}
 
             {/* Event Guidelines: Lineup, Age Restriction, Dress Code */}

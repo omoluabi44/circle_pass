@@ -835,21 +835,28 @@ def notify_followers_new_event(event):
         user = follow.user
         if not user or not user.email:
             continue
-        try:
-            Notification.objects.create(
-                user=user,
-                type='EVENT',
-                title=title,
-                message=f"{event.title} - {date_display}" + (f" - {venue}" if venue else ""),
-            )
-        except Exception:
-            logger.exception('Could not create follower notification')
+        if getattr(follow, 'notify_in_app', True):
+            try:
+                Notification.objects.create(
+                    user=user,
+                    type='EVENT',
+                    title=title,
+                    message=f"{event.title} - {date_display}" + (f" - {venue}" if venue else ""),
+                )
+            except Exception:
+                logger.exception('Could not create follower notification')
 
+        if not getattr(follow, 'notify_email', True):
+            continue
         email = (user.email or '').strip()
         if not email or is_email_opted_out(email):
             continue
         first_name = (user.first_name or '').strip() or 'there'
-        unsub = unsubscribe_url(email)
+        try:
+            from core.utils.follow import follow_unsubscribe_url
+            unsub = follow_unsubscribe_url(user.id, event.organizer_id)
+        except Exception:
+            unsub = unsubscribe_url(email)
         try:
             image_html = ''
             cover = getattr(event, 'cover_image', '') or ''

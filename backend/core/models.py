@@ -176,6 +176,7 @@ class Event(models.Model):
     link_release_hours = models.PositiveIntegerField(default=1)
     meeting_link_sent_at = models.DateTimeField(null=True, blank=True)
     self_checkin_enabled = models.BooleanField(default=False)
+    is_hidden = models.BooleanField(default=False, help_text='Hidden from public lists and pages by CirclePass admin')
     absorb_fees = models.BooleanField(
         default=False,
         help_text='If True, organizer absorbs the 5% CirclePass fee. If False, buyer pays it.',
@@ -210,6 +211,29 @@ class Event(models.Model):
                 return f"{self.city}, {self.country}"
             return self.city
         return "Location TBA"
+
+class EventLineupMember(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='lineup_members')
+    section_name = models.CharField(max_length=80, default='Lineup')
+    role = models.CharField(max_length=80, blank=True, default='')
+    name = models.CharField(max_length=150)
+    bio = models.TextField(blank=True, default='')
+    photo = models.URLField(max_length=500, blank=True, default='')
+    x_url = models.URLField(max_length=500, blank=True, default='')
+    instagram_url = models.URLField(max_length=500, blank=True, default='')
+    linkedin_url = models.URLField(max_length=500, blank=True, default='')
+    facebook_url = models.URLField(max_length=500, blank=True, default='')
+    whatsapp_url = models.URLField(max_length=500, blank=True, default='')
+    website_url = models.URLField(max_length=500, blank=True, default='')
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+
+    def __str__(self):
+        return f'{self.name} ({self.event_id})'
+
 
 class EventSlugAlias(models.Model):
     """Old event links that should keep resolving after a slug change."""
@@ -652,6 +676,9 @@ class SavedEvent(models.Model):
 class FollowedOrganizer(models.Model):
     user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='followed_organizers')
     organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='followers')
+    notify_email = models.BooleanField(default=True)
+    notify_in_app = models.BooleanField(default=True)
+    notify_whatsapp = models.BooleanField(default=False)
     created_at = models.DateTimeField(auto_now_add=True)
 
     class Meta:

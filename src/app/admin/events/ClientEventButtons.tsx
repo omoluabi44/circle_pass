@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { approveEvent, rejectEvent, deleteAdminEvent } from "@/lib/api/admin";
-import { CheckCircle, XCircle, Trash2, Loader2, ArrowRightLeft } from "lucide-react";
+import { CheckCircle, XCircle, Trash2, Loader2, ArrowRightLeft, EyeOff, Eye } from "lucide-react";
+import { API_URL } from "@/lib/api/config";
 import { useRouter } from "next/navigation";
 import TransferEventModal from "@/components/admin/TransferEventModal";
 
@@ -12,12 +13,14 @@ export default function ClientEventButtons({
   status,
   title,
   organizerName,
+  isHidden = false,
 }: { 
   id: number; 
   token: string; 
   status?: string;
   title?: string;
   organizerName?: string;
+  isHidden?: boolean;
 }) {
   const [loading, setLoading] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -49,6 +52,24 @@ export default function ClientEventButtons({
     }
   };
 
+  const handleToggleHidden = async () => {
+    const next = !isHidden;
+    if (!confirm(next ? "Hide this event from the public site?" : "Show this event on the public site again?")) return;
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/admin/events/${id}/toggle_hidden/`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Failed to update visibility");
+      router.refresh();
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Failed to update visibility");
+    } finally {
+      setLoading(false);
+    }
+  };
+
   const handleDelete = async () => {
     if (!confirm("Are you sure you want to permanently delete this event? This action cannot be undone.")) return;
     setLoading(true);
@@ -69,6 +90,15 @@ export default function ClientEventButtons({
   return (
     <>
       <div className="flex items-center gap-1.5">
+        {/* Hide / Unhide */}
+        <button
+          type="button"
+          onClick={handleToggleHidden}
+          title={isHidden ? "Show event publicly" : "Hide event from public site"}
+          className="p-1.5 bg-secondary hover:bg-secondary/80 text-foreground rounded-lg transition-colors"
+        >
+          {isHidden ? <Eye className="w-4 h-4" /> : <EyeOff className="w-4 h-4" />}
+        </button>
         {/* Transfer Button */}
         <button
           type="button"

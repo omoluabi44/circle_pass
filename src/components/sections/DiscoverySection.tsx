@@ -2,9 +2,12 @@
 
 import { useState, useEffect, useRef } from "react";
 import Link from "next/link";
-import { MapPin, Calendar } from "lucide-react";
+import { MapPin, Calendar, Bookmark, LayoutGrid, CalendarDays } from "lucide-react";
 import { EventImage } from "@/components/ui/EventImage";
 import { NIGERIAN_STATES } from "@/app/events/EventSearchBar";
+import { useSession } from "@/context/AuthContext";
+import { toggleSaveEvent } from "@/lib/api/engagement";
+import { toast } from "react-hot-toast";
 
 interface DiscoverySectionProps {
   limit?: number;
@@ -47,7 +50,62 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
   );
   const [events, setEvents] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+  const [savedIds, setSavedIds] = useState<Record<number, boolean>>({});
+  const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
+  const [calendarDate, setCalendarDate] = useState<string>(() => {
+    const d = new Date();
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
+    const get = (t: string) => parts.find(p => p.type === t)?.value || "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  });
+  const { data: session } = useSession();
   const resultsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const token = (session as any)?.accessToken;
+    if (!token) return;
+    let cancelled = false;
+    (async () => {
+      try {
+        const { API_URL } = await import("@/lib/api/config");
+        const res = await fetch(`${API_URL}/saved-events/`, {
+          headers: { Authorization: `Bearer ${token}` },
+          cache: "no-store",
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const list = Array.isArray(data) ? data : (data.results || []);
+        if (cancelled) return;
+        const map: Record<number, boolean> = {};
+        list.forEach((row: any) => {
+          const evId = row?.event?.id ?? row?.event;
+          if (evId) map[Number(evId)] = true;
+        });
+        setSavedIds(map);
+      } catch {
+        // ignore
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [session]);
+
+  const handleToggleSave = async (e: React.MouseEvent, eventId: number) => {
+    e.preventDefault();
+    e.stopPropagation();
+    const token = (session as any)?.accessToken;
+    if (!token) {
+      window.location.href = "/login?callbackUrl=/events";
+      return;
+    }
+    try {
+      const res: any = await toggleSaveEvent(eventId, token);
+      const nowSaved = res?.saved !== undefined ? Boolean(res.saved) : !savedIds[eventId];
+      setSavedIds(prev => ({ ...prev, [eventId]: nowSaved }));
+      toast.success(nowSaved ? "Event saved." : "Event removed from saved.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not save this event.");
+    }
+  };
 
   useEffect(() => {
     if (tabParam === "past" || tabParam === "upcoming") {
@@ -98,6 +156,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
             title: e.title,
             startTime: startDate.getTime(),
             endTime: new Date(e.end_time).getTime(),
+            startDateLagos: new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).format(startDate),
             date: `${dateStr}, ${time}`,
             location: e.venue?.name || e.venue?.location || e.location_name || e.city || (e.is_online ? 'Online' : 'Venue to be announced'),
             venueName: e.venue?.name || '',
@@ -278,13 +337,49 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
           ))}
         </div>
 
+        {/* View toggle: list or calendar */}
+        <div className="flex flex-wrap items-center justify-center gap-2 mb-6 w-full max-w-4xl">
+          <button
+            type="button"
+            onClick={() => setViewMode("list")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition ${viewMode === "list" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground border-border hover:text-foreground"}`}
+          >
+            <LayoutGrid className="w-3.5 h-3.5" /> List
+          </button>
+          <button
+            type="button"
+            onClick={() => setViewMode("calendar")}
+            className={`inline-flex items-center gap-2 px-4 py-2 rounded-full text-xs font-bold border transition ${viewMode === "calendar" ? "bg-primary text-primary-foreground border-primary" : "bg-card text-muted-foreground border-border hover:text-foreground"}`}
+          >
+            <CalendarDays className="w-3.5 h-3.5" /> Calendar
+          </button>
+        </div>
+
+        {viewMode === "calendar" && (
+          <div className="w-full max-w-4xl mb-6 bg-card border border-border rounded-2xl p-4">
+            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
+              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground" htmlFor="explore-calendar-date">Pick a date</label>
+              <input
+                id="explore-calendar-date"
+                type="date"
+                value={calendarDate}
+                onChange={(e) => setCalendarDate(e.target.value)}
+                className="px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm"
+              />
+              <span className="text-xs text-muted-foreground">
+                {filteredEvents.filter(ev => ev.startDateLagos === calendarDate).length} event(s) on this day
+              </span>
+            </div>
+          </div>
+        )}
+
         {/* Events Grid */}
         <div className="w-full max-w-4xl mb-12">
           {isLoading ? (
             <div className="text-center py-10 text-muted-foreground">Loading...</div>
           ) : filteredEvents.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6 w-full">
-              {filteredEvents.map(event => (
+              {(viewMode === "calendar" ? filteredEvents.filter(ev => ev.startDateLagos === calendarDate) : filteredEvents).map(event => (
                 <Link
                   href={`/e/${event.slug}`}
                   key={event.id}
@@ -325,9 +420,23 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                       alt={event.title}
                       sizes="(max-width: 768px) 100px, 130px"
                     />
+                    <button
+                      type="button"
+                      onClick={(e) => handleToggleSave(e, event.id)}
+                      aria-label={savedIds[event.id] ? "Unsave event" : "Save event"}
+                      title={savedIds[event.id] ? "Unsave Event" : "Save Event"}
+                      className="absolute top-1.5 right-1.5 p-1.5 rounded-full bg-black/45 text-white hover:bg-black/65 transition z-10"
+                    >
+                      <Bookmark className={`w-3.5 h-3.5 ${savedIds[event.id] ? "fill-white" : ""}`} />
+                    </button>
                   </div>
                 </Link>
               ))}
+            </div>
+          ) : viewMode === "calendar" && filteredEvents.length > 0 ? (
+            <div className="text-center py-16 text-muted-foreground">
+              <p className="text-lg font-semibold text-foreground mb-2">No events on this day</p>
+              <p className="text-sm">Pick another date above to see events happening that day.</p>
             </div>
           ) : qParam ? (
             <div className="text-center py-20 text-muted-foreground">

@@ -28,7 +28,24 @@ export interface TicketType {
   sort_order: number;
 }
 
+export interface EventLineupMember {
+  id?: number;
+  section_name?: string;
+  role?: string;
+  name: string;
+  bio?: string;
+  photo?: string;
+  x_url?: string;
+  instagram_url?: string;
+  linkedin_url?: string;
+  facebook_url?: string;
+  whatsapp_url?: string;
+  website_url?: string;
+  sort_order?: number;
+}
+
 export interface Event {
+  lineup_members?: EventLineupMember[];
   id: number;
   organizer: number;
   organizer_name: string;

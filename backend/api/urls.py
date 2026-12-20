@@ -35,6 +35,7 @@ from .views_inbox import OrganizerInboxView, SendMessageToOrganizerView
 from .views_engagement import (
     SaveEventToggleView, SavedEventListView,
     FollowOrganizerToggleView, FollowedOrganizerListView,
+    FollowPreferencesView, FollowUnsubscribeView,
 )
 from .views_attendee import AttendeeProfileView, AttendeeDashboardView
 from .views_auth import EmailLoginView
@@ -228,6 +229,8 @@ urlpatterns = [
     path('events/<int:pk>/save/', SaveEventToggleView.as_view(), name='save_event'),
     path('saved-events/', SavedEventListView.as_view(), name='saved_events'),
     path('organizers/<int:pk>/follow/', FollowOrganizerToggleView.as_view(), name='follow_organizer'),
+    path('organizers/<int:pk>/follow-prefs/', FollowPreferencesView.as_view(), name='follow_prefs'),
+    path('follow/unsubscribe/', FollowUnsubscribeView.as_view(), name='follow_unsubscribe'),
     path('followed-organizers/', FollowedOrganizerListView.as_view(), name='followed_organizers'),
     
     # Attendee Messaging
