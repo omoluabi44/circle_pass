@@ -12,6 +12,10 @@ from rest_framework_simplejwt.tokens import RefreshToken
 from rest_framework.decorators import api_view, permission_classes
 from rest_framework.permissions import AllowAny
 
+import logging
+
+logger = logging.getLogger(__name__)
+
 
 def _get_or_create_google_user(email, role):
     """Fetch or create a user for a Google sign-in without ever raising a 500.
