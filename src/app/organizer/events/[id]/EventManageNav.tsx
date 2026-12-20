@@ -12,7 +12,8 @@ import {
   Percent, 
   Settings, 
   Edit,
-  Clock
+  Clock,
+  Image as ImageIcon
 } from "lucide-react";
 
 export default function EventManageNav({ eventId }: { eventId: string }) {
@@ -28,6 +29,7 @@ export default function EventManageNav({ eventId }: { eventId: string }) {
     { name: "PassControl", href: `/organizer/events/${eventId}/passcontrol`, icon: ScanLine },
     { name: "Promotions", href: `/organizer/events/${eventId}/promotions`, icon: Percent },
     { name: "Announcements", href: `/organizer/events/${eventId}/announcements`, icon: Megaphone },
+    { name: "Gallery", href: `/organizer/events/${eventId}/gallery`, icon: ImageIcon },
     { name: "Analytics", href: `/organizer/events/${eventId}/analytics`, icon: BarChart },
     { name: "Settings", href: `/organizer/events/${eventId}/settings`, icon: Settings },
   ];

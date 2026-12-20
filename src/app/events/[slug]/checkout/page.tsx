@@ -47,7 +47,8 @@ export default function CheckoutPage() {
       try {
         const headers: Record<string, string> = {};
         if ((session as any)?.accessToken) headers.Authorization = `Bearer ${(session as any).accessToken}`;
-        const res = await fetch(`${API_URL}/events/?slug=${slug}`, { cache: 'no-store', headers });
+        const accessParam = new URLSearchParams(window.location.search).get("access") || "";
+        const res = await fetch(`${API_URL}/events/?slug=${slug}${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}`, { cache: 'no-store', headers });
         if (!res.ok) throw new Error("Event not found");
         const data = await res.json();
         const eventData = Array.isArray(data) ? data[0] : (data.results ? data.results[0] : data);

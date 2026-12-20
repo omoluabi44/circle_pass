@@ -1,6 +1,6 @@
 from django.urls import path, include
 from rest_framework.routers import DefaultRouter
-from .views import StubView, OrganizerProfileViewSet, CustomUserViewSet, EventViewSet, EventCategoryViewSet, OrganizerVerificationView, google_auth, PublicOrganizerProfileView, VerifyCodeView, OrganizerOnboardingView
+from .views import PrivateEventAccessView, StubView, OrganizerProfileViewSet, CustomUserViewSet, EventViewSet, EventCategoryViewSet, OrganizerVerificationView, google_auth, PublicOrganizerProfileView, VerifyCodeView, OrganizerOnboardingView
 from .views_waitlist import (
     WaitlistEntryCreateView,
     OrganizerWaitlistListView,
@@ -45,7 +45,11 @@ from .views_referral import EventReferralListCreateView, EventReferralDetailView
 from .views_announcement import EventAnnouncementListCreateView
 from .views_custom_fields import EventCustomFieldListCreateView, EventCustomFieldDetailView, PublicEventCustomFieldListView
 from .views_newsletter import NewsletterSubscribeView, AdminNewsletterSubscribersView, AdminNewsletterCampaignsView
-from .views_upload import PresignedUrlView
+from .views_upload import PresignedUrlView, GalleryUploadUrlView
+from .views_gallery import (
+    EventGalleryView, EventGalleryQueueView, EventGalleryModerateView,
+    EventGalleryReportView, EventGalleryDownloadView, AdminReportedGalleryView,
+)
 
 from .views_admin import (
     AdminOverviewView, AdminUserViewSet, AdminOrganizerVerificationViewSet,
@@ -139,6 +143,14 @@ urlpatterns = [
     path('payments/reconcile/', ReconcilePaymentsView.as_view(), name='payments_reconcile'),
     
     # Check-in
+    path('gallery/upload-url/', GalleryUploadUrlView.as_view(), name='gallery_upload_url'),
+    path('events/<int:event_id>/gallery/', EventGalleryView.as_view(), name='event_gallery'),
+    path('events/<int:event_id>/gallery/queue/', EventGalleryQueueView.as_view(), name='event_gallery_queue'),
+    path('events/<int:event_id>/gallery/download/', EventGalleryDownloadView.as_view(), name='event_gallery_download'),
+    path('events/<int:event_id>/gallery/<int:pk>/moderate/', EventGalleryModerateView.as_view(), name='event_gallery_moderate'),
+    path('gallery/<int:pk>/report/', EventGalleryReportView.as_view(), name='gallery_report'),
+    path('admin/gallery/reported/', AdminReportedGalleryView.as_view(), name='admin_reported_gallery'),
+    path('events/<str:slug>/private-access/', PrivateEventAccessView.as_view(), name='private_event_access'),
     path('check-in/scan/', CheckInScanView.as_view(), name='checkin_scan'),
     path('check-in/search/', CheckInManualSearchView.as_view(), name='checkin_search'),
     path('check-in/stats/', CheckInStatsView.as_view(), name='checkin_stats'),

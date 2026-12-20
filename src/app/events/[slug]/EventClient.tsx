@@ -2,12 +2,13 @@
 
 import { useState, useEffect, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Music2, Link as LinkIcon, MessageCircle, QrCode, Mic2, Sparkles, ShieldAlert, Shirt, Image as ImageIcon } from "lucide-react";
+import { Calendar, MapPin, Clock, Share2, Ticket, ArrowLeft, Users, Bookmark, Music2, Link as LinkIcon, MessageCircle, QrCode, Mic2, Sparkles, ShieldAlert, ShieldCheck, Shirt, Image as ImageIcon } from "lucide-react";
 import { QRCodeCanvas } from "qrcode.react";
 import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { EventImage } from "@/components/ui/EventImage";
 import { AddToCalendarButton } from "@/components/events/AddToCalendarButton";
 import { EventLineup } from "@/components/events/EventLineup";
+import { EventGallery } from "@/components/events/EventGallery";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { toggleSaveEvent, toggleFollowOrganizer } from "@/lib/api/engagement";
@@ -150,13 +151,52 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   const [messageText, setMessageText] = useState("");
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [checkoutQuery, setCheckoutQuery] = useState("");
+  const [accessCode, setAccessCode] = useState("");
+  const [passwordUnlocked, setPasswordUnlocked] = useState(false);
+  const [privatePassword, setPrivatePassword] = useState("");
+  const [privatePasswordError, setPrivatePasswordError] = useState("");
+  const [verifyingPassword, setVerifyingPassword] = useState(false);
 
-  // Carry promoter/affiliate `?ref=` codes through to checkout so sales are
-  // attributed to the right discount/referral code.
+  // Carry promoter/affiliate `?ref=` and private event `?access=` codes through.
   useEffect(() => {
-    const ref = new URLSearchParams(window.location.search).get("ref");
-    if (ref) setCheckoutQuery(`?ref=${encodeURIComponent(ref)}`);
+    const sp = new URLSearchParams(window.location.search);
+    const ref = sp.get("ref");
+    const access = sp.get("access") || "";
+    const q = new URLSearchParams();
+    if (ref) q.set("ref", ref);
+    if (access) q.set("access", access);
+    const qs = q.toString();
+    if (qs) setCheckoutQuery(`?${qs}`);
+    if (access) setAccessCode(access);
   }, []);
+
+  const handlePrivateUnlock = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setVerifyingPassword(true);
+    setPrivatePasswordError("");
+    try {
+      const res = await fetch(`${API_URL}/events/${slug}/private-access/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ password: privatePassword }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "That password is not correct.");
+      if (data.private_code) {
+        setAccessCode(data.private_code);
+        setCheckoutQuery((prev) => {
+          const sp = new URLSearchParams(prev.startsWith("?") ? prev.slice(1) : prev);
+          sp.set("access", data.private_code);
+          return `?${sp.toString()}`;
+        });
+      }
+      setPasswordUnlocked(true);
+    } catch (err: any) {
+      setPrivatePasswordError(err?.message || "That password is not correct.");
+    } finally {
+      setVerifyingPassword(false);
+    }
+  };
 
   const checkoutHref = `/events/${slug}/checkout${checkoutQuery}`;
 
@@ -185,9 +225,11 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
         if (session?.accessToken) {
           headers['Authorization'] = `Bearer ${session.accessToken}`;
         }
-        let res = await fetch(`${API_URL}/events/?slug=${slug}&public=true`, { cache: 'no-store', headers });
+        const accessParam = new URLSearchParams(window.location.search).get("access") || "";
+        const eventUrl = `${API_URL}/events/?slug=${slug}&public=true${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}`;
+        let res = await fetch(eventUrl, { cache: 'no-store', headers });
         if (res.status === 401 && headers['Authorization']) {
-            res = await fetch(`${API_URL}/events/?slug=${slug}&public=true`, { cache: 'no-store' });
+            res = await fetch(eventUrl, { cache: 'no-store' });
         }
         if (!res.ok) throw new Error("Event not found");
         const data = await res.json();
@@ -355,6 +397,40 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     : lowestPrice === 0
     ? "Free and paid tickets"
     : `From ₦${(lowestPrice / 100).toLocaleString()}`;
+
+  if (event && event.requires_password && !passwordUnlocked) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center px-4 py-16">
+        <div className="w-full max-w-md bg-card border border-border rounded-3xl p-8 shadow-sm text-center space-y-4">
+          <div className="mx-auto w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center">
+            <ShieldCheck className="w-7 h-7 text-primary" />
+          </div>
+          <h1 className="text-2xl font-extrabold text-foreground">This event is private</h1>
+          <p className="text-sm text-muted-foreground">Enter the password from your invitation to view {event.title}.</p>
+          <form onSubmit={handlePrivateUnlock} className="space-y-3 text-left">
+            <input
+              type="password"
+              required
+              value={privatePassword}
+              onChange={(e) => setPrivatePassword(e.target.value)}
+              placeholder="Event password"
+              className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20"
+            />
+            {privatePasswordError && (
+              <p className="text-xs text-destructive">{privatePasswordError}</p>
+            )}
+            <button
+              type="submit"
+              disabled={verifyingPassword}
+              className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+            >
+              {verifyingPassword ? "Checking..." : "Unlock event"}
+            </button>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">
@@ -612,6 +688,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
 
             {Array.isArray((event as any).lineup_members) && (event as any).lineup_members.length > 0 && (
               <EventLineup members={(event as any).lineup_members} />
+            )}
+
+            {event?.id && (
+              <EventGallery eventId={Number(event.id)} eventTitle={event.title} />
             )}
 
             {/* Event Guidelines: Lineup, Age Restriction, Dress Code */}

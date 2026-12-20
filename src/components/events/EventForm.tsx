@@ -132,6 +132,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     waitlist_enabled: false,
     personalized_dp_enabled: false,
     has_onsite_services: false,
+    visibility: "PUBLIC",
+    private_password: "",
   instagram_handle: "",
     tiktok_handle: "",
     whatsapp_group_link: "",
@@ -191,6 +193,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         waitlist_enabled: Boolean(initialData.waitlist_enabled),
         personalized_dp_enabled: initialData.personalized_dp_enabled || false,
         has_onsite_services: initialData.has_onsite_services || false,
+        visibility: initialData.visibility || "PUBLIC",
+        private_password: initialData.private_password || "",
         instagram_handle: initialData.instagram_handle || "",
         tiktok_handle: initialData.tiktok_handle || "",
         whatsapp_group_link: initialData.whatsapp_group_link || "",
@@ -543,6 +547,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       waitlist_enabled: false,
       personalized_dp_enabled: false,
       has_onsite_services: false,
+      visibility: "PUBLIC",
+      private_password: "",
       instagram_handle: "",
       tiktok_handle: "",
       whatsapp_group_link: "",
@@ -881,6 +887,8 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('waitlist_enabled', String(Boolean(formData.waitlist_enabled)));
       payload.append('personalized_dp_enabled', String(formData.personalized_dp_enabled));
       payload.append('has_onsite_services', String(formData.has_onsite_services));
+      payload.append('visibility', formData.visibility || 'PUBLIC');
+      payload.append('private_password', formData.private_password || '');
       payload.append('instagram_handle', formData.instagram_handle);
       payload.append('tiktok_handle', formData.tiktok_handle);
       payload.append('whatsapp_group_link', formData.whatsapp_group_link || '');
@@ -1002,6 +1010,8 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                     next.personalized_dp_enabled = Boolean(st.personalized_dp_enabled);
                     next.waitlist_enabled = Boolean(st.waitlist_enabled);
                     next.has_onsite_services = Boolean(st.has_onsite_services);
+                    if (st.visibility) next.visibility = st.visibility;
+                    if (st.private_password !== undefined) next.private_password = st.private_password || '';
                     if (st.venue) {
                       next.venue = st.venue.name || "";
                       next.country = st.country || next.country;
@@ -1961,6 +1971,63 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         <section>
           <h2 className="text-xl font-semibold text-foreground mb-4 border-b pb-2">Event Settings & Features</h2>
           <div className="space-y-4">
+            <div className="rounded-xl border border-border bg-background p-4 space-y-3">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Event visibility</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Private events never show on Explore, search, the homepage, your branded page, Google or the sitemap. Share them with the private link only.
+                </p>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                {(["PUBLIC", "PRIVATE"] as const).map((v) => (
+                  <button
+                    key={v}
+                    type="button"
+                    onClick={() => setFormData({ ...formData, visibility: v })}
+                    className={`px-4 py-2 rounded-lg text-xs font-bold border transition ${formData.visibility === v ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-foreground hover:bg-secondary"}`}
+                  >
+                    {v === "PUBLIC" ? "Public" : "Private"}
+                  </button>
+                ))}
+              </div>
+              {formData.visibility === "PRIVATE" && (
+                <div className="space-y-2">
+                  <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground">Optional password</label>
+                  <input
+                    type="text"
+                    value={formData.private_password}
+                    onChange={(e) => setFormData({ ...formData, private_password: e.target.value })}
+                    placeholder="Leave blank for private link only"
+                    className="w-full max-w-sm border border-border rounded-lg px-3 py-2 text-sm bg-background outline-none"
+                  />
+                  {eventId && (initialData?.private_code || "") && (
+                    <div className="text-xs">
+                      <p className="text-muted-foreground mb-1">Private link (share only with your guests):</p>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <code className="px-2 py-1 rounded bg-secondary text-foreground break-all">
+                          {typeof window !== "undefined" ? `${window.location.origin}/e/${slug}?access=${initialData?.private_code}` : `/e/${slug}?access=${initialData?.private_code}`}
+                        </code>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            const url = `${window.location.origin}/e/${slug}?access=${initialData?.private_code}`;
+                            navigator.clipboard?.writeText(url);
+                            toast.success("Private link copied.");
+                          }}
+                          className="px-2.5 py-1 rounded-lg border border-border text-[11px] font-bold hover:bg-secondary"
+                        >
+                          Copy link
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                  {!eventId && (
+                    <p className="text-xs text-muted-foreground">Save the event once, then come back to copy the private link.</p>
+                  )}
+                </div>
+              )}
+            </div>
+
             <div className="flex flex-col gap-2">
               <label className="flex items-center gap-2 cursor-pointer w-fit">
                 <input type="checkbox" className="w-5 h-5 text-primary rounded" 

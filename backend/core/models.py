@@ -188,6 +188,14 @@ class Event(models.Model):
     meeting_link_sent_at = models.DateTimeField(null=True, blank=True)
     self_checkin_enabled = models.BooleanField(default=False)
     is_hidden = models.BooleanField(default=False, help_text='Hidden from public lists and pages by CirclePass admin')
+    VISIBILITY_CHOICES = (
+        ('PUBLIC', 'Public'),
+        ('PRIVATE', 'Private'),
+    )
+    visibility = models.CharField(max_length=10, choices=VISIBILITY_CHOICES, default='PUBLIC')
+    private_code = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    private_password = models.CharField(max_length=128, blank=True, default='')
+    gallery_extends_until = models.DateTimeField(null=True, blank=True)
     absorb_fees = models.BooleanField(
         default=False,
         help_text='If True, organizer absorbs the 5% CirclePass fee. If False, buyer pays it.',
@@ -244,6 +252,37 @@ class EventLineupMember(models.Model):
 
     def __str__(self):
         return f'{self.name} ({self.event_id})'
+
+
+class EventGalleryItem(models.Model):
+    MEDIA_TYPE_CHOICES = (
+        ('IMAGE', 'Photo'),
+        ('VIDEO', 'Video'),
+    )
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending approval'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Rejected'),
+    )
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='gallery_items')
+    uploader_user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='gallery_uploads')
+    uploader_name = models.CharField(max_length=150, blank=True, default='')
+    uploader_email = models.EmailField(blank=True, default='')
+    media_url = models.URLField(max_length=600)
+    thumbnail_url = models.URLField(max_length=600, blank=True, default='')
+    media_type = models.CharField(max_length=10, choices=MEDIA_TYPE_CHOICES, default='IMAGE')
+    caption = models.CharField(max_length=300, blank=True, default='')
+    status = models.CharField(max_length=10, choices=STATUS_CHOICES, default='PENDING')
+    is_reported = models.BooleanField(default=False)
+    report_reason = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    approved_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+    def __str__(self):
+        return f'{self.event_id} gallery item {self.id}'
 
 
 class EventSlugAlias(models.Model):

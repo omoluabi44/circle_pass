@@ -579,6 +579,10 @@ class EventViewSet(viewsets.ModelViewSet):
         user = self.request.user
         is_public = self.request.query_params.get('public') == 'true'
         slug = self.request.query_params.get('slug')
+        private_code = (self.request.query_params.get('private_code') or '').strip()
+        public_visibility = Q(visibility='PUBLIC')
+        if private_code:
+            public_visibility = public_visibility | Q(visibility='PRIVATE', private_code=private_code)
 
         # Detail actions (retrieve, overview, analytics, update, partial_update, destroy, submit, etc.)
         if getattr(self, 'detail', False) or self.action in ['retrieve', 'overview', 'analytics', 'update', 'partial_update', 'destroy', 'submit']:
@@ -590,9 +594,9 @@ class EventViewSet(viewsets.ModelViewSet):
                 return Event.objects.filter(
                     Q(organizer__user=user) |
                     Q(event_team_members__user=user, event_team_members__status='ACTIVE') |
-                    (Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) & Q(is_hidden=False))
+                    (Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) & Q(is_hidden=False) & public_visibility)
                 ).distinct()
-            return Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'], is_hidden=False)
+            return Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'], is_hidden=False).filter(public_visibility)
 
         if user.is_authenticated and not is_public:
             # The organizer workspace is personal: it only ever lists events you
@@ -607,10 +611,10 @@ class EventViewSet(viewsets.ModelViewSet):
             if user.is_authenticated and (is_admin_user(user) or getattr(user, 'role', '') == 'ORGANIZER'):
                 # If public request but authenticated as organizer/admin, let them see public events PLUS their own drafts
                 qs = Event.objects.filter(
-                    (Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) & Q(is_hidden=False)) | Q(organizer__user=user)
+                    (Q(status__in=['PUBLISHED', 'LIVE', 'COMPLETED']) & Q(is_hidden=False) & public_visibility) | Q(organizer__user=user)
                 ).order_by(F('start_time').asc(nulls_last=True), 'id')
             else:
-                qs = Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'], is_hidden=False).order_by(
+                qs = Event.objects.filter(status__in=['PUBLISHED', 'LIVE', 'COMPLETED'], is_hidden=False).filter(public_visibility).order_by(
                     F('start_time').asc(nulls_last=True), 'id'
                 )
 
@@ -1275,3 +1279,17 @@ class VerifyCodeView(APIView):
                 "username": user.username
             }
         }, status=status.HTTP_200_OK)
+
+
+class PrivateEventAccessView(APIView):
+    """POST /api/events/<slug>/private-access/ {password} - unlock a password-protected private event."""
+    permission_classes = [AllowAny]
+
+    def post(self, request, slug):
+        event = Event.objects.filter(slug=slug).first()
+        if not event or event.visibility != 'PRIVATE' or event.status not in ('PUBLISHED', 'LIVE', 'COMPLETED'):
+            return Response({'detail': 'Event not found.'}, status=404)
+        password = str(request.data.get('password') or '')
+        if not event.private_password or password != event.private_password:
+            return Response({'detail': 'That password is not correct.'}, status=400)
+        return Response({'ok': True, 'private_code': event.private_code or ''})

@@ -310,6 +310,18 @@ class EventSerializer(serializers.ModelSerializer):
     is_followed = serializers.SerializerMethodField()
     follower_count = serializers.SerializerMethodField()
     lineup_members = serializers.SerializerMethodField()
+    requires_password = serializers.SerializerMethodField()
+    private_code = serializers.SerializerMethodField()
+    private_password = serializers.SerializerMethodField()
+
+    def get_requires_password(self, obj):
+        return bool(getattr(obj, 'private_password', ''))
+
+    def get_private_code(self, obj):
+        return (getattr(obj, 'private_code', '') or '') if self._is_event_manager(obj) else ''
+
+    def get_private_password(self, obj):
+        return (getattr(obj, 'private_password', '') or '') if self._is_event_manager(obj) else ''
 
     def get_lineup_members(self, obj):
         from core.models import EventLineupMember
@@ -327,7 +339,7 @@ class EventSerializer(serializers.ModelSerializer):
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
             'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts',
             'meeting_platform', 'link_release', 'link_release_hours', 'meeting_link', 'meeting_passcode', 'meeting_notes',
-            'lineup_members'
+            'lineup_members', 'visibility', 'requires_password', 'private_code', 'private_password', 'gallery_extends_until'
         )
 
     def _is_event_manager(self, obj):
@@ -497,6 +509,7 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'meeting_link', 'meeting_platform', 'meeting_passcode', 'meeting_notes',
             'link_release', 'link_release_hours', 'lineup_members',
+            'visibility', 'private_password', 'gallery_extends_until',
         )
 
     def validate_meeting_link(self, value):
@@ -581,6 +594,9 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             attrs['tags'] = cleaned
 
         # Four simple statuses for organisers: Draft, Published, Completed, Cancelled.
+        if 'visibility' in attrs and attrs['visibility'] not in ('PUBLIC', 'PRIVATE'):
+            raise serializers.ValidationError({'visibility': 'Choose Public or Private.'})
+
         if 'status' in attrs:
             new_status = attrs['status']
             allowed = {'DRAFT', 'PUBLISHED', 'COMPLETED', 'CANCELLED'}
@@ -700,6 +716,9 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         ticket_types_data = validated_data.pop('ticket_types', [])
         lineup_members_data = validated_data.pop('lineup_members', None)
         venue_name = validated_data.pop('venue_name', None)
+        if validated_data.get('visibility') == 'PRIVATE' and not validated_data.get('private_code'):
+            import secrets
+            validated_data['private_code'] = secrets.token_urlsafe(12)
         category_name = validated_data.pop('category_name', None)
         latitude = validated_data.pop('latitude', None)
         longitude = validated_data.pop('longitude', None)
@@ -748,6 +767,9 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
         ticket_types_data = validated_data.pop('ticket_types', None)
         lineup_members_data = validated_data.pop('lineup_members', None)
         venue_name = validated_data.pop('venue_name', None)
+        if validated_data.get('visibility') == 'PRIVATE' and not (instance.private_code or '').strip():
+            import secrets
+            validated_data['private_code'] = secrets.token_urlsafe(12)
         category_name = validated_data.pop('category_name', None)
         latitude = validated_data.pop('latitude', None)
         longitude = validated_data.pop('longitude', None)

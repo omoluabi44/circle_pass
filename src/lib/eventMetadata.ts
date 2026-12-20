@@ -7,7 +7,13 @@ const NG_TZ = "Africa/Lagos";
 export async function buildEventMetadata(slug: string): Promise<Metadata> {
   try {
     const event = await getEventBySlug(slug);
-    if (!event) return { title: "Event Not Found" };
+    if (!event) {
+      return {
+        title: { absolute: "CirclePass" },
+        description: "Your Pass to the Next Experience.",
+        robots: { index: false, follow: false },
+      };
+    }
 
     const title = (event.title || "CirclePass Event").replace(/\s+/g, " ").trim();
 
