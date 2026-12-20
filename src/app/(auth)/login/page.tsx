@@ -28,6 +28,9 @@ function LoginForm() {
   const [isLoading, setIsLoading] = useState(false);
   const [googleLoading, setGoogleLoading] = useState(false);
   const [gisReady, setGisReady] = useState(false);
+  const [twoFactorEmail, setTwoFactorEmail] = useState("");
+  const [twoFactorCode, setTwoFactorCode] = useState("");
+  const [twoFactorNotice, setTwoFactorNotice] = useState("");
 
   // Poll for GIS library readiness
   useEffect(() => {
@@ -81,13 +84,63 @@ function LoginForm() {
     const res = await login(cleanEmail, password);
 
     if (!res.success) {
-      setError(res.error || "Invalid email or password");
-      setErrorCode(res.code || "");
+      if (res.requiresTwoFactor && res.email) {
+        setTwoFactorEmail(res.email);
+        setTwoFactorCode("");
+        setTwoFactorNotice(res.error || "We sent a 6-digit code to your email.");
+        setError("");
+      } else {
+        setError(res.error || "Invalid email or password");
+        setErrorCode(res.code || "");
+      }
       setIsLoading(false);
     } else {
       const role = res.user?.role;
       const destination = getTargetDestination(role || "", getCallbackTarget());
       window.location.href = destination;
+    }
+  };
+
+  const handleVerifyTwoFactor = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (isLoading) return;
+    setError("");
+    setIsLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/auth/jwt/verify-2fa/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ email: twoFactorEmail, code: twoFactorCode.trim() }),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) {
+        setError(data.detail || "That code is not valid or has expired.");
+        setIsLoading(false);
+        return;
+      }
+      const userRes = await fetch(`${API_URL}/auth/users/me/`, {
+        headers: { Authorization: `Bearer ${data.access}` },
+      });
+      if (!userRes.ok) {
+        setError("Failed to fetch user profile");
+        setIsLoading(false);
+        return;
+      }
+      const profile = await userRes.json();
+      setSession(data.access, data.refresh, {
+        id: profile.id,
+        email: profile.email,
+        username: profile.username,
+        name: profile.name || profile.username,
+        role: profile.role || "ATTENDEE",
+        isEmailVerified: profile.is_email_verified ?? profile.is_active ?? true,
+        phone_number: profile.phone_number,
+        avatar: profile.avatar,
+      });
+      window.location.href = getTargetDestination(profile.role || "ATTENDEE", getCallbackTarget());
+    } catch {
+      setError("An unexpected error occurred. Please try again.");
+      setIsLoading(false);
     }
   };
 
@@ -127,6 +180,13 @@ function LoginForm() {
 
               if (res.ok) {
                 const data = await res.json();
+                if (data.two_factor_required) {
+                  setTwoFactorEmail(data.email || googleUser.email);
+                  setTwoFactorCode("");
+                  setTwoFactorNotice(data.detail || "We sent a 6-digit code to your email.");
+                  setGoogleLoading(false);
+                  return;
+                }
                 setSession(data.access, data.refresh, {
                   id: data.id,
                   email: data.email,
@@ -206,7 +266,50 @@ function LoginForm() {
             </p>
           )}
 
-          {/* Email & password sign-in */}
+          {twoFactorEmail ? (
+            <form className="mt-8 space-y-6" onSubmit={handleVerifyTwoFactor}>
+              <div className="text-sm bg-primary/10 text-foreground p-3 rounded-lg border border-primary/20">
+                {twoFactorNotice || "We sent a 6-digit code to your email."} Signing in as <strong>{twoFactorEmail}</strong>.
+              </div>
+              {error && (
+                <div className="text-destructive text-sm bg-destructive/10 p-3 rounded-lg border border-destructive/20">
+                  {error}
+                </div>
+              )}
+              <div>
+                <label htmlFor="twoFactorCode" className="sr-only">6-digit code</label>
+                <input
+                  id="twoFactorCode"
+                  name="twoFactorCode"
+                  type="text"
+                  inputMode="numeric"
+                  autoComplete="one-time-code"
+                  maxLength={6}
+                  required
+                  className="block w-full rounded-xl border border-border bg-secondary/50 px-4 py-3.5 text-center text-2xl tracking-[0.4em] text-foreground focus:border-primary focus:bg-background focus:outline-none focus:ring-2 focus:ring-primary/20"
+                  placeholder="000000"
+                  value={twoFactorCode}
+                  onChange={(e) => setTwoFactorCode(e.target.value.replace(/\D/g, "").slice(0, 6))}
+                />
+              </div>
+              <div className="flex items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() => { setTwoFactorEmail(""); setTwoFactorCode(""); setError(""); }}
+                  className="text-sm font-semibold text-muted-foreground hover:text-foreground"
+                >
+                  Back
+                </button>
+                <button
+                  type="submit"
+                  disabled={isLoading || twoFactorCode.length !== 6}
+                  className="rounded-xl bg-primary px-6 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-50"
+                >
+                  {isLoading ? "Verifying..." : "Verify code"}
+                </button>
+              </div>
+            </form>
+          ) : (
           <form className="mt-8 space-y-6" onSubmit={handleSubmit}>
             {error && (
               <div className="text-destructive text-sm bg-destructive/10 p-3 rounded-lg border border-destructive/20 space-y-1.5">
@@ -280,6 +383,7 @@ function LoginForm() {
               </button>
             </div>
           </form>
+          )}
           
           <div className="relative mt-8">
             <div className="absolute inset-0 flex items-center">

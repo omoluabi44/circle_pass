@@ -633,6 +633,17 @@ class AdminOrganizerDetailView(APIView):
         if not organizer:
             return Response({"detail": "Organiser not found."}, status=status.HTTP_404_NOT_FOUND)
 
+        try:
+            from core.utils.audit import log_audit
+            log_audit(
+                request.user, action='admin.view_as_organizer', entity_type='OrganizerProfile',
+                entity_id=organizer.id,
+                summary=f'Viewed organiser dashboard for {organizer.company_name} (read-only)',
+                request=request,
+            )
+        except Exception:
+            pass
+
         # 1. Wallet & Bank Info
         try:
             from core.models import OrganizerWallet

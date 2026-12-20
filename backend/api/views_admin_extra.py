@@ -498,3 +498,182 @@ class AdminAdminDetailView(APIView):
                   summary=f'Removed admin access for {admin.email}', before=before,
                   after={'role': admin.role, 'is_staff': admin.is_staff}, request=request)
         return Response({'removed': True})
+
+
+class AdminMoneyReportsView(APIView):
+    """GET /api/admin/money-reports/?period=day|week|month&start=YYYY-MM-DD&end=YYYY-MM-DD&format=csv
+
+    Revenue, CirclePass fees, refunds and payouts grouped by day, week or month
+    in Africa/Lagos time, with CSV export (Part 3 item 36).
+    """
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        from datetime import date, datetime, time as dt_time, timedelta as td
+        from django.http import HttpResponse
+        from core.models import OrderItem, Payout
+        import csv
+
+        role = getattr(request.user, 'admin_role', 'SUPER_ADMIN') or 'SUPER_ADMIN'
+        if not is_admin_user(request.user) or role not in ('SUPER_ADMIN', 'FINANCE'):
+            return Response({'detail': 'Your admin role cannot view money reports.'}, status=403)
+
+        period = (request.query_params.get('period') or 'day').lower()
+        if period not in ('day', 'week', 'month'):
+            return Response({'detail': 'period must be day, week or month.'}, status=400)
+
+        try:
+            from zoneinfo import ZoneInfo
+            lagos = ZoneInfo('Africa/Lagos')
+        except Exception:
+            lagos = timezone.get_current_timezone()
+
+        today = timezone.now().astimezone(lagos).date()
+        default_days = {'day': 29, 'week': 83, 'month': 364}[period]
+
+        def _parse_date(value, fallback):
+            if not value:
+                return fallback
+            try:
+                return datetime.strptime(value, '%Y-%m-%d').date()
+            except Exception:
+                raise ValueError('Dates must be in YYYY-MM-DD format.')
+
+        try:
+            end_date = _parse_date(request.query_params.get('end'), today)
+            start_date = _parse_date(request.query_params.get('start'), end_date - td(days=default_days))
+        except ValueError as exc:
+            return Response({'detail': str(exc)}, status=400)
+        if start_date > end_date:
+            return Response({'detail': 'Start date must be before end date.'}, status=400)
+        if (end_date - start_date).days > 1100:
+            return Response({'detail': 'Choose a range of three years or less.'}, status=400)
+
+        range_start = datetime.combine(start_date, dt_time.min, tzinfo=lagos).astimezone(timezone.utc)
+        range_end = datetime.combine(end_date + td(days=1), dt_time.min, tzinfo=lagos).astimezone(timezone.utc)
+
+        def bucket_key(value):
+            local = value.astimezone(lagos)
+            if period == 'day':
+                return local.strftime('%Y-%m-%d')
+            if period == 'week':
+                monday = local.date() - td(days=local.weekday())
+                return monday.strftime('%Y-%m-%d')
+            return local.strftime('%Y-%m')
+
+        buckets = {}
+        cursor = start_date
+        while cursor <= end_date:
+            if period == 'day':
+                key = cursor.strftime('%Y-%m-%d')
+                cursor = cursor + td(days=1)
+            elif period == 'week':
+                monday = cursor - td(days=cursor.weekday())
+                key = monday.strftime('%Y-%m-%d')
+                cursor = monday + td(days=7)
+            else:
+                key = cursor.strftime('%Y-%m')
+                next_month = (cursor.replace(day=1) + td(days=32)).replace(day=1)
+                cursor = next_month
+            buckets[key] = {
+                'bucket': key,
+                'orders': 0,
+                'tickets_sold': 0,
+                'gross_revenue': 0,
+                'circlepass_fees': 0,
+                'refunds': 0,
+                'payouts': 0,
+                'payouts_count': 0,
+            }
+
+        orders = list(Order.objects.filter(
+            status='COMPLETED', created_at__gte=range_start, created_at__lt=range_end,
+        ).values_list('id', 'created_at', 'total_amount', 'fee_amount'))
+        order_ids = []
+        for oid, created_at, total, fee in orders:
+            key = bucket_key(created_at)
+            if key in buckets:
+                buckets[key]['orders'] += 1
+                buckets[key]['gross_revenue'] += int(total or 0)
+                buckets[key]['circlepass_fees'] += int(fee or 0)
+                order_ids.append(oid)
+        if order_ids:
+            item_rows = OrderItem.objects.filter(order_id__in=order_ids).values_list('order_id', 'quantity')
+            per_order = {}
+            for oid, qty in item_rows:
+                per_order[oid] = per_order.get(oid, 0) + int(qty or 0)
+            created_map = {oid: cat for oid, cat, _, _ in orders}
+            for oid, qty in per_order.items():
+                key = bucket_key(created_map[oid])
+                if key in buckets:
+                    buckets[key]['tickets_sold'] += qty
+
+        refunds = AuditLog.objects.filter(
+            action='order.refund', created_at__gte=range_start, created_at__lt=range_end,
+        ).values_list('entity_id', 'created_at')
+        refund_ids = set()
+        for entity_id, created_at in refunds:
+            key = bucket_key(created_at)
+            if key not in buckets:
+                continue
+            try:
+                oid = int(entity_id)
+            except Exception:
+                continue
+            refund_ids.add(oid)
+            refund_order = Order.objects.filter(pk=oid).values_list('total_amount', flat=True).first()
+            buckets[key]['refunds'] += int(refund_order or 0)
+
+        payouts = Payout.objects.filter(
+            status='SUCCESSFUL', processed_at__gte=range_start, processed_at__lt=range_end,
+        ).values_list('processed_at', 'amount')
+        for processed_at, amount in payouts:
+            key = bucket_key(processed_at)
+            if key in buckets:
+                buckets[key]['payouts'] += int(amount or 0)
+                buckets[key]['payouts_count'] += 1
+
+        rows = [buckets[k] for k in sorted(buckets.keys())]
+        totals = {
+            'orders': sum(r['orders'] for r in rows),
+            'tickets_sold': sum(r['tickets_sold'] for r in rows),
+            'gross_revenue': sum(r['gross_revenue'] for r in rows),
+            'circlepass_fees': sum(r['circlepass_fees'] for r in rows),
+            'refunds': sum(r['refunds'] for r in rows),
+            'payouts': sum(r['payouts'] for r in rows),
+            'payouts_count': sum(r['payouts_count'] for r in rows),
+        }
+
+        if (request.query_params.get('format') or '').lower() == 'csv':
+            response = HttpResponse(content_type='text/csv')
+            filename = f'circlepass-money-{period}-{start_date.isoformat()}-to-{end_date.isoformat()}.csv'
+            response['Content-Disposition'] = f'attachment; filename="{filename}"'
+            writer = csv.writer(response)
+            writer.writerow(['Bucket', 'Orders', 'Tickets sold', 'Gross revenue (NGN)', 'CirclePass fees (NGN)', 'Refunds (NGN)', 'Payouts (NGN)', 'Payouts count'])
+            for r in rows:
+                writer.writerow([
+                    r['bucket'], r['orders'], r['tickets_sold'],
+                    f"{r['gross_revenue'] / 100:.2f}",
+                    f"{r['circlepass_fees'] / 100:.2f}",
+                    f"{r['refunds'] / 100:.2f}",
+                    f"{r['payouts'] / 100:.2f}",
+                    r['payouts_count'],
+                ])
+            writer.writerow([
+                'TOTAL', totals['orders'], totals['tickets_sold'],
+                f"{totals['gross_revenue'] / 100:.2f}",
+                f"{totals['circlepass_fees'] / 100:.2f}",
+                f"{totals['refunds'] / 100:.2f}",
+                f"{totals['payouts'] / 100:.2f}",
+                totals['payouts_count'],
+            ])
+            return response
+
+        return Response({
+            'period': period,
+            'start': start_date.isoformat(),
+            'end': end_date.isoformat(),
+            'rows': rows,
+            'totals': totals,
+            'fee_percent': PlatformSetting.get_solo().fee_percent,
+        })

@@ -126,6 +126,19 @@ def google_auth(request):
         OrganizerWallet.objects.get_or_create(organizer=org_profile)
         OrganizerVerification.objects.get_or_create(organizer=org_profile)
     
+    try:
+        from api.views_auth import is_admin_two_factor_required, issue_admin_two_factor
+        if is_admin_two_factor_required(user):
+            sent = issue_admin_two_factor(user)
+            return Response({
+                'two_factor_required': True,
+                'email': user.email,
+                'code_sent': sent,
+                'detail': 'We sent a 6-digit code to your email. Enter it to finish signing in.' if sent else 'We could not send the code email.',
+            })
+    except Exception:
+        pass
+
     refresh = RefreshToken.for_user(user)
     return Response({
         'id': user.id,

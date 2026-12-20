@@ -100,6 +100,11 @@ export default async function AdminOrganizerDashboardPage({
             <ArrowLeft className="w-4 h-4" /> Back to Organisers & Users
           </Link>
 
+          <div className="rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-xs md:text-sm text-foreground flex items-start gap-2">
+            <ShieldCheck className="w-4 h-4 text-primary mt-0.5 shrink-0" />
+            <span>Read-only view as organiser. You are seeing this organiser&apos;s dashboard exactly as they do to help with support. Every view is logged in the audit trail.</span>
+          </div>
+
           <div className="bg-card border border-border rounded-2xl p-6 shadow-sm flex flex-col md:flex-row md:items-center justify-between gap-6">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-3">

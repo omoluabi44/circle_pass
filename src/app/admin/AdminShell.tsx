@@ -75,6 +75,10 @@ export default function AdminLayout({
               <Banknote className="w-5 h-5" />
               Transactions
             </Link>
+            <Link href="/admin/reports" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/reports') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+              <Banknote className="w-5 h-5" />
+              Money Reports
+            </Link>
             <Link href="/admin/payouts" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/payouts') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <CreditCard className="w-5 h-5" />
               Payouts
@@ -190,6 +194,9 @@ export default function AdminLayout({
                 </Link>
                 <Link href="/admin/transactions" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/transactions') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                   <Banknote className="w-5 h-5" /> Transactions
+                </Link>
+                <Link href="/admin/reports" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/reports') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+                  <Banknote className="w-5 h-5" /> Money Reports
                 </Link>
                 <Link href="/admin/payouts" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/payouts') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
                   <CreditCard className="w-5 h-5" /> Payouts

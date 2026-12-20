@@ -14,6 +14,9 @@ from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 from django.core.cache import cache
 import hashlib
+import logging
+
+logger = logging.getLogger(__name__)
 
 from core.models import Order, User
 
@@ -90,6 +93,77 @@ def token_payload(user):
             'is_email_verified': bool(user.is_active),
         },
     }
+
+
+def is_admin_two_factor_required(user):
+    is_admin = bool(getattr(user, 'is_staff', False) or getattr(user, 'is_superuser', False) or getattr(user, 'role', '') == 'ADMIN')
+    return is_admin and bool(getattr(user, 'two_factor_enabled', True))
+
+
+def issue_admin_two_factor(user):
+    """Generate and email a 6-digit admin login code. Returns True when sent."""
+    import secrets
+    from datetime import timedelta
+    from django.core.mail import send_mail
+    from django.conf import settings as dj_settings
+    from django.utils import timezone as dj_tz
+
+    code = f"{secrets.randbelow(1000000):06d}"
+    user.two_factor_code = code
+    user.two_factor_expires_at = dj_tz.now() + timedelta(minutes=10)
+    user.save(update_fields=['two_factor_code', 'two_factor_expires_at'])
+    try:
+        frontend = getattr(dj_settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
+        plain = (
+            f"Hi {((user.first_name or '').strip() or 'there')},\n\n"
+            f"Your CirclePass admin login code is {code}.\n"
+            f"It expires in 10 minutes. If you did not try to sign in, change your password straight away.\n\n"
+            f"CirclePass Team\n{frontend}"
+        )
+        html = f"""<div style="font-family:'Roboto',Arial,sans-serif;max-width:520px;margin:0 auto;padding:32px;border:1px solid #e5e7eb;border-radius:14px;">
+  <h2 style="color:#111827;margin-top:0;">CirclePass admin sign-in</h2>
+  <p style="color:#4b5563;">Use this code to finish signing in. It expires in 10 minutes.</p>
+  <div style="font-size:34px;font-weight:800;letter-spacing:8px;color:#5046E5;background:#f5f3ff;border-radius:12px;padding:18px;text-align:center;">{code}</div>
+  <p style="color:#6b7280;font-size:13px;margin-top:20px;">If you did not try to sign in, change your password straight away.</p>
+</div>"""
+        send_mail(
+            'Your CirclePass admin login code',
+            plain,
+            getattr(dj_settings, 'DEFAULT_FROM_EMAIL', 'noreply@thecirclepass.com'),
+            [user.email],
+            html_message=html,
+            fail_silently=True,
+        )
+        return True
+    except Exception:
+        logger.exception('Could not send admin 2FA email')
+        return False
+
+
+class AdminTwoFactorVerifyView(APIView):
+    """POST /api/auth/jwt/verify-2fa/ {email, code} - finish admin sign-in."""
+    permission_classes = [AllowAny]
+
+    def post(self, request):
+        from django.utils import timezone as dj_tz
+        email = str(request.data.get('email') or '').strip().lower()
+        code = str(request.data.get('code') or '').strip()
+        if not email or not code:
+            return Response({'detail': 'Enter the 6-digit code from your email.'}, status=status.HTTP_400_BAD_REQUEST)
+        user = User.objects.filter(email__iexact=email).order_by('id').first()
+        if not user or getattr(user, 'is_suspended', False):
+            return Response({'detail': 'This code is not valid or has expired.'}, status=status.HTTP_400_BAD_REQUEST)
+        if (
+            not user.two_factor_code
+            or not user.two_factor_expires_at
+            or user.two_factor_expires_at < dj_tz.now()
+            or str(user.two_factor_code) != code
+        ):
+            return Response({'detail': 'This code is not valid or has expired.'}, status=status.HTTP_400_BAD_REQUEST)
+        user.two_factor_code = ''
+        user.two_factor_expires_at = None
+        user.save(update_fields=['two_factor_code', 'two_factor_expires_at'])
+        return Response(token_payload(user), status=status.HTTP_200_OK)
 
 
 class EmailLoginView(APIView):
@@ -181,4 +255,12 @@ class EmailLoginView(APIView):
             )
 
         _clear_failures(keys)
+        if is_admin_two_factor_required(user):
+            sent = issue_admin_two_factor(user)
+            return Response({
+                'two_factor_required': True,
+                'email': user.email,
+                'code_sent': sent,
+                'detail': 'We sent a 6-digit code to your email. Enter it to finish signing in.' if sent else 'We could not send the code email. Check the server mail settings.',
+            }, status=status.HTTP_200_OK)
         return Response(token_payload(user), status=status.HTTP_200_OK)

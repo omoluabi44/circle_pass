@@ -38,7 +38,7 @@ from .views_engagement import (
     FollowPreferencesView, FollowUnsubscribeView,
 )
 from .views_attendee import AttendeeProfileView, AttendeeDashboardView
-from .views_auth import EmailLoginView
+from .views_auth import EmailLoginView, AdminTwoFactorVerifyView
 
 from .views_discount import EventDiscountListCreateView, EventDiscountDetailView, EventDiscountValidateView
 from .views_referral import EventReferralListCreateView, EventReferralDetailView
@@ -77,7 +77,7 @@ from .views_audit import AdminAuditLogView
 from .views_admin_extra import (
     AdminOrderListView, AdminOrderDetailView, AdminPlatformSettingsView,
     AdminCategoryListCreateView, AdminCategoryDetailView,
-    AdminAdminsView, AdminAdminDetailView,
+    AdminAdminsView, AdminAdminDetailView, AdminMoneyReportsView,
 )
 from .views_team import (
     TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView,
@@ -116,6 +116,7 @@ urlpatterns = [
     path('auth/', include('djoser.urls')),
     # Same URL as Djoser's JWT create; declared first so ours wins.
     path('auth/jwt/create/', EmailLoginView.as_view(), name='email_login'),
+    path('auth/jwt/verify-2fa/', AdminTwoFactorVerifyView.as_view(), name='jwt_verify_2fa'),
     path('auth/', include('djoser.urls.jwt')),
     path('auth/social/', include('social_django.urls', namespace='social')),
     path('auth/google/', google_auth, name='google_auth'),
@@ -245,6 +246,7 @@ urlpatterns = [
     path('admin/overview/', AdminOverviewView.as_view(), name='admin_overview'),
     path('admin/revenue/', AdminRevenueView.as_view(), name='admin_revenue'),
     path('admin/orders/', AdminOrderListView.as_view(), name='admin_orders'),
+    path('admin/money-reports/', AdminMoneyReportsView.as_view(), name='admin_money_reports'),
     path('admin/orders/<int:pk>/', AdminOrderDetailView.as_view(), name='admin_order_detail'),
     path('admin/settings/', AdminPlatformSettingsView.as_view(), name='admin_platform_settings'),
     path('admin/categories/', AdminCategoryListCreateView.as_view(), name='admin_categories'),

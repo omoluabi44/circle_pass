@@ -12,7 +12,7 @@ interface AuthContextType {
   token: string | null;
   isLoggedIn: boolean;
   isLoading: boolean;
-  login: (email: string, password: string) => Promise<{ success: boolean; user?: User; error?: string; code?: string; retryMinutes?: number; hasTickets?: boolean }>;
+  login: (email: string, password: string) => Promise<{ success: boolean; user?: User; error?: string; code?: string; retryMinutes?: number; hasTickets?: boolean; requiresTwoFactor?: boolean; email?: string; codeSent?: boolean }>;
   logout: (options?: { callbackUrl?: string }) => void;
   setSession: (accessToken: string, refreshToken?: string, userData?: Partial<User>) => void;
   updateUser: (data: Partial<User>) => void;
@@ -216,6 +216,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       }
 
       const tokens = await res.json();
+
+      if (tokens.two_factor_required) {
+        return {
+          success: false,
+          requiresTwoFactor: true,
+          email: tokens.email || cleanEmail,
+          codeSent: Boolean(tokens.code_sent),
+          error: tokens.detail || "We sent a 6-digit code to your email.",
+        };
+      }
 
       // Fetch user profile with the access token
       const userRes = await fetch(`${API_URL}/auth/users/me/`, {

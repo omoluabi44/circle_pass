@@ -20,6 +20,9 @@ class User(AbstractUser):
     email = models.EmailField(unique=True)
     is_suspended = models.BooleanField(default=False)
     admin_role = models.CharField(max_length=20, choices=ADMIN_ROLE_CHOICES, default='SUPER_ADMIN')
+    two_factor_enabled = models.BooleanField(default=True)
+    two_factor_code = models.CharField(max_length=10, blank=True, default='')
+    two_factor_expires_at = models.DateTimeField(null=True, blank=True)
 
     USERNAME_FIELD = 'email'
     REQUIRED_FIELDS = ['username']
