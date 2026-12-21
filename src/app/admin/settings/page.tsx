@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { formatLagosDateTime } from "@/lib/time";
 import { useSession } from "@/context/AuthContext";
 import {
   CreditCard, CheckCircle2, AlertCircle, RefreshCw, ShieldCheck, Loader2,
@@ -216,7 +217,7 @@ export default function SettingsPage() {
             Free (₦0) tickets never touch a gateway. Paid tickets are only fulfilled after
             the gateway confirms the payment server-side, so switching is safe.{" "}
             {updatedAt && (
-              <>Last updated {new Date(updatedAt).toLocaleString("en-GB", { timeZone: "Africa/Lagos", day: "2-digit", month: "short", year: "numeric", hour: "numeric", minute: "2-digit", hour12: true })}.</>
+              <>Last updated {formatLagosDateTime(updatedAt)}.</>
             )}
           </p>
         </div>

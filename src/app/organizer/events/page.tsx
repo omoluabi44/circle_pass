@@ -1,4 +1,5 @@
 import { getSession } from "@/lib/auth";
+import { formatLagosDate, formatLagosTime } from "@/lib/time";
 import { getOrganizerEvents, submitEvent } from "@/lib/api/events";
 import Link from "next/link";
 import { PlusCircle, AlertCircle, CheckCircle, Clock } from "lucide-react";
@@ -43,9 +44,9 @@ export default async function EventsPage() {
   };
 
   const lagosDate = (value: string) =>
-    value ? new Date(value).toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", day: "numeric", month: "short", year: "numeric" }) : "Date TBA";
+    value ? formatLagosDate(value) : "Date TBA";
   const lagosTime = (value: string) =>
-    value ? `${new Date(value).toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true })} WAT` : "";
+    value ? `${formatLagosTime(value)} WAT` : "";
 
   return (
     <div className="p-8 max-w-6xl mx-auto flex flex-col">

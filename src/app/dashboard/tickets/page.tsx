@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { formatLagosDate, formatLagosTime } from "@/lib/time";
 import { Ticket, MapPin, Calendar, Clock, ArrowRight, Loader2, Image as ImageIcon, Mail } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -40,8 +41,8 @@ export default function MyTicketsPage() {
               id: t.id,
               orderId: t.order_id ?? t.id,
               title: t.event_title,
-              date: startDate.toLocaleDateString("en-NG", { timeZone: "Africa/Lagos", month: "short", day: "2-digit", year: "numeric" }),
-              time: `${startDate.toLocaleTimeString("en-NG", { timeZone: "Africa/Lagos", hour: "numeric", minute: "2-digit", hour12: true })} WAT`,
+              date: formatLagosDate(startDate),
+              time: `${formatLagosTime(startDate)} WAT`,
               venue: t.event_venue || "Online",
               type: formatTicketTypeLabel(t.ticket_type_tier, t.ticket_type_name),
               attendeeName: t.attendee_name || "",

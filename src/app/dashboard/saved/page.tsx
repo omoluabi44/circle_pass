@@ -1,5 +1,6 @@
 "use client";
 import { useSession } from "@/context/AuthContext";
+import { formatLagosDate } from "@/lib/time";
 import { useEffect, useState } from "react";
 import { Bookmark, Calendar, MapPin } from "lucide-react";
 import Link from "next/link";
@@ -75,7 +76,7 @@ export default function SavedEventsPage() {
                   <h3 className="font-bold text-foreground group-hover:text-primary transition-colors mb-2 line-clamp-1">{event.title}</h3>
                   <div className="flex items-center gap-2 text-sm text-muted-foreground mb-1">
                     <Calendar className="w-4 h-4" />
-                    <span>{event.start_time ? new Date(event.start_time).toLocaleDateString('en-NG', { dateStyle: 'medium' }) : 'TBD'}</span>
+                    <span>{event.start_time ? formatLagosDate(event.start_time) : 'TBD'}</span>
                   </div>
                   {event.venue_name && (
                     <div className="flex items-center gap-2 text-sm text-muted-foreground">
