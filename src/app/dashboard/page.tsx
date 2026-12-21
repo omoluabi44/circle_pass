@@ -6,11 +6,17 @@ import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { EventImage } from "@/components/ui/EventImage";
+import { toast } from "react-hot-toast";
 
 export default function AttendeeDashboard() {
   const { data: session, status } = useSession();
   const [data, setData] = useState<any>(null);
   const [loading, setLoading] = useState(true);
+  const [profile, setProfile] = useState<any>(null);
+  const [showWhatsAppPrompt, setShowWhatsAppPrompt] = useState(false);
+  const [waNumber, setWaNumber] = useState("");
+  const [waOptIn, setWaOptIn] = useState(false);
+  const [waSaving, setWaSaving] = useState(false);
 
   useEffect(() => {
     if (status === "loading") return;
@@ -43,6 +49,51 @@ export default function AttendeeDashboard() {
     if (session?.accessToken) fetchDashboard();
   }, [session?.accessToken, status]);
 
+  useEffect(() => {
+    const token = (session as any)?.accessToken;
+    if (!token) return;
+    if (typeof window !== "undefined" && sessionStorage.getItem("cp_wa_prompt_dismissed")) return;
+    fetch(`${API_URL}/attendee/profile/`, { headers: { Authorization: `Bearer ${token}` } })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((p) => {
+        if (!p) return;
+        setProfile(p);
+        setWaNumber(p.whatsapp_number || p.phone_number || "");
+        setWaOptIn(Boolean(p.whatsapp_opt_in));
+        if (!p.whatsapp_number) setShowWhatsAppPrompt(true);
+      })
+      .catch(() => {});
+  }, [session]);
+
+  const saveWhatsApp = async () => {
+    const token = (session as any)?.accessToken;
+    if (!token) return;
+    let number = waNumber.trim().replace(/\s+/g, "");
+    if (!number) {
+      toast.error("Enter your WhatsApp number.");
+      return;
+    }
+    if (number.startsWith("0")) number = "+234" + number.slice(1);
+    if (!number.startsWith("+")) number = "+234" + number;
+    setWaSaving(true);
+    try {
+      const res = await fetch(`${API_URL}/attendee/profile/`, {
+        method: "PATCH",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ whatsapp_number: number, whatsapp_opt_in: waOptIn }),
+      });
+      if (!res.ok) throw new Error("Could not save your number.");
+      const updated = await res.json();
+      setProfile(updated);
+      setShowWhatsAppPrompt(false);
+      toast.success("WhatsApp number saved.");
+    } catch (err: any) {
+      toast.error(err?.message || "Could not save your number.");
+    } finally {
+      setWaSaving(false);
+    }
+  };
+
   if (loading) {
     return <div className="p-8 flex justify-center items-center h-full min-h-[50vh]"><Loader2 className="w-8 h-8 animate-spin text-primary" /></div>;
   }
@@ -51,6 +102,52 @@ export default function AttendeeDashboard() {
 
   return (
     <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-12">
+      {showWhatsAppPrompt && (
+        <div className="fixed inset-0 z-[120] bg-black/50 flex items-center justify-center p-4" role="dialog" aria-modal="true">
+          <div className="bg-background border border-border rounded-2xl max-w-md w-full p-6 shadow-2xl space-y-4">
+            <div>
+              <h2 className="text-lg font-bold text-foreground">Add your WhatsApp number</h2>
+              <p className="text-sm text-muted-foreground mt-1">
+                We&apos;ll send your tickets and event reminders to this number on WhatsApp.
+              </p>
+            </div>
+            <div className="flex gap-2">
+              <span className="px-3 py-2.5 rounded-xl border border-border bg-secondary text-sm font-bold text-foreground">+234</span>
+              <input
+                type="tel"
+                value={waNumber}
+                onChange={(e) => setWaNumber(e.target.value)}
+                placeholder="8012345678"
+                className="flex-1 px-3 py-2.5 rounded-xl border border-border bg-background text-sm outline-none focus:ring-2 focus:ring-primary/30"
+              />
+            </div>
+            <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
+              <input type="checkbox" checked={waOptIn} onChange={(e) => setWaOptIn(e.target.checked)} className="mt-0.5 accent-[#6366f1]" />
+              <span>Receive event promotions, recommendations and updates from CirclePass on WhatsApp.</span>
+            </label>
+            <div className="flex justify-end gap-2 pt-1">
+              <button
+                type="button"
+                onClick={() => {
+                  sessionStorage.setItem("cp_wa_prompt_dismissed", "1");
+                  setShowWhatsAppPrompt(false);
+                }}
+                className="px-4 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary"
+              >
+                Not now
+              </button>
+              <button
+                type="button"
+                onClick={saveWhatsApp}
+                disabled={waSaving}
+                className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-60"
+              >
+                {waSaving ? "Saving..." : "Save number"}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
       <header className="pt-4 md:pt-0">
         <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
           Welcome back, {data?.first_name || (session?.user as any)?.first_name || ((session?.user?.name || '').trim().split(/\s+/)[0]) || 'Attendee'}!

@@ -125,9 +125,9 @@ export default function RealTimeEventDashboard() {
         waitlist_enabled: !overview.waitlist_enabled
       });
       setOverview({ ...overview, waitlist_enabled: updated.waitlist_enabled });
-      toast.success(updated.waitlist_enabled ? "Waitlist enabled (activates when tickets sell out)." : "Waitlist disabled.");
+      toast.success(updated.waitlist_enabled ? "Sold out list enabled (activates when tickets sell out)." : "Sold out list disabled.");
     } catch (err: any) {
-      toast.error(err.message || "Failed to update waitlist.");
+      toast.error(err.message || "Failed to update sold out list.");
     } finally {
       setUpdating(false);
     }
@@ -322,7 +322,7 @@ export default function RealTimeEventDashboard() {
             <button 
               onClick={toggleWaitlist}
               disabled={updating}
-              title={overview.waitlist_enabled ? "Waitlist is enabled for when tickets sell out. Click to disable." : "Enable waitlist for when tickets sell out"}
+              title={overview.waitlist_enabled ? "Sold out list is enabled for when tickets sell out. Click to disable." : "Enable the sold out list for when tickets sell out"}
               className={`flex items-center gap-2 border px-4 py-2 rounded-lg text-sm font-medium transition-colors ${
                 overview.waitlist_enabled
                   ? 'bg-primary/10 hover:bg-primary/20 text-primary border-primary/20'
@@ -330,7 +330,7 @@ export default function RealTimeEventDashboard() {
               } disabled:opacity-50`}
             >
               <ListPlus className="w-4 h-4" />
-              {overview.waitlist_enabled ? "Waitlist Enabled" : "Enable Waitlist"}
+              {overview.waitlist_enabled ? "Sold out list Enabled" : "Enable Sold Out List"}
             </button>
             )}
             <button 

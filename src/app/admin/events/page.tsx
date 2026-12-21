@@ -134,6 +134,7 @@ export default async function AdminEventsPage({ searchParams }: { searchParams: 
                         organizerName={e.organizer_name}
                         isHidden={Boolean(e.is_hidden)}
                         slug={e.slug}
+                        coverImage={e.cover_image || ""}
                       />
                     )}
                   </td>

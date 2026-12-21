@@ -16,6 +16,7 @@ export default function ClientEventButtons({
   organizerName,
   isHidden = false,
   slug = "",
+  coverImage = "",
 }: { 
   id: number; 
   token: string; 
@@ -24,6 +25,7 @@ export default function ClientEventButtons({
   organizerName?: string;
   isHidden?: boolean;
   slug?: string;
+  coverImage?: string;
 }) {
   const [loading, setLoading] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -96,6 +98,24 @@ export default function ClientEventButtons({
     }
   };
 
+  const downloadImageFile = async (url: string, filename: string) => {
+    if (!url) return;
+    try {
+      const res = await fetch(url);
+      const blob = await res.blob();
+      const objectUrl = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = objectUrl;
+      a.download = filename;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(objectUrl);
+    } catch {
+      window.open(url, "_blank", "noopener,noreferrer");
+    }
+  };
+
   const downloadQrCode = () => {
     const canvas = document.getElementById(`admin-event-qr-${id}`) as HTMLCanvasElement | null;
     if (!canvas) return;
@@ -130,6 +150,26 @@ export default function ClientEventButtons({
         <span className="hidden" aria-hidden="true">
           <QRCodeCanvas id={`admin-event-qr-${id}`} value={`https://thecirclepass.com/e/${slug || id}?src=admin-qr`} size={240} level="H" />
         </span>
+        {coverImage && (
+          <>
+            <button
+              type="button"
+              onClick={() => downloadImageFile(coverImage, `event-${slug || id}-flyer`)}
+              title="Download flyer"
+              className="p-1.5 bg-secondary hover:bg-secondary/80 text-foreground rounded-lg transition-colors text-[10px] font-bold px-2"
+            >
+              Flyer
+            </button>
+            <button
+              type="button"
+              onClick={() => downloadImageFile(coverImage, `event-${slug || id}-banner`)}
+              title="Download banner"
+              className="p-1.5 bg-secondary hover:bg-secondary/80 text-foreground rounded-lg transition-colors text-[10px] font-bold px-2"
+            >
+              Banner
+            </button>
+          </>
+        )}
         <button
           type="button"
           onClick={downloadGuestList}

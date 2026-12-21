@@ -369,7 +369,7 @@ def check_sold_out_and_notify(event_id):
             title = "Congratulations! 🎉"
             message = (
                 f"Your event '{event.title}' has officially sold out all tickets.\n\n"
-                f"Consider increasing your venue capacity or enabling the Waitlist feature "
+                f"Consider increasing your venue capacity or enabling the Sold Out List feature "
                 f"so interested attendees can still sign up.\n\n"
                 f"Log in to your CirclePass dashboard to manage your event."
             )
@@ -397,7 +397,7 @@ def notify_waitlist_on_launch(event_id):
         title = "Tickets Are Available! 🎟️"
         message = (
             f"Good news!\n\n"
-            f"You joined the waitlist for '{event.title}', and tickets are finally on sale.\n\n"
+            f"You joined the sold out list for '{event.title}', and tickets are finally on sale.\n\n"
             f"Hurry up and secure your spot before they sell out!\n"
             f"As a special thank you for waiting, use the promo code PRESALE at checkout for a discount!\n\n"
             f"Get tickets here: <a href='{event_url}' style='color: #6366f1; font-weight: bold;'>{event_url}</a>\n\n"

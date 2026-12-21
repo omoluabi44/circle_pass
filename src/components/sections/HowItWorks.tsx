@@ -33,7 +33,7 @@ export function HowItWorks() {
         { title: "Digital Ticket Wallet", desc: "Keep CirclePass tickets together in one convenient place. Attendees can access their passes when they need them, making the journey from purchase to entry simpler." },
         { title: "Automated Emails", desc: "Keep communication moving without having to handle every message manually. CirclePass can send relevant automated emails to organisers and attendees throughout the event journey." },
         { title: "Announcements", desc: "Keep your audience informed when something changes or an important update needs to be shared. Organisers can communicate key information directly around their event." },
-        { title: "Smart Waitlist", desc: "Don't lose interested attendees when tickets become unavailable. CirclePass lets people join a waitlist, helping organisers capture demand while keeping potential attendees connected." },
+        { title: "Smart Sold Out List", desc: "Don't lose interested attendees when tickets become unavailable. CirclePass lets people join a sold out list, helping organisers capture demand while keeping potential attendees connected." },
       ]
     },
     {

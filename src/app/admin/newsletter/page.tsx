@@ -53,6 +53,7 @@ export default function AdminNewsletterPage() {
   const [composeMessage, setComposeMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [campaigns, setCampaigns] = useState<Campaign[]>([]);
   const [previewHtml, setPreviewHtml] = useState("");
+  const [bannerUploading, setBannerUploading] = useState(false);
 
   const loadSubscribers = useCallback(async () => {
     if (!token) return;
@@ -125,6 +126,29 @@ export default function AdminNewsletterPage() {
       setError(e.message || "Could not download CSV");
     } finally {
       setExporting(false);
+    }
+  };
+
+  const uploadBanner = async (file: File) => {
+    if (!token) return;
+    setBannerUploading(true);
+    setComposeMessage(null);
+    try {
+      const presignRes = await fetch(`${API_URL}/upload/presigned-url/`, {
+        method: "POST",
+        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+        body: JSON.stringify({ filename: file.name, content_type: file.type, folder: "newsletter" }),
+      });
+      if (!presignRes.ok) throw new Error("Could not start upload.");
+      const { upload_url, public_url } = await presignRes.json();
+      const uploadRes = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
+      if (!uploadRes.ok) throw new Error("Banner upload failed.");
+      setBannerUrl(public_url);
+      setComposeMessage({ ok: true, text: "Banner uploaded. Preview it before sending." });
+    } catch (err: any) {
+      setComposeMessage({ ok: false, text: err?.message || "Banner upload failed." });
+    } finally {
+      setBannerUploading(false);
     }
   };
 
@@ -324,12 +348,35 @@ export default function AdminNewsletterPage() {
               />
             </div>
             <div>
-              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Banner image URL (optional)</label>
+              <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1.5">Banner image (optional)</label>
+              <div className="flex flex-wrap items-center gap-2 mb-2">
+                <label className={`inline-flex items-center gap-2 px-4 py-2 rounded-xl border border-border bg-background text-xs font-bold cursor-pointer hover:bg-secondary ${bannerUploading ? "opacity-60" : ""}`}>
+                  {bannerUploading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4 rotate-180" />}
+                  {bannerUploading ? "Uploading..." : "Upload image"}
+                  <input
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    disabled={bannerUploading}
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) uploadBanner(file);
+                      e.target.value = "";
+                    }}
+                  />
+                </label>
+                {bannerUrl && (
+                  <button type="button" onClick={() => setBannerUrl("")} className="px-3 py-2 rounded-xl border border-border text-xs font-bold hover:bg-secondary">
+                    Remove banner
+                  </button>
+                )}
+                <span className="text-[11px] text-muted-foreground">JPG, PNG or WebP, up to 5MB.</span>
+              </div>
               <input
                 type="url"
                 value={bannerUrl}
                 onChange={(e) => setBannerUrl(e.target.value)}
-                placeholder="https://..."
+                placeholder="Or paste an image link (https://...)"
                 className="w-full px-4 py-2.5 rounded-xl border border-border bg-background text-sm focus:outline-none focus:ring-2 focus:ring-primary/30"
               />
             </div>

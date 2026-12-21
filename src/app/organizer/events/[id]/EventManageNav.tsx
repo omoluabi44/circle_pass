@@ -23,7 +23,7 @@ export default function EventManageNav({ eventId }: { eventId: string }) {
     { name: "Overview", href: `/organizer/events/${eventId}/overview`, icon: LayoutDashboard },
     { name: "Edit", href: `/organizer/events/${eventId}/edit`, icon: Edit },
     { name: "Tickets", href: `/organizer/events/${eventId}/tickets`, icon: Ticket },
-    { name: "Waitlist", href: `/organizer/events/${eventId}/waitlist`, icon: Clock },
+    { name: "Sold out list", href: `/organizer/events/${eventId}/waitlist`, icon: Clock },
     { name: "Attendees", href: `/organizer/events/${eventId}/attendees`, icon: Users },
     { name: "Team", href: `/organizer/events/${eventId}/team`, icon: Users },
     { name: "PassControl", href: `/organizer/events/${eventId}/passcontrol`, icon: ScanLine },

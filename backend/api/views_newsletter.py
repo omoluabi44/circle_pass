@@ -28,7 +28,7 @@ def build_newsletter_html(subject, body_text, banner_url='', button_text='', but
         for line in (body_text or '').split('\n') if line.strip()
     )
     banner = (
-        f'<img src="{banner_url}" alt="" style="display:block;width:100%;height:auto;border:0;margin:0 0 24px;" />'
+        f'<img src="{banner_url}" alt="" width="600" style="display:block;width:100%;max-width:600px;height:auto;border:0;margin:0;" />'
         if banner_url else ''
     )
     button = ''
@@ -39,21 +39,30 @@ def build_newsletter_html(subject, body_text, banner_url='', button_text='', but
             f'font-weight:700;text-decoration:none;padding:14px 28px;border-radius:12px;font-size:15px;">'
             f'{button_text}</a></div>'
         )
+    logo = f'{frontend}/logo.png'
+    socials = (
+        f'<a href="https://x.com/thecirclepass" style="color:#5046E5;text-decoration:none;margin:0 6px;">X</a>'
+        f'<a href="https://instagram.com/thecirclepass" style="color:#5046E5;text-decoration:none;margin:0 6px;">Instagram</a>'
+        f'<a href="https://tiktok.com/@thecirclepass" style="color:#5046E5;text-decoration:none;margin:0 6px;">TikTok</a>'
+    )
     return f"""<!DOCTYPE html>
 <html><body style="margin:0;padding:0;background:#f3f4f6;">
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#f3f4f6;padding:24px 12px;">
 <tr><td align="center">
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:100%;max-width:600px;background:#ffffff;border-radius:16px;overflow:hidden;">
-<tr><td style="background:#5046E5;padding:22px 28px;color:#ffffff;font-size:20px;font-weight:800;font-family:Arial,sans-serif;">CirclePass</td></tr>
-{('<tr><td style="padding:0;">' + banner + '</td></tr>') if banner else ''}
+<tr><td style="padding:22px 28px;background:#ffffff;border-bottom:1px solid #eef0f4;font-family:Arial,sans-serif;">
+<img src="{logo}" alt="CirclePass" height="36" style="height:36px;width:auto;display:block;" />
+</td></tr>
+{('<tr><td style="padding:0;line-height:0;font-size:0;">' + banner + '</td></tr>') if banner else ''}
 <tr><td style="padding:28px;font-family:Arial,sans-serif;">
 <h1 style="margin:0 0 18px;font-size:24px;line-height:1.3;color:#111827;">{subject}</h1>
 {paragraphs}
 {button}
 </td></tr>
-<tr><td style="padding:18px 28px;background:#f9fafb;font-family:Arial,sans-serif;font-size:12px;color:#6b7280;line-height:1.6;">
+<tr><td style="padding:18px 28px;background:#f9fafb;font-family:Arial,sans-serif;font-size:12px;color:#6b7280;line-height:1.8;text-align:center;">
+<div style="margin-bottom:8px;">{socials}</div>
 You are receiving this because you subscribed to CirclePass updates.<br/>
-<a href="{unsub}" style="color:#5046E5;">Unsubscribe</a> · <a href="{frontend}" style="color:#5046E5;">thecirclepass.com</a>
+<a href="{unsub}" style="color:#5046E5;">Unsubscribe</a> &middot; <a href="{frontend}" style="color:#5046E5;">thecirclepass.com</a>
 </td></tr>
 </table>
 </td></tr></table>

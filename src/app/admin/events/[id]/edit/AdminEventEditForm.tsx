@@ -428,8 +428,8 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
             <Toggle field="sales_paused" />
           </div>
           <div className="space-y-1">
-            <p className="text-sm font-medium text-foreground">Waitlist</p>
-            <p className="text-xs text-muted-foreground mb-2">Enable waitlist when sold out</p>
+            <p className="text-sm font-medium text-foreground">Sold out list</p>
+            <p className="text-xs text-muted-foreground mb-2">Enable the sold out list when sold out</p>
             <Toggle field="waitlist_enabled" />
           </div>
         </div>

@@ -34,9 +34,9 @@ export function Features() {
     {
       num: "02",
       icon: <Users className="w-4 h-4 md:w-5 md:h-5" />,
-      title: <>Smart<br/>Waitlist</>,
-      desc: "When tickets are sold out, interested attendees can join a waitlist instead of simply missing out.",
-      img: <img src="/image-folders/why-circlepass/card2-ui.jpg" alt="CirclePass Smart Waitlist" className="w-full h-full object-contain object-bottom rounded-b-2xl" />
+      title: <>Smart<br/>Sold Out List</>,
+      desc: "When tickets are sold out, interested attendees can join a sold out list instead of simply missing out.",
+      img: <img src="/image-folders/why-circlepass/card2-ui.jpg" alt="CirclePass Smart Sold Out List" className="w-full h-full object-contain object-bottom rounded-b-2xl" />
     },
     {
       num: "03",

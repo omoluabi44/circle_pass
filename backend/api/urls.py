@@ -41,7 +41,7 @@ from .views_attendee import AttendeeProfileView, AttendeeDashboardView
 from .views_auth import EmailLoginView, AdminTwoFactorVerifyView
 
 from .views_discount import EventDiscountListCreateView, EventDiscountDetailView, EventDiscountValidateView
-from .views_referral import EventReferralListCreateView, EventReferralDetailView
+from .views_referral import EventReferralListCreateView, EventReferralDetailView, MyEventReferralView
 from .views_announcement import EventAnnouncementListCreateView
 from .views_custom_fields import EventCustomFieldListCreateView, EventCustomFieldDetailView, PublicEventCustomFieldListView
 from .views_newsletter import NewsletterSubscribeView, AdminNewsletterSubscribersView, AdminNewsletterCampaignsView
@@ -217,6 +217,7 @@ urlpatterns = [
     # Referrals (tracking-only codes)
     path('events/<int:event_id>/referrals/', EventReferralListCreateView.as_view(), name='event_referrals'),
     path('events/<int:event_id>/referrals/<int:referral_id>/', EventReferralDetailView.as_view(), name='event_referral_detail'),
+    path('events/<int:event_id>/my-referral/', MyEventReferralView.as_view(), name='event_my_referral'),
 
     path('events/<int:event_id>/announcements/', EventAnnouncementListCreateView.as_view(), name='event_announcements'),
 

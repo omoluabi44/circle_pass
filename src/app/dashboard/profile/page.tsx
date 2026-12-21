@@ -17,6 +17,8 @@ export default function ProfilePage() {
     first_name: "",
     last_name: "",
     phone_number: "",
+    whatsapp_number: "",
+    whatsapp_opt_in: false,
   });
 
   // Modal and Settings states
@@ -144,6 +146,8 @@ export default function ProfilePage() {
             first_name: data.first_name || "",
             last_name: data.last_name || "",
             phone_number: data.phone_number || "",
+            whatsapp_number: data.whatsapp_number || "",
+            whatsapp_opt_in: Boolean(data.whatsapp_opt_in),
           });
         }
       } catch (err) {
@@ -229,6 +233,49 @@ export default function ProfilePage() {
               <p className="text-muted-foreground font-medium">{profile?.email}</p>
             </div>
             <span className="text-xs font-bold text-muted-foreground uppercase tracking-wider">Uneditable</span>
+          </div>
+          <div className="w-full h-px bg-border/50" />
+
+          {/* WhatsApp Number */}
+          <div className="flex items-start gap-4">
+            <div className="w-10 h-10 rounded-full bg-[#25D366]/15 flex items-center justify-center text-[#128C7E] shrink-0">
+              <Phone className="w-5 h-5" />
+            </div>
+            <div className="flex-1 space-y-2">
+              <p className="text-sm font-bold text-foreground mb-0.5">WhatsApp Number</p>
+              {editingField === 'whatsapp' ? (
+                <div className="space-y-2">
+                  <input
+                    type="tel"
+                    placeholder="+2348012345678"
+                    className="border rounded p-1.5 text-sm w-full max-w-[240px]"
+                    value={formData.whatsapp_number}
+                    onChange={e => setFormData({ ...formData, whatsapp_number: e.target.value })}
+                  />
+                  <label className="flex items-start gap-2 text-xs text-muted-foreground cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={formData.whatsapp_opt_in}
+                      onChange={e => setFormData({ ...formData, whatsapp_opt_in: e.target.checked })}
+                      className="mt-0.5 accent-[#6366f1]"
+                    />
+                    <span>Receive event promotions, recommendations and updates from CirclePass on WhatsApp.</span>
+                  </label>
+                </div>
+              ) : (
+                <>
+                  <p className="text-muted-foreground font-medium">{profile?.whatsapp_number || "Not set"}</p>
+                  <p className="text-xs text-muted-foreground">
+                    WhatsApp updates: {profile?.whatsapp_opt_in ? "On" : "Off"}
+                  </p>
+                </>
+              )}
+            </div>
+            {editingField === 'whatsapp' ? (
+              <button onClick={() => handleSave('whatsapp')} className="text-sm font-bold text-success hover:text-success/80">Save</button>
+            ) : (
+              <button onClick={() => setEditingField('whatsapp')} className="text-sm font-bold text-primary hover:text-primary/80">Edit</button>
+            )}
           </div>
           <div className="w-full h-px bg-border/50" />
           

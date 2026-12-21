@@ -468,7 +468,7 @@ def send_waitlist_organizer_notification(entry):
         frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com')
         manage_url = f"{frontend_url}/organizer/events/{entry.event.id}/waitlist"
 
-        subject = f"New Waitlist Request - {entry.event.title}"
+        subject = f"New Sold Out List Request - {entry.event.title}"
         organizer_name = organizer.company_name or organizer.user.get_full_name() or 'Organizer'
         tier_name = entry.ticket_type.name if entry.ticket_type else 'GENERAL ADMISSION'
 
@@ -488,9 +488,9 @@ def send_waitlist_organizer_notification(entry):
         html_message = render_to_string('email/waitlist_new_request.html', context)
         message = (
             f"Hi {organizer_name},\n\n"
-            f"A new attendee ({entry.name or 'Attendee'}, {entry.email}) has joined the waitlist for '{entry.event.title}' "
+            f"A new attendee ({entry.name or 'Attendee'}, {entry.email}) has joined the sold out list for '{entry.event.title}' "
             f"requesting {entry.quantity}x {tier_name}.\n\n"
-            f"Manage waitlist applications here: {manage_url}\n\n"
+            f"Manage sold out list applications here: {manage_url}\n\n"
             f"CirclePass Team"
         )
 
@@ -522,7 +522,7 @@ def send_waitlist_accepted_notification(entry):
         event_slug = getattr(entry.event, 'slug', entry.event.id)
         checkout_url = f"{frontend_url}/events/{event_slug}/checkout?waitlist_token={entry.access_token}"
 
-        subject = f"Your Waitlist Request Was Accepted! - {entry.event.title}"
+        subject = f"Your Sold Out List Request Was Accepted! - {entry.event.title}"
         attendee_name = entry.name or 'There'
         tier_name = entry.ticket_type.name if entry.ticket_type else 'GENERAL ADMISSION'
 
@@ -552,7 +552,7 @@ def send_waitlist_accepted_notification(entry):
         html_message = render_to_string('email/waitlist_accepted.html', context)
         message = (
             f"Hi {attendee_name},\n\n"
-            f"Great news! Your waitlist request for {entry.event.title} has been accepted!\n"
+            f"Great news! Your sold out list request for {entry.event.title} has been accepted!\n"
             f"Reserved: {entry.quantity}x {tier_name}\n"
             f"Total: {formatted_price}\n"
             f"Reserved Until: {expires_at_formatted}\n\n"

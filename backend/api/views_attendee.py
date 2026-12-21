@@ -10,9 +10,12 @@ class AttendeeProfileSerializer(serializers.ModelSerializer):
     last_name = serializers.CharField(source='user.last_name', required=False)
     email = serializers.EmailField(source='user.email', read_only=True)
 
+    whatsapp_opt_in = serializers.BooleanField(required=False)
+
     class Meta:
         model = AttendeeProfile
-        fields = ('first_name', 'last_name', 'email', 'phone_number')
+        fields = ('first_name', 'last_name', 'email', 'phone_number', 'whatsapp_number', 'whatsapp_opt_in', 'whatsapp_opt_in_at')
+        read_only_fields = ('whatsapp_opt_in_at',)
 
     def update(self, instance, validated_data):
         user_data = validated_data.pop('user', {})
@@ -24,6 +27,8 @@ class AttendeeProfileSerializer(serializers.ModelSerializer):
             user.last_name = user_data['last_name']
         user.save()
 
+        if 'whatsapp_opt_in' in validated_data:
+            instance.whatsapp_opt_in_at = timezone.now() if validated_data.get('whatsapp_opt_in') else None
         return super().update(instance, validated_data)
 
 
@@ -136,6 +141,8 @@ class AttendeeDashboardView(APIView):
             "following": following_count,
             "next_event": next_event_data,
             "suggested_events": suggested_data,
+            "whatsapp_number": getattr(profile, 'whatsapp_number', '') or '',
+            "whatsapp_opt_in": bool(getattr(profile, 'whatsapp_opt_in', False)),
             "waitlist_entries": self._get_waitlist_entries(request, user, now),
             "waitlist_count": self._waitlist_queryset(user).filter(
                 status__in=['PENDING', 'ACCEPTED']

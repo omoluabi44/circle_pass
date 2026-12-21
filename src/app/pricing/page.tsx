@@ -115,7 +115,7 @@ export default function PricingPage() {
               <div>
                 <h3 className="font-semibold text-white mb-3">Engagement</h3>
                 <ul className="space-y-3">
-                  <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>Smart waitlist</span></li>
+                  <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>Smart sold out list</span></li>
                   <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>Event discovery</span></li>
                   <li className="flex items-start"><Check className="h-5 w-5 text-white mr-2 shrink-0" /><span>QR-powered check-in</span></li>
                 </ul>

@@ -166,3 +166,60 @@ class EventReferralDetailView(APIView):
             return error
         referral.delete()
         return Response(status=204)
+
+
+class MyEventReferralView(APIView):
+    """POST /api/events/<event_id>/my-referral/ - get or create the buyer's own circle link."""
+
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, event_id):
+        from django.conf import settings
+        try:
+            event = Event.objects.get(pk=event_id)
+        except Event.DoesNotExist:
+            return Response({'error': 'Event not found'}, status=404)
+
+        reward_type = event.buyer_referral_reward_type or 'NONE'
+        reward_value = event.buyer_referral_reward_value or 0
+        code = f'CIR{event.id}U{request.user.id}'
+        referral, created = Referral.objects.get_or_create(
+            event=event,
+            code=code,
+            defaults={
+                'name': (request.user.get_full_name() or request.user.email or 'Circle member')[:120],
+                'role': 'ATTENDEE',
+                'user': request.user,
+                'reward_type': reward_type,
+                'reward_value': reward_value,
+            },
+        )
+        changed = False
+        if referral.role != 'ATTENDEE':
+            referral.role = 'ATTENDEE'
+            changed = True
+        if referral.user_id != request.user.id:
+            referral.user_id = request.user.id
+            changed = True
+        if referral.reward_type != reward_type:
+            referral.reward_type = reward_type
+            changed = True
+        if referral.reward_value != reward_value:
+            referral.reward_value = reward_value
+            changed = True
+        if changed:
+            referral.save()
+
+        base = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
+        slug = event.slug or str(event.id)
+        link = f'{base}/e/{slug}?src=circle&ref={referral.code}'
+        return Response({
+            'code': referral.code,
+            'referral_link': link,
+            'role': 'ATTENDEE',
+            'reward_type': reward_type,
+            'reward_value': reward_value,
+            'sales_count': referral.sales_count(),
+            'ticket_count': referral.ticket_count(),
+            'created': created,
+        })

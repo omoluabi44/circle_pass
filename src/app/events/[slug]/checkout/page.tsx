@@ -81,6 +81,9 @@ export default function CheckoutPage() {
   const [resendMessage, setResendMessage] = useState<string>("");
   const [success, setSuccess] = useState<boolean>(false);
   const [successData, setSuccessData] = useState<any>(null);
+  const [circleLink, setCircleLink] = useState("");
+  const [circleReward, setCircleReward] = useState<any>(null);
+  const [circleCopied, setCircleCopied] = useState(false);
   const [checkoutFollowing, setCheckoutFollowing] = useState<boolean>(false);
   const [checkoutFollowBusy, setCheckoutFollowBusy] = useState<boolean>(false);
 
@@ -152,7 +155,7 @@ export default function CheckoutPage() {
         const res = await fetch(`${API_URL}/events/${event.id}/waitlist/claim/?token=${encodeURIComponent(waitlistToken)}`);
         const data = await res.json();
         if (!res.ok) {
-          throw new Error(data.detail || "Unable to claim waitlist reservation.");
+          throw new Error(data.detail || "Unable to claim sold out list reservation.");
         }
         setWaitlistClaimData(data);
         if (data.ticket_type_id && data.quantity) {
@@ -469,7 +472,7 @@ export default function CheckoutPage() {
       });
       const data = await res.json();
       if (!res.ok) {
-        throw new Error(data.detail || "Failed to join waitlist.");
+        throw new Error(data.detail || "Failed to join the sold out list.");
       }
       trackEvent("waitlist_join", {
         eventId: event.id,
@@ -477,7 +480,7 @@ export default function CheckoutPage() {
       });
       setSuccessData({
         isWaitlist: true,
-        message: data.detail || "You've been added to the waitlist! We will notify you if your request is accepted."
+        message: data.detail || "You've been added to the sold out list! We will notify you if your request is accepted."
       });
       setSuccess(true);
     } catch (err: any) {
@@ -543,6 +546,25 @@ export default function CheckoutPage() {
 
   // A buyer who purchased only for other people owns none of the passes in
   // this order, so there is no ticket of theirs to open afterwards.
+  useEffect(() => {
+    const token = (session as any)?.accessToken;
+    if (!success || !token || !event?.id || successData?.message) return;
+    let cancelled = false;
+    fetch(`${API_URL}/events/${event.id}/my-referral/`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
+      body: "{}",
+    })
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (cancelled || !data?.referral_link) return;
+        setCircleLink(data.referral_link);
+        setCircleReward(data);
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [success, session, event?.id, successData?.message]);
+
   const successOwnTicket = (() => {
     const tickets = successData?.tickets || [];
     const buyerEmail = (
@@ -927,6 +949,39 @@ export default function CheckoutPage() {
                     </button>
                   </div>
                 )}
+                {circleLink && !successData?.payment_required && !successData?.message && (
+                  <div className="w-full max-w-md mb-5 rounded-2xl border border-border bg-background p-4 text-left space-y-2">
+                    <p className="text-sm font-bold text-foreground">Bring your circle</p>
+                    <p className="text-xs text-muted-foreground">
+                      {circleReward?.reward_type === "CASH" && circleReward?.reward_value > 0
+                        ? `Earn ₦${Math.round(circleReward.reward_value / 100).toLocaleString()} for every ticket sold through your link.`
+                        : circleReward?.reward_type === "FREE_TICKET" && circleReward?.reward_value > 0
+                          ? `Earn a free ticket after ${circleReward.reward_value} sale${circleReward.reward_value === 1 ? "" : "s"} through your link.`
+                          : "Share your link with friends so they can join you at the event."}
+                    </p>
+                    <div className="flex items-center gap-2">
+                      <input
+                        readOnly
+                        value={circleLink}
+                        onFocus={(e) => e.currentTarget.select()}
+                        className="flex-1 min-w-0 px-3 py-2 rounded-lg border border-border bg-secondary/40 text-xs text-foreground"
+                      />
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          try {
+                            await navigator.clipboard.writeText(circleLink);
+                            setCircleCopied(true);
+                            setTimeout(() => setCircleCopied(false), 2000);
+                          } catch {}
+                        }}
+                        className="shrink-0 px-3 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90"
+                      >
+                        {circleCopied ? "Copied" : "Copy link"}
+                      </button>
+                    </div>
+                  </div>
+                )}
                 <div className="flex flex-wrap items-center gap-3 justify-center">
                   {!successData?.payment_required &&
                     !successData?.message &&
@@ -981,7 +1036,7 @@ export default function CheckoutPage() {
                   Event Sold Out
                 </h3>
                 <p className="text-muted-foreground mb-6 text-center max-w-sm text-sm">
-                  All tickets are currently sold out. Select your preferred tier and quantity to join the waitlist.
+                  All tickets are currently sold out. Select your preferred tier and quantity to join the sold out list.
                 </p>
 
                 {claimError && (
@@ -1116,7 +1171,7 @@ export default function CheckoutPage() {
                     disabled={isLoading}
                     className="w-full py-3.5 bg-primary text-primary-foreground rounded-xl font-bold shadow-md hover:bg-primary/90 transition-colors disabled:opacity-50 text-sm"
                   >
-                    {isLoading ? "Submitting Request..." : "Submit Waitlist Request"}
+                    {isLoading ? "Submitting Request..." : "Join the Sold Out List"}
                   </button>
                 </form>
               </div>
@@ -1238,7 +1293,7 @@ export default function CheckoutPage() {
                   <div className="p-4 rounded-xl bg-primary/10 border border-primary/20 flex items-start gap-3 mb-2">
                     <CheckCircle2 className="w-5 h-5 text-primary shrink-0 mt-0.5" />
                     <div>
-                      <h4 className="font-bold text-foreground text-sm">Waitlist Reservation Confirmed! 🎉</h4>
+                      <h4 className="font-bold text-foreground text-sm">Sold Out List Reservation Confirmed!</h4>
                       <p className="text-xs text-muted-foreground mt-0.5">
                         Your request for {waitlistClaimData.quantity}x {waitlistClaimData.ticket_type_name} ticket(s) has been accepted and reserved. Complete your checkout below.
                       </p>

@@ -43,6 +43,9 @@ class EmailVerificationCode(models.Model):
 class AttendeeProfile(models.Model):
     user = models.OneToOneField(User, on_delete=models.CASCADE)
     phone_number = models.CharField(max_length=20, blank=True)
+    whatsapp_number = models.CharField(max_length=30, blank=True, default='')
+    whatsapp_opt_in = models.BooleanField(default=False)
+    whatsapp_opt_in_at = models.DateTimeField(null=True, blank=True)
     # Additional fields can go here
 
 class OrganizerProfile(models.Model):
@@ -197,6 +200,11 @@ class Event(models.Model):
     private_password = models.CharField(max_length=128, blank=True, default='')
     gallery_extends_until = models.DateTimeField(null=True, blank=True)
     organizer_reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    buyer_referral_reward_type = models.CharField(
+        max_length=20, blank=True, default='NONE',
+        choices=(('NONE', 'No reward'), ('CASH', 'Cash per ticket'), ('FREE_TICKET', 'Free ticket after set sales')),
+    )
+    buyer_referral_reward_value = models.PositiveIntegerField(default=0, help_text='Kobo per ticket for CASH, or number of sales for FREE_TICKET.')
     absorb_fees = models.BooleanField(
         default=False,
         help_text='If True, organizer absorbs the 5% CirclePass fee. If False, buyer pays it.',
@@ -848,6 +856,10 @@ class Referral(models.Model):
     event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='referrals')
     name = models.CharField(max_length=120)
     code = models.CharField(max_length=50)
+    role = models.CharField(max_length=20, blank=True, default='PROMOTER')
+    user = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='referral_codes')
+    reward_type = models.CharField(max_length=20, blank=True, default='NONE')
+    reward_value = models.PositiveIntegerField(default=0)
     is_active = models.BooleanField(default=True)
     created_at = models.DateTimeField(auto_now_add=True)
 

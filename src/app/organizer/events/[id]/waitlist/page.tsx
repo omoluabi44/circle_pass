@@ -88,7 +88,7 @@ export default function OrganizerWaitlistPage() {
 
       if (!res.ok) {
         const errJson = await res.json().catch(() => ({}));
-        throw new Error(errJson.detail || errJson.error || "Failed to load waitlist entries.");
+        throw new Error(errJson.detail || errJson.error || "Failed to load sold out list entries.");
       }
 
       const data = await res.json();
@@ -98,7 +98,7 @@ export default function OrganizerWaitlistPage() {
         setCounts(data.counts);
       }
     } catch (err: any) {
-      toast.error(err.message || "Failed to load waitlist.");
+      toast.error(err.message || "Failed to load sold out list.");
       setFetchError(err.message || "Failed to load waitlist.");
     } finally {
       setLoading(false);
@@ -117,7 +117,7 @@ export default function OrganizerWaitlistPage() {
 
   const handleToggleWaitlist = async () => {
     if (isLocked) {
-      toast.error("This event has ended. Waitlist actions are locked.");
+      toast.error("This event has ended. Sold out list actions are locked.");
       return;
     }
     if (!session?.accessToken || !id || !event) return;
@@ -128,9 +128,9 @@ export default function OrganizerWaitlistPage() {
         waitlist_enabled: nextState
       });
       setEvent((prev: any) => ({ ...prev, waitlist_enabled: nextState }));
-      toast.success(nextState ? "Waitlist enabled for this event." : "Waitlist disabled for new applications.");
+      toast.success(nextState ? "Sold out list enabled for this event." : "Sold out list disabled for new applications.");
     } catch (err: any) {
-      toast.error(err.message || "Failed to update waitlist setting.");
+      toast.error(err.message || "Failed to update sold out list setting.");
     } finally {
       setTogglingWaitlist(false);
     }
@@ -210,7 +210,7 @@ export default function OrganizerWaitlistPage() {
         throw new Error(data.detail || "Failed to decline request.");
       }
 
-      toast.success("Waitlist request declined.");
+      toast.success("Sold out list request declined.");
       await fetchWaitlistData(true);
     } catch (err: any) {
       toast.error(err.message || "Failed to decline request.");
@@ -228,7 +228,7 @@ export default function OrganizerWaitlistPage() {
     return (
       <div className="p-12 flex flex-col items-center justify-center space-y-4">
         <div className="w-10 h-10 border-4 border-primary border-t-transparent rounded-full animate-spin"></div>
-        <p className="text-muted-foreground text-sm font-medium">Loading waitlist applications...</p>
+        <p className="text-muted-foreground text-sm font-medium">Loading sold out list applications...</p>
       </div>
     );
   }
@@ -252,13 +252,13 @@ export default function OrganizerWaitlistPage() {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border p-6 rounded-2xl shadow-sm">
         <div>
           <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">Waitlist Management</h1>
+            <h1 className="text-2xl font-bold text-foreground">Sold Out List</h1>
             <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
               event?.waitlist_enabled 
                 ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" 
                 : "bg-muted text-muted-foreground border-border"
             }`}>
-              {event?.waitlist_enabled ? "Waitlist Active" : "Waitlist Paused"}
+              {event?.waitlist_enabled ? "Sold out list Active" : "Sold out list Paused"}
             </span>
           </div>
           <p className="text-sm text-muted-foreground mt-1">
@@ -290,7 +290,7 @@ export default function OrganizerWaitlistPage() {
                   : "bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm"
               } disabled:opacity-50`}
             >
-              {event?.waitlist_enabled ? "Pause Waitlist" : "Enable Waitlist"}
+              {event?.waitlist_enabled ? "Pause Sold Out List" : "Enable Sold Out List"}
             </button>
           )}
         </div>
@@ -410,10 +410,10 @@ export default function OrganizerWaitlistPage() {
           {filteredEntries.length === 0 ? (
             <div className="py-16 text-center">
               <Clock className="w-12 h-12 text-muted-foreground/40 mx-auto mb-3" />
-              <h3 className="text-lg font-bold text-foreground">No waitlist requests found</h3>
+              <h3 className="text-lg font-bold text-foreground">No sold out list requests found</h3>
               <p className="text-sm text-muted-foreground max-w-sm mx-auto mt-1">
                 {activeTab === "PENDING"
-                  ? "There are currently no pending waitlist applications."
+                  ? "There are currently no pending sold out list applications."
                   : `No requests with status "${activeTab}" found.`}
               </p>
             </div>

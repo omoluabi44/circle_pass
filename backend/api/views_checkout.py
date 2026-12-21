@@ -363,6 +363,26 @@ class CheckoutView(APIView):
                     expires_at=timezone.now() + timezone.timedelta(minutes=30) if total_amount > 0 else None
                 )
 
+                # Save the buyer's phone as their WhatsApp number when they don't have one yet.
+                buyer_phone = (guest_phone or data.get('phone') or '').strip()
+                if buyer_phone:
+                    from core.models import AttendeeProfile as _AP
+                    from django.utils import timezone as _tz
+                    if attendee is not None:
+                        if not (attendee.whatsapp_number or '').strip():
+                            attendee.whatsapp_number = buyer_phone
+                            attendee.save(update_fields=['whatsapp_number'])
+                    else:
+                        existing_user = None
+                        if guest_email:
+                            from core.models import User as _User
+                            existing_user = _User.objects.filter(email__iexact=guest_email).first()
+                        if existing_user is not None:
+                            ap, _ = _AP.objects.get_or_create(user=existing_user)
+                            if not (ap.whatsapp_number or '').strip():
+                                ap.whatsapp_number = buyer_phone
+                                ap.save(update_fields=['whatsapp_number'])
+
                 # Create order items
                 for li in line_items_data:
                     OrderItem.objects.create(

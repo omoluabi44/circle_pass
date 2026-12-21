@@ -83,13 +83,39 @@ export default function QrOnFlyerPage() {
       const ctx = out.getContext("2d");
       if (!ctx) throw new Error("Canvas is not supported on this device.");
       ctx.drawImage(img, sx, sy, sw, sh, 0, 0, sw, sh);
-      const qrSize = Math.max(40, Math.round((sizePct / 100) * sw));
-      const qx = Math.round((pos.x / 100) * sw - qrSize / 2);
-      const qy = Math.round((pos.y / 100) * sh - qrSize / 2);
-      const pad = Math.round(qrSize * 0.06);
+      const cardW = Math.max(60, Math.round((sizePct / 100) * sw));
+      const pad = Math.round(cardW * 0.07);
+      const qrSize = cardW - pad * 2;
+      const labelSize = Math.max(8, Math.round(cardW * 0.075));
+      const brandSize = Math.max(7, Math.round(cardW * 0.062));
+      const cardH = qrSize + pad * 3 + labelSize + brandSize;
+      const cx = Math.round((pos.x / 100) * sw - cardW / 2);
+      const cy = Math.round((pos.y / 100) * sh - cardH / 2);
+      const radius = Math.round(cardW * 0.08);
+      ctx.save();
+      ctx.shadowColor = "rgba(0,0,0,0.18)";
+      ctx.shadowBlur = Math.max(4, cardW * 0.04);
       ctx.fillStyle = "#ffffff";
-      ctx.fillRect(qx - pad, qy - pad, qrSize + pad * 2, qrSize + pad * 2);
-      ctx.drawImage(qrCanvas, qx, qy, qrSize, qrSize);
+      ctx.beginPath();
+      ctx.moveTo(cx + radius, cy);
+      ctx.arcTo(cx + cardW, cy, cx + cardW, cy + cardH, radius);
+      ctx.arcTo(cx + cardW, cy + cardH, cx, cy + cardH, radius);
+      ctx.arcTo(cx, cy + cardH, cx, cy, radius);
+      ctx.arcTo(cx, cy, cx + cardW, cy, radius);
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+      ctx.drawImage(qrCanvas, cx + pad, cy + pad, qrSize, qrSize);
+      ctx.textAlign = "center";
+      ctx.fillStyle = "#111827";
+      ctx.font = `800 ${labelSize}px Arial, sans-serif`;
+      ctx.fillText("SCAN TO GET TICKETS", cx + cardW / 2, cy + pad + qrSize + pad + labelSize * 0.9);
+      ctx.fillStyle = "#5046E5";
+      ctx.font = `800 ${brandSize}px Arial, sans-serif`;
+      ctx.fillText("CirclePass", cx + cardW / 2, cy + pad + qrSize + pad + labelSize + brandSize * 1.25);
+      ctx.fillStyle = "#6b7280";
+      ctx.font = `500 ${Math.max(6, Math.round(brandSize * 0.78))}px Arial, sans-serif`;
+      ctx.fillText("thecirclepass.com", cx + cardW / 2, cy + pad + qrSize + pad + labelSize + brandSize * 2.2);
       const blob = await new Promise<Blob | null>((resolve) => out.toBlob(resolve, "image/png", 0.95));
       if (!blob) throw new Error("Could not create the image.");
       const url = URL.createObjectURL(blob);
@@ -106,6 +132,40 @@ export default function QrOnFlyerPage() {
     } finally {
       setDownloading(false);
     }
+  };
+
+  const downloadQrCard = () => {
+    const qrCanvas = document.getElementById("qr-flyer-qr") as HTMLCanvasElement | null;
+    if (!qrCanvas) {
+      toast.error("QR code is not ready yet.");
+      return;
+    }
+    const card = document.createElement("canvas");
+    const size = 900;
+    card.width = size;
+    card.height = Math.round(size * 1.18);
+    const ctx = card.getContext("2d");
+    if (!ctx) return;
+    ctx.fillStyle = "#ffffff";
+    ctx.fillRect(0, 0, card.width, card.height);
+    const qrSize = size - 120;
+    ctx.drawImage(qrCanvas, 60, 50, qrSize, qrSize);
+    ctx.textAlign = "center";
+    ctx.fillStyle = "#111827";
+    ctx.font = "800 54px Arial, sans-serif";
+    ctx.fillText("SCAN TO GET TICKETS", size / 2, 50 + qrSize + 70);
+    ctx.fillStyle = "#5046E5";
+    ctx.font = "800 46px Arial, sans-serif";
+    ctx.fillText("CirclePass", size / 2, 50 + qrSize + 135);
+    ctx.fillStyle = "#6b7280";
+    ctx.font = "500 32px Arial, sans-serif";
+    ctx.fillText("thecirclepass.com", size / 2, 50 + qrSize + 185);
+    const link = document.createElement("a");
+    link.href = card.toDataURL("image/png");
+    link.download = `${(overview?.slug || "event").replace(/[^a-z0-9-]/gi, "")}-qr-card.png`;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
   };
 
   if (loading) {
@@ -129,7 +189,7 @@ export default function QrOnFlyerPage() {
       </Link>
       <header>
         <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
-          <QrCode className="w-7 h-7 text-primary" /> Place QR on Flyer
+          <QrCode className="w-7 h-7 text-primary" /> Place QR code on flyer
         </h1>
         <p className="text-sm text-muted-foreground mt-1">
           Drag the QR code to move it, resize it, crop the flyer, then download the finished flyer ready to post.
@@ -161,7 +221,7 @@ export default function QrOnFlyerPage() {
                 role="button"
                 aria-label="Drag QR code"
                 onPointerDown={(e) => { draggingRef.current = true; e.preventDefault(); }}
-                className="absolute cursor-move rounded-md shadow-lg ring-2 ring-white/80 bg-white p-1 touch-none"
+                className="absolute cursor-move rounded-xl shadow-xl bg-white p-[5%] touch-none text-center"
                 style={{ left: `${pos.x}%`, top: `${pos.y}%`, width: `${sizePct}%`, transform: "translate(-50%, -50%)" }}
               >
                 <QRCodeCanvas
@@ -172,6 +232,9 @@ export default function QrOnFlyerPage() {
                   includeMargin={false}
                   className="w-full h-auto block"
                 />
+                <p className="font-extrabold text-slate-900 leading-tight mt-1" style={{ fontSize: "clamp(5px, 1.1vw, 10px)" }}>SCAN TO GET TICKETS</p>
+                <p className="font-extrabold text-[#5046E5] leading-tight" style={{ fontSize: "clamp(5px, 1vw, 9px)" }}>CirclePass</p>
+                <p className="text-slate-500 leading-tight" style={{ fontSize: "clamp(4px, 0.8vw, 7px)" }}>thecirclepass.com</p>
               </div>
             </div>
             {!flyerLoaded && <p className="text-xs text-muted-foreground mt-2">Loading flyer...</p>}
@@ -218,12 +281,19 @@ export default function QrOnFlyerPage() {
             </div>
             <button
               type="button"
+              onClick={downloadQrCard}
+              className="w-full inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl border border-border text-sm font-bold hover:bg-secondary"
+            >
+              <QrCode className="w-4 h-4" /> Download QR code
+            </button>
+            <button
+              type="button"
               onClick={download}
               disabled={downloading || !flyerLoaded}
               className="w-full inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-60"
             >
               {downloading ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
-              Download finished flyer
+              Download flyer with QR
             </button>
             <p className="text-xs text-muted-foreground">
               Tip: keep the QR away from faces and text. Anyone who scans it opens your event page.

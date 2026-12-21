@@ -131,6 +131,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     tags: [] as string[],
     waitlist_enabled: false,
     personalized_dp_enabled: false,
+    buyer_referral_reward_type: "NONE",
+    buyer_referral_reward_value: 0,
     has_onsite_services: false,
     visibility: "PUBLIC",
     private_password: "",
@@ -192,6 +194,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         tags: Array.isArray(initialData.tags) ? initialData.tags : [],
         waitlist_enabled: Boolean(initialData.waitlist_enabled),
         personalized_dp_enabled: initialData.personalized_dp_enabled || false,
+        buyer_referral_reward_type: initialData.buyer_referral_reward_type || "NONE",
+        buyer_referral_reward_value: initialData.buyer_referral_reward_value || 0,
         has_onsite_services: initialData.has_onsite_services || false,
         visibility: initialData.visibility || "PUBLIC",
         private_password: initialData.private_password || "",
@@ -546,6 +550,8 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       tags: [],
       waitlist_enabled: false,
       personalized_dp_enabled: false,
+      buyer_referral_reward_type: "NONE",
+      buyer_referral_reward_value: 0,
       has_onsite_services: false,
       visibility: "PUBLIC",
       private_password: "",
@@ -886,6 +892,8 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('tags', JSON.stringify(effectiveTags));
       payload.append('waitlist_enabled', String(Boolean(formData.waitlist_enabled)));
       payload.append('personalized_dp_enabled', String(formData.personalized_dp_enabled));
+      payload.append('buyer_referral_reward_type', formData.buyer_referral_reward_type || 'NONE');
+      payload.append('buyer_referral_reward_value', String(Number(formData.buyer_referral_reward_value) || 0));
       payload.append('has_onsite_services', String(formData.has_onsite_services));
       payload.append('visibility', formData.visibility || 'PUBLIC');
       payload.append('private_password', formData.private_password || '');
@@ -1459,6 +1467,51 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
               <label className="block text-sm font-medium text-muted-foreground mb-1">Dress Code</label>
               <input type="text" placeholder="e.g. Casual, Black Tie" className="w-full border border-border rounded-lg p-2.5 outline-none"
                 value={formData.dress_code} onChange={e => setFormData({...formData, dress_code: e.target.value})} />
+            </div>
+            <div className="md:col-span-2 rounded-xl border border-border bg-secondary/30 p-4 space-y-3">
+              <div>
+                <p className="text-sm font-bold text-foreground">Bring your circle reward</p>
+                <p className="text-xs text-muted-foreground">Choose what buyers earn when they bring people through their own link.</p>
+              </div>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                <select
+                  value={formData.buyer_referral_reward_type}
+                  onChange={e => setFormData({ ...formData, buyer_referral_reward_type: e.target.value, buyer_referral_reward_value: 0 })}
+                  className="w-full border border-border rounded-lg p-2.5 outline-none bg-background"
+                >
+                  <option value="NONE">No reward</option>
+                  <option value="CASH">Cash per ticket sold</option>
+                  <option value="FREE_TICKET">Free ticket after a set number of sales</option>
+                </select>
+                {formData.buyer_referral_reward_type === "CASH" && (
+                  <div>
+                    <input
+                      type="number"
+                      min={0}
+                      step={50}
+                      placeholder="Naira per ticket (e.g. 500)"
+                      value={formData.buyer_referral_reward_value ? Math.round(Number(formData.buyer_referral_reward_value) / 100) : ""}
+                      onChange={e => setFormData({ ...formData, buyer_referral_reward_value: Math.max(0, Math.round(Number(e.target.value || 0) * 100)) })}
+                      className="w-full border border-border rounded-lg p-2.5 outline-none bg-background"
+                    />
+                    <p className="text-[11px] text-muted-foreground mt-1">Stored in kobo and paid from your event proceeds.</p>
+                  </div>
+                )}
+                {formData.buyer_referral_reward_type === "FREE_TICKET" && (
+                  <div>
+                    <input
+                      type="number"
+                      min={1}
+                      step={1}
+                      placeholder="Sales needed (e.g. 5)"
+                      value={formData.buyer_referral_reward_value || ""}
+                      onChange={e => setFormData({ ...formData, buyer_referral_reward_value: Math.max(0, Math.round(Number(e.target.value || 0))) })}
+                      className="w-full border border-border rounded-lg p-2.5 outline-none bg-background"
+                    />
+                    <p className="text-[11px] text-muted-foreground mt-1">The buyer earns one free ticket after this many paid sales.</p>
+                  </div>
+                )}
+              </div>
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-muted-foreground mb-1">Event Tags</label>
