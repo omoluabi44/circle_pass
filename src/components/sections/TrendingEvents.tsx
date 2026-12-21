@@ -99,7 +99,7 @@ export function TrendingEvents() {
           <h2 className="text-2xl md:text-3xl font-bold tracking-tight text-white">
             Trending Events
           </h2>
-          <Link href="/events" className="inline-flex items-center gap-2 bg-white text-primary border border-white font-bold text-sm md:text-base px-5 py-2.5 rounded-xl transition-colors duration-200 hover:bg-[#5B4BC4] hover:text-white hover:border-[#5B4BC4] shadow-sm">
+          <Link href="/events" className="inline-flex items-center gap-2 bg-white text-primary border border-white font-bold text-sm md:text-base px-5 py-2.5 rounded-xl transition-colors duration-200 hover:bg-[#EEEBFB] hover:text-primary hover:border-[#EEEBFB] shadow-sm">
             See More <span>&rarr;</span>
           </Link>
         </div>
@@ -158,7 +158,7 @@ export function TrendingEvents() {
               </div>
               <div className="flex p-5 flex-grow">
                 {/* Date Block - Made more visible and bold */}
-                <div className="flex flex-col items-center mr-5 shrink-0 pt-1 bg-secondary rounded-xl px-4 py-3">
+                <div className="flex flex-col items-center justify-center mr-5 shrink-0 self-center bg-secondary rounded-xl px-4 py-2.5">
                   <span className="text-sm font-extrabold text-primary uppercase tracking-wider">{event.month}</span>
                   <span className="text-4xl font-black text-foreground leading-none mt-1">{event.day}</span>
                 </div>
@@ -169,7 +169,7 @@ export function TrendingEvents() {
                     {event.title}
                   </h3>
                   
-                  <div className="flex flex-col gap-1.5 text-sm font-bold text-muted-foreground mb-6">
+                  <div className="flex flex-col gap-1.5 text-sm font-bold text-muted-foreground mb-4">
                     <div className="flex items-start gap-1.5">
                       <MapPin className="w-4 h-4 text-primary/70 shrink-0 mt-0.5" />
                       <span className="line-clamp-2">{event.location}</span>

@@ -7,6 +7,7 @@ export interface User {
   isEmailVerified?: boolean;
   phone_number?: string;
   avatar?: string | null;
+  teamRole?: string;
 }
 
 // Ticket tier options

@@ -96,7 +96,9 @@ function LoginForm() {
       setIsLoading(false);
     } else {
       const role = res.user?.role;
-      const destination = getTargetDestination(role || "", getCallbackTarget());
+      let destination = getTargetDestination(role || "", getCallbackTarget());
+      if (role === "ATTENDEE" && res.user?.teamRole === "CO_HOST") destination = "/organizer";
+      else if (role === "ATTENDEE" && res.user?.teamRole === "SCANNER") destination = "/organizer/passcontrol";
       window.location.href = destination;
     }
   };
@@ -136,8 +138,12 @@ function LoginForm() {
         isEmailVerified: profile.is_email_verified ?? profile.is_active ?? true,
         phone_number: profile.phone_number,
         avatar: profile.avatar,
-      });
-      window.location.href = getTargetDestination(profile.role || "ATTENDEE", getCallbackTarget());
+        teamRole: data.user?.team_role || "",
+      } as any);
+      let dest = getTargetDestination(profile.role || "ATTENDEE", getCallbackTarget());
+      if ((profile.role || "ATTENDEE") === "ATTENDEE" && data.user?.team_role === "CO_HOST") dest = "/organizer";
+      else if ((profile.role || "ATTENDEE") === "ATTENDEE" && data.user?.team_role === "SCANNER") dest = "/organizer/passcontrol";
+      window.location.href = dest;
     } catch {
       setError("An unexpected error occurred. Please try again.");
       setIsLoading(false);

@@ -205,7 +205,7 @@ class OrganizerContactsView(generics.ListAPIView):
                 "event_status": order.event.status,
                 "order_id": order.id,
                 "order_reference": payment.reference if payment else "",
-                "ticket_type": t.ticket_type.name,
+                "ticket_type": (t.ticket_type.name or '').upper() if t.ticket_type_id else '',
                 "purchase_date": order.created_at,
                 "status": t.status,
                 "checked_in_at": getattr(t, 'checked_in_at', None),
@@ -350,7 +350,7 @@ class OrganizerOrdersView(APIView):
             for it in o.items.all():
                 items.append({
                     'ticket_type_id': it.ticket_type_id,
-                    'ticket_type': it.ticket_type.name,
+                    'ticket_type': (it.ticket_type.name or '').upper() if it.ticket_type_id else '',
                     'quantity': it.quantity,
                     'unit_price': it.unit_price,
                     'line_total': it.line_total,

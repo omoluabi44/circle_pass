@@ -1,7 +1,7 @@
 from rest_framework import generics, permissions
 from core.models import Notification
 from rest_framework import serializers
-from api.permissions import IsOrganizer
+from api.permissions import IsOrganizerOrAdmin
 
 class NotificationSerializer(serializers.ModelSerializer):
     class Meta:
@@ -13,7 +13,7 @@ class OrganizerInboxView(generics.ListAPIView):
     GET /api/organizer/inbox/
     Returns notifications/messages for the organizer.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizer]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
     serializer_class = NotificationSerializer
 
     def get_queryset(self):

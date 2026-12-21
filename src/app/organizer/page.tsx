@@ -93,7 +93,7 @@ export default function OrganizerDashboard() {
               +{data?.followers_new_7d || 0} in the last 7 days · +{data?.followers_new_30d || 0} in 30 days
             </p>
           </div>
-          <Link href="/organizer/contacts" className="text-xs text-primary font-bold hover:underline mt-3">
+          <Link href="/organizer/audience" className="text-xs text-primary font-bold hover:underline mt-3">
             View followers list →
           </Link>
         </div>

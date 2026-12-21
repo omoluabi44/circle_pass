@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
 import { 
   LayoutDashboard, CalendarDays, Wallet, ScanLine, Users, Inbox, 
@@ -24,6 +24,8 @@ export default function OrganizerLayout({
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const { data: session } = useSession();
   const [hasStaffAccess, setHasStaffAccess] = useState(false);
+  const [scannerOnly, setScannerOnly] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     if (session) {
@@ -35,27 +37,36 @@ export default function OrganizerLayout({
       .then(data => {
         if (Array.isArray(data) && data.length > 0) {
           setHasStaffAccess(true);
+          const onlyScanner = data.every((r: any) => String(r.role || "").toUpperCase() === "SCANNER");
+          setScannerOnly(onlyScanner);
+          if (onlyScanner && !pathname.startsWith("/organizer/passcontrol")) {
+            router.replace("/organizer/passcontrol");
+          }
         }
       })
       .catch(() => {});
     }
-  }, [session?.accessToken]);
+  }, [session?.accessToken, pathname, router]);
 
-  const mainNav = [
-    { name: "Dashboard", href: "/organizer", icon: LayoutDashboard },
-    { name: "Events", href: "/organizer/events", icon: CalendarDays },
-    { name: "Wallet", href: "/organizer/wallet", icon: Wallet },
-    { name: "PassControl", href: "/organizer/passcontrol", icon: ScanLine },
-    { name: "Audience", href: "/organizer/contacts", icon: Users },
-    { name: "Team", href: "/organizer/team", icon: Users },
-    { name: "Inbox", href: "/organizer/inbox", icon: Inbox },
-    { name: "Analytics", href: "/organizer/analytics", icon: BarChart3 },
-  ];
+  const mainNav = scannerOnly
+    ? [{ name: "PassControl", href: "/organizer/passcontrol", icon: ScanLine }]
+    : [
+        { name: "Dashboard", href: "/organizer", icon: LayoutDashboard },
+        { name: "Events", href: "/organizer/events", icon: CalendarDays },
+        { name: "Wallet", href: "/organizer/wallet", icon: Wallet },
+        { name: "PassControl", href: "/organizer/passcontrol", icon: ScanLine },
+        { name: "Audience", href: "/organizer/audience", icon: Users },
+        { name: "Team", href: "/organizer/team", icon: Users },
+        { name: "Inbox", href: "/organizer/inbox", icon: Inbox },
+        { name: "Analytics", href: "/organizer/analytics", icon: BarChart3 },
+      ];
 
-  const orgNav = [
-    { name: "Account", href: "/organizer/account", icon: Settings },
-    ...(hasStaffAccess ? [{ name: "Staff Access", href: "/dashboard/staff", icon: ScanLine }] : []),
-  ];
+  const orgNav = scannerOnly
+    ? []
+    : [
+        { name: "Account", href: "/organizer/account", icon: Settings },
+        ...(hasStaffAccess ? [{ name: "Staff Access", href: "/dashboard/staff", icon: ScanLine }] : []),
+      ];
 
   const supportNav = [
     { name: "Support", href: "/organizer/support", icon: LifeBuoy },

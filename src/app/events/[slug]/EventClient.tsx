@@ -367,7 +367,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     );
   }
 
-  const eventPublicUrl = typeof window !== 'undefined'
+  const eventBaseUrl = typeof window !== 'undefined'
     ? `${window.location.origin}/e/${event.slug || slug}`
     : `https://thecirclepass.com/e/${event.slug || slug}`;
 
@@ -378,6 +378,56 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   const NG_TZ = 'Africa/Lagos';
   const dateStr = startDate.toLocaleDateString("en-US", { weekday: 'short', month: 'long', day: 'numeric', timeZone: NG_TZ });
   const timeStr = `${startDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: NG_TZ })} - ${endDate.toLocaleTimeString("en-US", { hour: 'numeric', minute: '2-digit', hour12: true, timeZone: NG_TZ })}`;
+
+  const shareUrl = (src: string) => {
+    try {
+      const u = new URL(eventBaseUrl);
+      if ((event as any).visibility === "PRIVATE" && accessCode) u.searchParams.set("access", accessCode);
+      u.searchParams.set("src", src);
+      return u.toString();
+    } catch {
+      const join = eventBaseUrl.includes("?") ? "&" : "?";
+      return `${eventBaseUrl}${join}src=${src}`;
+    }
+  };
+  const shareText = (url: string) => `${event.title} - ${dateStr}, ${timeStr}. Get tickets: ${url}`;
+  const shareFlyerToApps = async (channel: string) => {
+    const url = shareUrl(channel);
+    const caption = shareText(url);
+    trackEvent("share_click", { eventId: event.id, metadata: { channel } });
+    const flyer = event.cover_image;
+    const isMobile = typeof navigator !== "undefined" && /Android|iPhone|iPad|iPod/i.test(navigator.userAgent || "");
+    if (isMobile && flyer && typeof navigator !== "undefined" && "share" in navigator) {
+      try {
+        const res = await fetch(flyer);
+        const blob = await res.blob();
+        const ext = (blob.type || "image/jpeg").includes("png") ? "png" : "jpg";
+        const file = new File([blob], `circlepass-flyer.${ext}`, { type: blob.type || "image/jpeg" });
+        if ((navigator as any).canShare && (navigator as any).canShare({ files: [file] })) {
+          await (navigator as any).share({ files: [file], text: caption, title: event.title });
+          setIsShareOpen(false);
+          return;
+        }
+      } catch {
+        // fall through to desktop fallback
+      }
+    }
+    try { await navigator.clipboard.writeText(caption); } catch {}
+    if (flyer) {
+      try {
+        const a = document.createElement("a");
+        a.href = flyer;
+        a.download = `${(event.slug || "circlepass-event")}-flyer.jpg`;
+        a.target = "_blank";
+        a.rel = "noopener noreferrer";
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      } catch {}
+    }
+    setIsShareOpen(false);
+    alert("Caption copied and flyer opened for download. Post it on Instagram or TikTok with the caption.");
+  };
 
   const isEventEnded = new Date() > endDate;
   const isDraft = event.status === 'DRAFT';
@@ -437,7 +487,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
       <div style={{ display: 'none' }}>
         <QRCodeCanvas 
           id="event-qr-code" 
-          value={`${eventPublicUrl}?src=qr`}
+          value={`${shareUrl('qr')}`}
           size={512} 
           level={"H"}
           includeMargin={true}
@@ -507,14 +557,14 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                       <Share2 className="w-5 h-5" />
                     </button>
                     {isShareOpen && !isDraft && (
-                      <div className="absolute right-0 mt-2 w-56 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
+                      <div className="absolute right-0 mt-2 w-64 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
                         <button
                           onClick={async () => {
-                            const url = `${eventPublicUrl}?src=other`;
+                            const url = shareUrl("copy");
                             try { await navigator.clipboard.writeText(url); } catch {}
                             trackEvent("share_click", { eventId: event.id, metadata: { channel: "copy" } });
                             setIsShareOpen(false);
-                            alert("Link copied!");
+                            toast.success("Link copied!");
                           }}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
@@ -523,12 +573,12 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                         {typeof navigator !== "undefined" && "share" in navigator && (
                           <button
                             onClick={async () => {
-                              const url = `${eventPublicUrl}?src=other`;
+                              const url = shareUrl("other");
                               trackEvent("share_click", { eventId: event.id, metadata: { channel: "native" } });
                               try {
                                 await (navigator as any).share({
                                   title: event.title,
-                                  text: `Check out ${event.title} on CirclePass`,
+                                  text: shareText(url),
                                   url,
                                 });
                                 setIsShareOpen(false);
@@ -540,7 +590,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           </button>
                         )}
                         <a
-                          href={`https://wa.me/?text=${encodeURIComponent("Check out this event: " + `${eventPublicUrl}?src=whatsapp`)}`}
+                          href={`https://wa.me/?text=${encodeURIComponent(shareText(shareUrl("whatsapp")))}`}
                           onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "whatsapp" } })}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -549,7 +599,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           <MessageCircle className="w-4 h-4 text-green-500" /> WhatsApp
                         </a>
                         <a
-                          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent("Check out " + event.title)}&url=${encodeURIComponent(`${eventPublicUrl}?src=x`)}`}
+                          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(shareUrl("x")))}`}
                           onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "x" } })}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -558,7 +608,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           <span className="w-4 h-4 text-foreground font-black text-center leading-none">X</span> X
                         </a>
                         <a
-                          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(`${eventPublicUrl}?src=facebook`)}`}
+                          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl("facebook"))}`}
                           onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "facebook" } })}
                           target="_blank"
                           rel="noopener noreferrer"
@@ -567,50 +617,50 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           <span className="w-4 h-4 text-blue-600 font-black text-center leading-none">f</span> Facebook
                         </a>
                         <a
-                          href={`mailto:?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent("Check out this event: " + `${eventPublicUrl}?src=email`)}`}
+                          href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl("telegram"))}&text=${encodeURIComponent(event.title)}`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "telegram" } })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                        >
+                          <span className="w-4 h-4 text-sky-500 font-black text-center leading-none">t</span> Telegram
+                        </a>
+                        <a
+                          href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl("linkedin"))}`}
+                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "linkedin" } })}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
+                        >
+                          <span className="w-4 h-4 text-blue-700 font-black text-center leading-none">in</span> LinkedIn
+                        </a>
+                        <a
+                          href={`mailto:?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(shareText(shareUrl("email")))}`}
                           onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "email" } })}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
                           <LinkIcon className="w-4 h-4 text-muted-foreground" /> Email
                         </a>
                         <button
-                          onClick={async () => {
-                            const url = `${eventPublicUrl}?src=instagram`;
-                            try { await navigator.clipboard.writeText(url); } catch {}
-                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "instagram" } });
-                            setIsShareOpen(false);
-                            alert("Link copied. Paste it in your Instagram story, bio or caption.");
-                            window.open("https://www.instagram.com/", "_blank");
-                          }}
+                          onClick={() => shareFlyerToApps("instagram")}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
                           <InstagramIcon className="w-4 h-4 text-pink-500" /> Instagram
                         </button>
                         <button
-                          onClick={async () => {
-                            const url = `${eventPublicUrl}?src=tiktok`;
-                            try { await navigator.clipboard.writeText(url); } catch {}
-                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "tiktok" } });
-                            setIsShareOpen(false);
-                            alert("Link copied. Paste it in your TikTok caption or bio.");
-                            window.open("https://www.tiktok.com/", "_blank");
-                          }}
+                          onClick={() => shareFlyerToApps("tiktok")}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
                           <Music2 className="w-4 h-4 text-foreground" /> TikTok
                         </button>
                         <div className="h-px bg-border my-1" />
-                        <button
-                          onClick={() => {
-                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "flyer" } });
-                            const flyer = event.cover_image;
-                            if (flyer) window.open(flyer, "_blank");
-                            setIsShareOpen(false);
-                          }}
+                        <Link
+                          href={`/organizer/events/${event.id}/qr-flyer`}
+                          onClick={() => setIsShareOpen(false)}
                           className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
                         >
-                          <ImageIcon className="w-4 h-4 text-muted-foreground" /> Download flyer
-                        </button>
+                          <ImageIcon className="w-4 h-4 text-muted-foreground" /> Place QR code on flyer
+                        </Link>
                         <button
                           onClick={() => {
                             trackEvent("share_click", { eventId: event.id, metadata: { channel: "qr" } });

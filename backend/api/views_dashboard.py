@@ -76,19 +76,29 @@ class OrganizerDashboardView(APIView):
     def get(self, request):
         user = request.user
 
-        # Only organizers and admins can access this view
-        if user.role not in ('ORGANIZER', 'ADMIN'):
+        from core.models import OrganizerProfile, TeamMember
+        is_owner = user.role in ('ORGANIZER', 'ADMIN') or OrganizerProfile.objects.filter(user=user).exists()
+        cohost_qs = TeamMember.objects.filter(
+            user=user, status='ACTIVE', role__in=['CO_HOST', 'ORGANIZER_ADMIN'],
+        )
+        if not is_owner and not cohost_qs.exists():
             return Response({"detail": "You do not have permission to access this page."}, status=403)
 
-        # 1. Available Balance
-        try:
-            wallet = OrganizerWallet.objects.get(organizer__user=user)
-            available_balance = wallet.available_balance
-        except OrganizerWallet.DoesNotExist:
-            available_balance = 0
+        # 1. Available Balance (owner wallet only; co-hosts do not see withdrawal funds)
+        available_balance = 0
+        if is_owner:
+            try:
+                wallet = OrganizerWallet.objects.get(organizer__user=user)
+                available_balance = wallet.available_balance
+            except OrganizerWallet.DoesNotExist:
+                available_balance = 0
 
-        # Base queryset for this user's events (works for both ORGANIZER and ADMIN roles)
-        events = Event.objects.filter(organizer__user=user)
+        # Base queryset: own events or events assigned to a co-host
+        events = Event.objects.filter(
+            Q(organizer__user=user) |
+            Q(event_team_members__user=user, event_team_members__status='ACTIVE',
+              event_team_members__role__in=['CO_HOST', 'ORGANIZER_ADMIN'])
+        ).distinct()
         
         # 2. Tickets Sold (30d) - for simplicity right now, we do all time tickets sold for this organizer's events
         tickets_sold = Ticket.objects.filter(
@@ -142,7 +152,7 @@ class OrganizerDashboardView(APIView):
         followers_count = 0
         followers_new_7d = 0
         followers_new_30d = 0
-        if user.role == 'ORGANIZER':
+        if is_owner:
             from core.models import FollowedOrganizer
             from django.utils import timezone as _tz
             from datetime import timedelta as _td

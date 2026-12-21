@@ -1546,11 +1546,6 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                 </button>
               </div>
             </div>
-            <div className="md:col-span-2">
-              <label className="block text-sm font-medium text-muted-foreground mb-1">Lineup / Artists</label>
-              <textarea rows={2} placeholder="List performers or guests if applicable" className="w-full border border-border rounded-lg p-2.5 outline-none"
-                value={formData.lineup} onChange={e => setFormData({...formData, lineup: e.target.value})} />
-            </div>
           </div>
 
         </section>

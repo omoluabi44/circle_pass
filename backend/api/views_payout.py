@@ -12,7 +12,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.permissions import IsOrganizerOrAdmin, IsAdmin
+from api.permissions import IsOrganizerOwnerOrAdmin, IsAdmin
 from core.models import OrganizerWallet, OrganizerBankAccount, Payout, WalletTransaction
 from django.conf import settings
 import requests
@@ -112,7 +112,7 @@ class PayoutFeePreviewView(APIView):
     Returns dynamic payout charge and what the organizer will receive.
     All values in kobo.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def get(self, request):
         try:
@@ -142,7 +142,7 @@ class OrganizerPayoutListCreateView(APIView):
     GET  /api/organizer/payouts/  - List organizer's payout history.
     POST /api/organizer/payouts/  - Request a new payout withdrawal (auto-initiates Paystack transfer).
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def get(self, request):
         from api.serializers import PayoutSerializer
@@ -363,7 +363,7 @@ class OrganizerPayoutDetailView(APIView):
     """
     GET /api/organizer/payouts/<id>/  - Single payout detail.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def get(self, request, pk):
         from api.serializers import PayoutSerializer

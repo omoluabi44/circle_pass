@@ -80,8 +80,14 @@ def _clear_failures(keys):
 
 def token_payload(user):
     """Access/refresh plus the same user shape as /auth/users/me/."""
+    from core.models import TeamMember
     refresh = RefreshToken.for_user(user)
     role = 'ADMIN' if (user.is_superuser or user.is_staff) else (user.role or 'ATTENDEE')
+    team_roles = list(
+        TeamMember.objects.filter(user=user, status='ACTIVE').values_list('role', flat=True)
+    )
+    normalised = ['CO_HOST' if r in ('CO_HOST', 'ORGANIZER_ADMIN') else 'SCANNER' for r in team_roles]
+    primary_team_role = 'CO_HOST' if 'CO_HOST' in normalised else ('SCANNER' if normalised else '')
     return {
         'access': str(refresh.access_token),
         'refresh': str(refresh),
@@ -90,6 +96,7 @@ def token_payload(user):
             'email': user.email,
             'username': user.username,
             'role': role,
+            'team_role': primary_team_role,
             'is_email_verified': bool(user.is_active),
         },
     }

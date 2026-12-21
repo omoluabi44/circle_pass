@@ -473,7 +473,7 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
         {limit && (
           <Link
             href="/events"
-            className="inline-flex items-center justify-center px-10 py-4 bg-white text-primary border border-white font-bold rounded-xl hover:bg-primary hover:text-white transition-colors shadow-md text-lg"
+            className="inline-flex items-center justify-center px-10 py-4 bg-primary text-primary-foreground border border-primary font-bold rounded-xl hover:bg-[#4A3BB0] hover:text-primary-foreground transition-colors shadow-md text-lg"
           >
             See all events
           </Link>

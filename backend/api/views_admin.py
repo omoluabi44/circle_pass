@@ -1355,7 +1355,7 @@ class AdminTicketListView(APIView):
                 'attendee_name': t.attendee_name or (t.order.guest_name if t.order else ''),
                 'attendee_email': t.attendee_email or (t.order.guest_email if t.order else ''),
                 'ticket_type_id': t.ticket_type_id,
-                'ticket_type_name': t.ticket_type.name if t.ticket_type else 'Unknown',
+                'ticket_type_name': (t.ticket_type.name or '').upper() if t.ticket_type else 'UNKNOWN',
                 'ticket_tier': t.ticket_type.tier if t.ticket_type else '',
                 'price': t.ticket_type.price if t.ticket_type else 0,
                 'price_naira': (t.ticket_type.price / 100) if t.ticket_type else 0,
@@ -1469,13 +1469,13 @@ class AdminTicketExportView(APIView):
                 order_totals[order.id] = order_total
             status_counts[t.status] = status_counts.get(t.status, 0) + 1
             if t.ticket_type:
-                tier_names.add(t.ticket_type.name)
+                tier_names.add((t.ticket_type.name or '').upper())
 
             rows.append([
                 order.order_number if (order and hasattr(order, 'order_number')) else f"ORD-{t.order_id}",
                 order.created_at.astimezone(__import__('zoneinfo').ZoneInfo('Africa/Lagos')).strftime('%d %b %Y, %I:%M %p') if order else '',
                 order.event.title if (order and order.event) else '',
-                t.ticket_type.name if t.ticket_type else 'Unknown',
+                (t.ticket_type.name or '').upper() if t.ticket_type else 'UNKNOWN',
                 t.attendee_name or (order.guest_name if order else ''),
                 t.attendee_email or (order.guest_email if order else ''),
                 t.status,
@@ -1555,7 +1555,7 @@ class AdminTicketDetailView(APIView):
                 'attendee_name': t.attendee_name or (t.order.guest_name if t.order else ''),
                 'attendee_email': t.attendee_email or (t.order.guest_email if t.order else ''),
                 'ticket_type_id': t.ticket_type_id,
-                'ticket_type_name': t.ticket_type.name if t.ticket_type else '',
+                'ticket_type_name': (t.ticket_type.name or '').upper() if t.ticket_type else '',
                 'price': t.ticket_type.price if t.ticket_type else 0,
                 'price_naira': (t.ticket_type.price / 100) if t.ticket_type else 0,
                 'order_id': t.order_id,

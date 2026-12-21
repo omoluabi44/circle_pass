@@ -92,8 +92,6 @@ export function Footer() {
                 <ul className="space-y-2 text-sm text-white/80">
                   <li><Link href="/organizer" className="hover:text-white transition-colors">For organisers</Link></li>
                   <li><Link href="/organizer/events/create" className="hover:text-white transition-colors">Create Event</Link></li>
-                  <li><Link href="/ambassador-terms" className="hover:text-white transition-colors">Ambassador Terms</Link></li>
-                  <li><Link href="/promoter-terms" className="hover:text-white transition-colors">Promoter Terms</Link></li>
                 </ul>
               </div>
 

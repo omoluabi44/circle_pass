@@ -11,7 +11,7 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 from rest_framework import permissions
 
-from api.permissions import IsOrganizerOrAdmin
+from api.permissions import IsOrganizerOwnerOrAdmin
 from core.models import OrganizerBankAccount, OrganizerProfile
 from core.utils.transfers import (
     resolve_account_number,
@@ -27,7 +27,7 @@ class OrganizerBankAccountListCreateView(APIView):
     GET  /api/organizer/bank-accounts/  - List organizer's saved bank accounts.
     POST /api/organizer/bank-accounts/  - Add a new bank account (resolves & creates Paystack recipient).
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def _get_organizer(self, request):
         return OrganizerProfile.objects.get(user=request.user)
@@ -129,7 +129,7 @@ class OrganizerBankAccountDetailView(APIView):
     DELETE /api/organizer/bank-accounts/<id>/    - Remove a saved account.
     PATCH  /api/organizer/bank-accounts/<id>/    - Set as default.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def _get_account(self, request, pk):
         organizer = OrganizerProfile.objects.get(user=request.user)

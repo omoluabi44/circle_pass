@@ -246,7 +246,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         isEmailVerified: profile.is_email_verified ?? profile.is_active ?? true,
         phone_number: profile.phone_number,
         avatar: profile.avatar,
-      };
+        teamRole: tokens.user?.team_role || profile.team_role || "",
+      } as User;
 
       setSession(tokens.access, tokens.refresh, userData);
       return { success: true, user: userData };
@@ -370,3 +371,4 @@ export function signIn() {
     window.location.href = "/login";
   }
 }
+

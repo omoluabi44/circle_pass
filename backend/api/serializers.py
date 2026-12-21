@@ -884,8 +884,11 @@ class CheckoutRequestSerializer(serializers.Serializer):
 
 
 class OrderItemSerializer(serializers.ModelSerializer):
-    ticket_type_name = serializers.CharField(source='ticket_type.name', read_only=True)
+    ticket_type_name = serializers.SerializerMethodField()
     ticket_type_tier = serializers.CharField(source='ticket_type.tier', read_only=True)
+
+    def get_ticket_type_name(self, obj):
+        return (obj.ticket_type.name or '').upper() if obj.ticket_type_id else ''
 
     class Meta:
         model = OrderItem
@@ -905,7 +908,10 @@ class OrderSerializer(serializers.ModelSerializer):
 
 
 class TicketSerializer(serializers.ModelSerializer):
-    ticket_type_name = serializers.CharField(source='ticket_type.name', read_only=True)
+    ticket_type_name = serializers.SerializerMethodField()
+
+    def get_ticket_type_name(self, obj):
+        return (obj.ticket_type.name or '').upper() if obj.ticket_type_id else ''
     ticket_type_tier = serializers.CharField(source='ticket_type.tier', read_only=True)
     event_title = serializers.CharField(source='order.event.title', read_only=True)
     event_start_time = serializers.DateTimeField(source='order.event.start_time', read_only=True)

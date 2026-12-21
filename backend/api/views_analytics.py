@@ -6,7 +6,7 @@ from django.db.models.functions import TruncDate
 from django.utils import timezone
 from datetime import timedelta
 
-from api.permissions import IsOrganizer
+from api.permissions import IsOrganizerOrAdmin
 from core.models import Event, Order, Ticket
 
 class OrganizerAnalyticsView(APIView):
@@ -14,11 +14,14 @@ class OrganizerAnalyticsView(APIView):
     GET /api/organizer/analytics/
     Returns analytics metrics, 7-day revenue trend, and top events.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizer]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
 
     def get(self, request):
         user = request.user
-        events = Event.objects.filter(organizer__user=user)
+        events = Event.objects.filter(
+            Q(organizer__user=user) |
+            Q(event_team_members__user=user, event_team_members__status='ACTIVE', event_team_members__role__in=['CO_HOST', 'ORGANIZER_ADMIN'])
+        ).distinct()
 
         # Base tickets and orders
         completed_orders = Order.objects.filter(event__in=events, status='COMPLETED')

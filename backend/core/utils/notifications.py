@@ -709,14 +709,17 @@ def notify_admins_payout(payout, event_kind='requested'):
         except Exception:
             logger.exception('Failed to create admin payout notification')
 
-    # Admin payout email goes to the dedicated inbox (Part 2 item 14).
+    # Payout emails: approval/completion and failure only (Part 4 item 15).
+    # The old "Payout Request Received" email is intentionally not sent; the
+    # request still appears in the admin payouts list and notification bell.
     admin_recipient = PAYOUT_ADMIN_NOTIFICATION_EMAIL
-    try:
-        ctx = _payout_email_context(payout, 'requested' if event_kind == 'requested' else ('successful' if event_kind == 'completed' else 'failed'))
-        subject = f"Payout Request Received - {organizer_name}" if event_kind == 'requested' else f"Payout {('Successful' if event_kind == 'completed' else 'Failed')} - {organizer_name}"
-        _send_payout_template('payout_base.html', ctx, subject, admin_recipient, message)
-    except Exception:
-        logger.exception('Failed to email admin payout notification')
+    if event_kind in ('completed', 'failed'):
+        try:
+            ctx = _payout_email_context(payout, 'successful' if event_kind == 'completed' else 'failed')
+            subject = f"Payout {('Successful' if event_kind == 'completed' else 'Failed')} - {organizer_name}"
+            _send_payout_template('payout_base.html', ctx, subject, admin_recipient, message)
+        except Exception:
+            logger.exception('Failed to email admin payout notification')
 
     # Organiser confirmation / failure emails.
     organizer_email = ''
@@ -775,7 +778,65 @@ def send_checkin_confirmation(ticket, checkin):
         f"Enjoy the experience!\nCirclePass Team"
     )
     try:
-        _send_and_log_email(subject, message, [recipient])
+        when = _tz.localtime(scanned, ZoneInfo('Africa/Lagos')) if hasattr(scanned, 'tzinfo') else scanned
+        try:
+            when = scanned.astimezone(ZoneInfo('Africa/Lagos'))
+        except Exception:
+            pass
+        checkin_display = when.strftime('%d %b %Y, %I:%M %p')
+        start = getattr(event, 'start_time', None)
+        if start:
+            try:
+                start_display = start.astimezone(ZoneInfo('Africa/Lagos')).strftime('%d %b %Y, %I:%M %p')
+            except Exception:
+                start_display = start.strftime('%d %b %Y, %I:%M %p')
+        else:
+            start_display = ''
+        venue_obj = getattr(event, 'venue', None)
+        venue_name = 'Online event' if getattr(event, 'is_online', False) else ((getattr(venue_obj, 'name', '') if venue_obj else '') or getattr(event, 'location_name', '') or 'Venue to be announced')
+        cover = getattr(event, 'cover_image', '') or ''
+        if cover and not cover.startswith('http'):
+            cover = f"{frontend_url}/{cover.lstrip('/')}"
+        org = getattr(event, 'organizer', None)
+        org_name = (getattr(org, 'company_name', '') if org else '') or ''
+        org_logo = (getattr(org, 'logo', '') if org else '') or ''
+        if org_logo and not org_logo.startswith('http'):
+            org_logo = f"{frontend_url}/{org_logo.lstrip('/')}"
+        tier_name = (ticket.ticket_type.name if getattr(ticket, 'ticket_type', None) else '') or ''
+        guest_display = ticket.attendee_name or order.guest_name or name
+        flyer_html = f'<img src="{cover}" alt="{event.title}" style="width:100%;max-height:240px;object-fit:cover;border-radius:12px;margin:0 0 20px 0;" />' if cover else ''
+        org_html = ''
+        if org_name:
+            logo_img = f'<img src="{org_logo}" alt="{org_name}" style="width:28px;height:28px;border-radius:50%;object-fit:cover;vertical-align:middle;margin-right:8px;" />' if org_logo else ''
+            org_html = f'<p style="margin:14px 0 0 0;font-size:13px;color:#6b7280;">Organised by {logo_img}<strong style="color:#374151;">{org_name}</strong></p>'
+        html = f"""<div style="font-family:'Roboto',Arial,sans-serif;background:#f9fafb;padding:32px 16px;">
+  <div style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:16px;overflow:hidden;border:1px solid #e5e7eb;">
+    <div style="padding:24px 28px;border-bottom:1px solid #e5e7eb;text-align:center;">
+      <a href="{frontend_url}" style="text-decoration:none;font-family:'Fredoka',Arial,sans-serif;font-size:26px;font-weight:600;color:#5046E5;">CirclePass</a>
+    </div>
+    <div style="padding:28px;">
+      <div style="width:64px;height:64px;border-radius:50%;background:#dcfce7;margin:0 auto 14px auto;text-align:center;line-height:64px;font-size:34px;color:#16a34a;">&#10003;</div>
+      <h1 style="text-align:center;font-size:24px;color:#111827;margin:0 0 6px 0;">You're checked in</h1>
+      <p style="text-align:center;font-size:14px;color:#6b7280;margin:0 0 22px 0;">Checked in at <strong style="color:#111827;">{checkin_display}</strong></p>
+      {flyer_html}
+      <h2 style="font-size:18px;color:#111827;margin:0 0 4px 0;">{event.title}</h2>
+      <p style="font-size:14px;color:#4b5563;margin:0 0 4px 0;">{start_display}</p>
+      <p style="font-size:14px;color:#6b7280;margin:0 0 18px 0;">{venue_name}</p>
+      <div style="background:#f5f3ff;border:1px solid #ede9fe;border-radius:12px;padding:16px;margin:0 0 18px 0;">
+        <p style="margin:0 0 4px 0;font-size:12px;font-weight:700;color:#5046E5;text-transform:uppercase;letter-spacing:0.05em;">Ticket</p>
+        <p style="margin:0 0 2px 0;font-size:15px;font-weight:700;color:#111827;">{guest_display}</p>
+        <p style="margin:0;font-size:13px;color:#4b5563;">{tier_name.upper() if tier_name else ''}</p>
+      </div>
+      <div style="text-align:center;margin:0 0 10px 0;">
+        <a href="{pass_link}" style="display:inline-block;background:#6366f1;color:#ffffff;font-size:14px;font-weight:700;text-decoration:none;padding:12px 24px;border-radius:10px;">View live pass</a>
+      </div>
+      <p style="text-align:center;font-size:12px;color:#6b7280;margin:0;">Show this live pass inside the venue if an usher asks.</p>
+      {org_html}
+      <p style="text-align:center;font-size:12px;color:#9ca3af;margin:22px 0 0 0;">CirclePass - Your Pass to the Next Experience</p>
+    </div>
+  </div>
+</div>"""
+        _send_and_log_email(subject, message, [recipient], html_message=html)
     except Exception:
         logger.exception('Failed to send check-in email')
 

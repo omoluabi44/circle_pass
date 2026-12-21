@@ -6,7 +6,7 @@ from rest_framework import generics, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from api.permissions import IsOrganizerOrAdmin
+from api.permissions import IsOrganizerOwnerOrAdmin
 from core.models import OrganizerWallet, WalletTransaction
 from core.utils.transfers import (
     resolve_account_number,
@@ -21,7 +21,7 @@ class OrganizerWalletView(APIView):
     GET /api/organizer/wallet/
     Returns the authenticated organizer's wallet summary.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def get(self, request):
         try:
@@ -122,7 +122,7 @@ class WalletTransactionListView(generics.ListAPIView):
     GET /api/organizer/wallet/transactions/
     Returns paginated wallet transaction ledger for the authenticated organizer.
     """
-    permission_classes = [permissions.IsAuthenticated, IsOrganizerOrAdmin]
+    permission_classes = [permissions.IsAuthenticated, IsOrganizerOwnerOrAdmin]
 
     def get_serializer_class(self):
         from api.serializers import WalletTransactionSerializer

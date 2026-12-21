@@ -53,7 +53,7 @@ export default function AttendeeDashboard() {
     <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-12">
       <header className="pt-4 md:pt-0">
         <h1 className="text-3xl md:text-4xl font-extrabold text-foreground tracking-tight">
-          Welcome back, {((session?.user?.name || '').trim().split(/\s+/)[0]) || data?.first_name || (session?.user as any)?.first_name || 'Attendee'}!
+          Welcome back, {data?.first_name || (session?.user as any)?.first_name || ((session?.user?.name || '').trim().split(/\s+/)[0]) || 'Attendee'}!
         </h1>
         <p className="text-muted-foreground mt-2 font-medium">Ready for your next experience?</p>
       </header>
