@@ -2,7 +2,8 @@
 
 import { useState } from "react";
 import { approveEvent, rejectEvent, deleteAdminEvent } from "@/lib/api/admin";
-import { CheckCircle, XCircle, Trash2, Loader2, ArrowRightLeft, EyeOff, Eye } from "lucide-react";
+import { CheckCircle, XCircle, Trash2, Loader2, ArrowRightLeft, EyeOff, Eye, Download, QrCode } from "lucide-react";
+import { QRCodeCanvas } from "qrcode.react";
 import { API_URL } from "@/lib/api/config";
 import { useRouter } from "next/navigation";
 import TransferEventModal from "@/components/admin/TransferEventModal";
@@ -14,6 +15,7 @@ export default function ClientEventButtons({
   title,
   organizerName,
   isHidden = false,
+  slug = "",
 }: { 
   id: number; 
   token: string; 
@@ -21,6 +23,7 @@ export default function ClientEventButtons({
   title?: string;
   organizerName?: string;
   isHidden?: boolean;
+  slug?: string;
 }) {
   const [loading, setLoading] = useState(false);
   const [transferOpen, setTransferOpen] = useState(false);
@@ -70,6 +73,40 @@ export default function ClientEventButtons({
     }
   };
 
+  const downloadGuestList = async () => {
+    setLoading(true);
+    try {
+      const res = await fetch(`${API_URL}/admin/tickets/export/?event_id=${id}`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Could not export guest list");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = `guest-list-${slug || id}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err) {
+      alert(err instanceof Error ? err.message : "Could not export guest list");
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const downloadQrCode = () => {
+    const canvas = document.getElementById(`admin-event-qr-${id}`) as HTMLCanvasElement | null;
+    if (!canvas) return;
+    const link = document.createElement("a");
+    link.href = canvas.toDataURL("image/png");
+    link.download = `event-${slug || id}-qr.png`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
+
   const handleDelete = async () => {
     if (!confirm("Are you sure you want to permanently delete this event? This action cannot be undone.")) return;
     setLoading(true);
@@ -90,6 +127,25 @@ export default function ClientEventButtons({
   return (
     <>
       <div className="flex items-center gap-1.5">
+        <span className="hidden" aria-hidden="true">
+          <QRCodeCanvas id={`admin-event-qr-${id}`} value={`https://thecirclepass.com/e/${slug || id}?src=admin-qr`} size={240} level="H" />
+        </span>
+        <button
+          type="button"
+          onClick={downloadGuestList}
+          title="Download guest list CSV"
+          className="p-1.5 bg-secondary hover:bg-secondary/80 text-foreground rounded-lg transition-colors"
+        >
+          <Download className="w-4 h-4" />
+        </button>
+        <button
+          type="button"
+          onClick={downloadQrCode}
+          title="Download event QR code"
+          className="p-1.5 bg-secondary hover:bg-secondary/80 text-foreground rounded-lg transition-colors"
+        >
+          <QrCode className="w-4 h-4" />
+        </button>
         {/* Hide / Unhide */}
         <button
           type="button"

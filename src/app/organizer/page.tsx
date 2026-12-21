@@ -110,7 +110,7 @@ export default function OrganizerDashboard() {
                   <div className="flex justify-between items-start gap-4">
                     <h3 className="font-semibold text-foreground leading-tight">{evt.title}</h3>
                     <span className={`px-2.5 py-1 rounded-full text-[10px] font-bold shrink-0 ${
-                      evt.status === 'PUBLISHED' || evt.status === 'LIVE' ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'
+                      evt.status === 'PUBLISHED' || evt.status === 'LIVE' ? 'bg-success/20 text-success' : evt.status === 'COMPLETED' ? 'bg-primary/15 text-primary' : evt.status === 'CANCELLED' ? 'bg-destructive/15 text-destructive' : 'bg-warning/20 text-warning'
                     }`}>
                       {evt.status}
                     </span>
@@ -146,7 +146,7 @@ export default function OrganizerDashboard() {
                       <td className="px-6 py-4 font-semibold text-foreground">{evt.title}</td>
                       <td className="px-6 py-4">
                         <span className={`px-2.5 py-1 rounded-full text-xs font-bold ${
-                          evt.status === 'PUBLISHED' || evt.status === 'LIVE' ? 'bg-success/20 text-success' : 'bg-warning/20 text-warning'
+                          evt.status === 'PUBLISHED' || evt.status === 'LIVE' ? 'bg-success/20 text-success' : evt.status === 'COMPLETED' ? 'bg-primary/15 text-primary' : evt.status === 'CANCELLED' ? 'bg-destructive/15 text-destructive' : 'bg-warning/20 text-warning'
                         }`}>
                           {evt.status}
                         </span>

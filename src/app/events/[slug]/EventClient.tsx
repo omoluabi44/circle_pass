@@ -740,10 +740,6 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               <EventLineup members={(event as any).lineup_members} />
             )}
 
-            {event?.id && (
-              <EventGallery eventId={Number(event.id)} eventTitle={event.title} />
-            )}
-
             {/* Event Guidelines: Lineup, Age Restriction, Dress Code */}
             {(() => {
               const isValidValue = (val: any) => {
@@ -938,7 +934,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                               className="w-full py-4 bg-orange-500 text-white rounded-xl font-bold text-lg hover:bg-orange-600 transition shadow-[0_4px_14px_0_rgba(249,115,22,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
                             >
                               <Ticket className="w-5 h-5 relative z-10" />
-                              <span className="relative z-10">Join Waitlist</span>
+                              <span className="relative z-10">Join the sold out list</span>
                             </Link>
                           ) : isPast ? (
                             <button 
@@ -1102,6 +1098,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                     referrerPolicy="no-referrer-when-downgrade"
                   />
                 </div>
+              )}
+
+              {event?.id && (
+                <EventGallery eventId={Number(event.id)} eventTitle={event.title} />
               )}
 
               <div className="p-5 bg-secondary/50 rounded-2xl border border-border/50 space-y-4">

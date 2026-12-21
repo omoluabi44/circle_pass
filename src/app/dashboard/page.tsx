@@ -73,7 +73,7 @@ export default function AttendeeDashboard() {
           <p className="text-3xl font-extrabold text-foreground">{following}</p>
         </div>
         <div className="bg-background border border-border p-4 rounded-2xl shadow-sm hover:border-primary/30 transition-colors">
-          <p className="text-sm font-bold text-muted-foreground mb-1">Active Waitlists</p>
+          <p className="text-sm font-bold text-muted-foreground mb-1">Active Sold Out Lists</p>
           <p className="text-3xl font-extrabold text-foreground">{waitlist_count}</p>
         </div>
       </div>
@@ -163,7 +163,7 @@ export default function AttendeeDashboard() {
         </section>
 
         <section className="flex flex-col">
-          <h2 className="text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-4">Waitlist Activity</h2>
+          <h2 className="text-[11px] uppercase tracking-[0.2em] font-bold text-muted-foreground mb-4">Sold Out List Activity</h2>
           <div className="bg-card border border-border rounded-3xl p-6 md:p-8 shadow-sm flex-1 flex flex-col justify-center relative overflow-hidden">
             <div className="absolute -right-6 -top-6 w-32 h-32 bg-warning/10 rounded-full blur-2xl"></div>
             
@@ -249,9 +249,9 @@ export default function AttendeeDashboard() {
                   <Clock className="w-6 h-6 text-warning" />
                 </div>
                 <div className="pt-1">
-                  <h3 className="font-extrabold text-foreground text-lg mb-1">No waitlist activity</h3>
+                  <h3 className="font-extrabold text-foreground text-lg mb-1">No sold out list activity</h3>
                   <p className="text-muted-foreground font-medium mb-5 text-[15px] leading-relaxed">
-                    You aren't on any waitlists right now. Waitlists let you get in line for sold-out events.
+                    You aren't on any sold out lists right now. Sold out lists let you get in line for sold-out events.
                   </p>
                 </div>
               </div>

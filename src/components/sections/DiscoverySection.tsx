@@ -52,6 +52,11 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
   const [isLoading, setIsLoading] = useState(true);
   const [savedIds, setSavedIds] = useState<Record<number, boolean>>({});
   const [viewMode, setViewMode] = useState<"list" | "calendar">("list");
+  const [calMonth, setCalMonth] = useState<string>(() => {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit" }).formatToParts(new Date());
+    const get = (t: string) => parts.find(p => p.type === t)?.value || "";
+    return `${get("year")}-${get("month")}`;
+  });
   const [calendarDate, setCalendarDate] = useState<string>(() => {
     const d = new Date();
     const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(d);
@@ -261,8 +266,26 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
     return qs ? `/events?${qs}` : "/events";
   })();
 
-  return (
-    <section className="py-24 px-4 bg-muted/30" id="discover">
+  const calYear = Number(calMonth.slice(0, 4));
+  const calMonthIdx = Number(calMonth.slice(5, 7)) - 1;
+  const calDaysInMonth = new Date(Date.UTC(calYear, calMonthIdx + 1, 0)).getUTCDate();
+  const calStartPad = new Date(Date.UTC(calYear, calMonthIdx, 1)).getUTCDay();
+  const calMonthLabel = new Date(Date.UTC(calYear, calMonthIdx, 1)).toLocaleDateString("en-GB", { month: "long", year: "numeric", timeZone: "UTC" });
+  const calEventCounts: Record<string, number> = {};
+  filteredEvents.forEach((ev) => {
+    if (ev.startDateLagos) calEventCounts[ev.startDateLagos] = (calEventCounts[ev.startDateLagos] || 0) + 1;
+  });
+  const todayLagos = (() => {
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Africa/Lagos", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date());
+    const get = (t: string) => parts.find(p => p.type === t)?.value || "";
+    return `${get("year")}-${get("month")}-${get("day")}`;
+  })();
+  const shiftCalMonth = (delta: number) => {
+    const d = new Date(Date.UTC(calYear, calMonthIdx + delta, 1));
+    setCalMonth(`${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}`);
+  };
+
+  return (    <section className="py-24 px-4 bg-muted/30" id="discover">
       <div className="container mx-auto max-w-5xl flex flex-col items-center" ref={resultsRef}>
 
         {/* Header */}
@@ -356,20 +379,66 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
         </div>
 
         {viewMode === "calendar" && (
-          <div className="w-full max-w-4xl mb-6 bg-card border border-border rounded-2xl p-4">
-            <div className="flex flex-col sm:flex-row sm:items-center gap-3">
-              <label className="text-xs font-bold uppercase tracking-wider text-muted-foreground" htmlFor="explore-calendar-date">Pick a date</label>
-              <input
-                id="explore-calendar-date"
-                type="date"
-                value={calendarDate}
-                onChange={(e) => setCalendarDate(e.target.value)}
-                className="px-3 py-2 rounded-lg border border-border bg-background text-foreground text-sm"
-              />
-              <span className="text-xs text-muted-foreground">
-                {filteredEvents.filter(ev => ev.startDateLagos === calendarDate).length} event(s) on this day
-              </span>
+          <div className="w-full max-w-4xl mb-6 bg-card border border-border rounded-2xl p-4 sm:p-5">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <button
+                type="button"
+                onClick={() => shiftCalMonth(-1)}
+                aria-label="Previous month"
+                className="px-3 py-1.5 rounded-lg border border-border text-sm font-bold text-foreground hover:bg-secondary"
+              >
+                &larr;
+              </button>
+              <div className="text-center">
+                <p className="text-base sm:text-lg font-bold text-foreground">{calMonthLabel}</p>
+                <p className="text-[11px] text-muted-foreground">Tap a date to see that day&apos;s events</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => shiftCalMonth(1)}
+                aria-label="Next month"
+                className="px-3 py-1.5 rounded-lg border border-border text-sm font-bold text-foreground hover:bg-secondary"
+              >
+                &rarr;
+              </button>
             </div>
+            <div className="grid grid-cols-7 gap-1 text-center text-[10px] sm:text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">
+              {["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"].map((d) => <div key={d} className="py-1">{d}</div>)}
+            </div>
+            <div className="grid grid-cols-7 gap-1">
+              {Array.from({ length: calStartPad }).map((_, i) => <div key={`pad-${i}`} className="aspect-square" />)}
+              {Array.from({ length: calDaysInMonth }).map((_, idx) => {
+                const day = idx + 1;
+                const dateKey = `${calMonth}-${String(day).padStart(2, "0")}`;
+                const count = calEventCounts[dateKey] || 0;
+                const selected = calendarDate === dateKey;
+                const isToday = todayLagos === dateKey;
+                return (
+                  <button
+                    key={dateKey}
+                    type="button"
+                    onClick={() => setCalendarDate(dateKey)}
+                    className={`aspect-square rounded-xl border p-1 flex flex-col items-center justify-center text-xs sm:text-sm font-bold transition relative ${
+                      selected
+                        ? "bg-primary text-primary-foreground border-primary"
+                        : count > 0
+                          ? "bg-primary/10 text-primary border-primary/20 hover:bg-primary/20"
+                          : "bg-background text-foreground border-border hover:bg-secondary"
+                    } ${isToday && !selected ? "ring-2 ring-primary/40" : ""}`}
+                  >
+                    <span>{day}</span>
+                    {count > 0 && (
+                      <span className={`text-[9px] font-bold leading-none mt-0.5 ${selected ? "text-primary-foreground" : "text-primary"}`}>
+                        {count} {count === 1 ? "event" : "events"}
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+            <p className="text-xs text-muted-foreground mt-3">
+              {filteredEvents.filter(ev => ev.startDateLagos === calendarDate).length} event(s) on {calendarDate}
+            </p>
           </div>
         )}
 

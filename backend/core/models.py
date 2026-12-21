@@ -196,6 +196,7 @@ class Event(models.Model):
     private_code = models.CharField(max_length=64, blank=True, default='', db_index=True)
     private_password = models.CharField(max_length=128, blank=True, default='')
     gallery_extends_until = models.DateTimeField(null=True, blank=True)
+    organizer_reminder_sent_at = models.DateTimeField(null=True, blank=True)
     absorb_fees = models.BooleanField(
         default=False,
         help_text='If True, organizer absorbs the 5% CirclePass fee. If False, buyer pays it.',
@@ -408,6 +409,10 @@ class Order(models.Model):
     organizer_sale_notified_at = models.DateTimeField(
         null=True, blank=True,
         help_text='When the organizer was told about this sale. Resends never repeat it.',
+    )
+    event_reminder_sent_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the 24-hour attendee event reminder was sent for this order.',
     )
     # Tracking attribution (Part 2 item 74): first and last touch source.
     first_source = models.CharField(max_length=50, blank=True, default='')

@@ -668,6 +668,17 @@ class AdminOrganizerDetailView(APIView):
                 "account_name": "",
             }
 
+        if not (wallet_data.get("bank_name") or wallet_data.get("account_number")):
+            try:
+                from core.models import OrganizerBankAccount
+                acct = OrganizerBankAccount.objects.filter(organizer=organizer).order_by('-is_default', '-id').first()
+                if acct:
+                    wallet_data["bank_name"] = acct.bank_name or ''
+                    wallet_data["account_number"] = acct.account_number or ''
+                    wallet_data["account_name"] = acct.account_name or ''
+            except Exception:
+                pass
+
         # 2. Events & Metrics
         events_qs = Event.objects.filter(organizer=organizer).order_by('-id')
         total_tickets_sold = 0

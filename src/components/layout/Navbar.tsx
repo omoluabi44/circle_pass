@@ -1,5 +1,6 @@
 "use client";
 
+import { AddToHomeScreen } from "@/components/ui/AddToHomeScreen";
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { Logo } from '@/components/ui/Logo';
@@ -136,6 +137,7 @@ export function Navbar() {
         {/* Right controls */}
         <div className="flex items-center gap-1 sm:gap-2">
 
+          <AddToHomeScreen />
           <ThemeToggle />
 
           {/* Account / profile icon */}

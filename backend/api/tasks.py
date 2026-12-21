@@ -924,3 +924,81 @@ def send_due_meeting_links():
             except Exception:
                 pass
     return sent_total
+
+
+@shared_task
+def send_event_reminders():
+    """Send 24-hour reminders to ticket holders and organisers (Part 4 items 21 and 36)."""
+    import logging
+    from datetime import timedelta
+    from django.db.models import Sum
+    from django.utils import timezone
+    from core.models import Event, Order, OrderItem
+    from core.utils.notifications import send_event_reminder_email, _send_and_log_email
+
+    logger = logging.getLogger(__name__)
+
+    now = timezone.now()
+    window_start = now + timedelta(hours=23)
+    window_end = now + timedelta(hours=25)
+    events = Event.objects.filter(
+        status__in=['PUBLISHED', 'LIVE'],
+        start_time__gte=window_start,
+        start_time__lte=window_end,
+    ).select_related('organizer__user', 'venue')
+    sent = 0
+    organiser_sent = 0
+    for event in events:
+        orders = Order.objects.filter(
+            event=event, status='COMPLETED', event_reminder_sent_at__isnull=True,
+        ).select_related('event', 'event__organizer__user', 'attendee__user')
+        for order in orders:
+            try:
+                send_event_reminder_email(order)
+                order.event_reminder_sent_at = now
+                order.save(update_fields=['event_reminder_sent_at'])
+                sent += 1
+            except Exception as exc:
+                logger.warning('Event reminder failed for order %s: %s', order.id, exc)
+
+        if not event.organizer_reminder_sent_at:
+            try:
+                tickets_sold = OrderItem.objects.filter(
+                    order__event=event, order__status='COMPLETED'
+                ).aggregate(q=Sum('quantity'))['q'] or 0
+                capacity = event.capacity or 0
+                recipient = (getattr(event, 'notification_email', '') or '').strip()
+                if not recipient and event.organizer_id:
+                    recipient = (event.organizer.user.email or '').strip()
+                if recipient:
+                    try:
+                        from zoneinfo import ZoneInfo
+                        start_local = event.start_time.astimezone(ZoneInfo('Africa/Lagos'))
+                        when = start_local.strftime('%d %b %Y, %I:%M %p')
+                    except Exception:
+                        when = str(event.start_time)
+                    venue_name = 'Online event' if event.is_online else ((event.venue.name if event.venue_id else '') or event.location_name or 'Venue to be announced')
+                    frontend = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
+                    subject = f"Your event starts in 24 hours: {event.title}"
+                    plain = (
+                        f"Hi {((event.organizer.user.first_name or '').strip() or 'there')},\n\n"
+                        f"{event.title} starts in about 24 hours.\n\n"
+                        f"When: {when}\nWhere: {venue_name}\n"
+                        f"Tickets sold: {tickets_sold}" + (f" of {capacity}" if capacity else "") + "\n\n"
+                        f"Open PassControl: {frontend}/organizer/events/{event.id}/passcontrol\n"
+                        f"View event: {frontend}/e/{event.slug or ''}\n\nCirclePass Team"
+                    )
+                    html = f"""<div style="font-family:'Roboto',Arial,sans-serif;max-width:560px;margin:0 auto;padding:32px;border:1px solid #e5e7eb;border-radius:14px;">
+  <h2 style="color:#111827;margin-top:0;">{event.title} starts in 24 hours</h2>
+  <p style="color:#4b5563;">When: <strong>{when}</strong><br/>Where: <strong>{venue_name}</strong></p>
+  <p style="color:#4b5563;">Tickets sold: <strong>{tickets_sold}</strong>{f' of {capacity}' if capacity else ''}</p>
+  <p style="margin-top:22px;"><a href="{frontend}/organizer/events/{event.id}/passcontrol" style="display:inline-block;background:#6366f1;color:#ffffff;padding:12px 22px;border-radius:10px;text-decoration:none;font-weight:bold;">Open PassControl</a></p>
+  <p style="color:#6b7280;font-size:13px;">CirclePass - Your Pass to the Next Experience</p>
+</div>"""
+                    _send_and_log_email(subject, plain, [recipient], html_message=html)
+                event.organizer_reminder_sent_at = now
+                event.save(update_fields=['organizer_reminder_sent_at'])
+                organiser_sent += 1
+            except Exception as exc:
+                logger.warning('Organiser 24h reminder failed for event %s: %s', event.id, exc)
+    return f'Sent {sent} attendee reminder(s) and {organiser_sent} organiser reminder(s).'

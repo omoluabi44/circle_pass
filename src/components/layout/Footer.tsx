@@ -84,6 +84,7 @@ export function Footer() {
                   <li><Link href="/coming-soon" className="hover:text-white transition-colors">E-Voting</Link></li>
                   <li><Link href="/coming-soon" className="hover:text-white transition-colors">Nominations</Link></li>
                   <li><Link href="/pricing" className="hover:text-white transition-colors">Pricing</Link></li>
+                  <li><Link href="/ambassadors" className="hover:text-white transition-colors">Ambassador programme</Link></li>
                 </ul>
               </div>
 

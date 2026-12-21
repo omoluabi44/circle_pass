@@ -462,7 +462,12 @@ class PublicOrganizerProfileView(APIView):
         from core.models import Event, FollowedOrganizer
         from django.utils import timezone
         
-        events_qs = Event.objects.filter(organizer=profile, status__in=['PUBLISHED', 'LIVE'])
+        events_qs = Event.objects.filter(
+            organizer=profile,
+            status__in=['PUBLISHED', 'LIVE', 'COMPLETED'],
+            visibility='PUBLIC',
+            is_hidden=False,
+        ).order_by('start_time', 'id')
         upcoming_events = []
         past_events = []
         
@@ -473,6 +478,9 @@ class PublicOrganizerProfileView(APIView):
                 'slug': e.slug,
                 'title': e.title,
                 'start_time': e.start_time,
+                'end_time': e.end_time,
+                'is_online': e.is_online,
+                'venue_name': (e.venue.name if e.venue_id else '') or e.location_name or ('Online' if e.is_online else 'Venue to be announced'),
             }
             cover = (e.cover_image.url if hasattr(e.cover_image, 'url') else str(e.cover_image)) if e.cover_image else None
             if cover and not cover.startswith(('http://', 'https://')):
@@ -481,12 +489,15 @@ class PublicOrganizerProfileView(APIView):
                 cover = request.build_absolute_uri(cover)
             event_data['cover_image'] = cover
             # For simplicity we treat events starting after now as upcoming
-            if e.start_time and e.start_time > now:
-                event_data['status'] = 'upcoming'
-                upcoming_events.append(event_data)
-            else:
+            if e.end_time and e.end_time < now:
                 event_data['status'] = 'past'
                 past_events.append(event_data)
+            elif e.status == 'COMPLETED' or (e.start_time and e.start_time < now and not (e.end_time and e.end_time >= now)):
+                event_data['status'] = 'past'
+                past_events.append(event_data)
+            else:
+                event_data['status'] = 'upcoming'
+                upcoming_events.append(event_data)
                 
         is_followed = False
         if request.user.is_authenticated:
