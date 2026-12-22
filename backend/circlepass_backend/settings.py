@@ -225,5 +225,9 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.send_event_reminders',
         'schedule': 1800.0,
     },
+    'send-due-marketing-campaigns': {
+        'task': 'api.tasks.send_due_marketing_campaigns',
+        'schedule': 300.0,
+    },
 }
 

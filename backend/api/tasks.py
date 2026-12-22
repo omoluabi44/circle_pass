@@ -1002,3 +1002,123 @@ def send_event_reminders():
             except Exception as exc:
                 logger.warning('Organiser 24h reminder failed for event %s: %s', event.id, exc)
     return f'Sent {sent} attendee reminder(s) and {organiser_sent} organiser reminder(s).'
+
+@shared_task(bind=True, max_retries=2, default_retry_delay=120)
+def send_marketing_campaign(self, campaign_id, raise_errors=False):
+    """Send one organiser marketing campaign to its live segment (Part 4 item 46)."""
+    from django.core.mail import EmailMultiAlternatives
+    from django.conf import settings
+    from django.utils import timezone
+    from core.models import MarketingCampaign
+    from api.views_marketing import campaign_recipients, render_campaign_html
+
+    try:
+        campaign = MarketingCampaign.objects.select_related(
+            'organizer', 'event', 'segment_event', 'segment_tier',
+        ).get(pk=campaign_id)
+    except MarketingCampaign.DoesNotExist:
+        return {'error': 'Campaign not found.'}
+
+    if campaign.status == 'SENT':
+        return {'error': 'This campaign has already been sent.'}
+
+    if campaign.channel != 'EMAIL':
+        message = (
+            f"{campaign.channel.title()} sending is not connected yet. "
+            'Draft the campaign now and send it once the provider is connected.'
+        )
+        campaign.status = 'FAILED'
+        campaign.error_message = message
+        campaign.save(update_fields=['status', 'error_message', 'updated_at'])
+        if raise_errors:
+            return {'error': message}
+        return {'error': message}
+
+    recipients = campaign_recipients(campaign)
+    if not recipients:
+        message = 'No reachable contacts match this audience (check opt-outs and consents).'
+        campaign.status = 'FAILED'
+        campaign.error_message = message
+        campaign.recipients_count = 0
+        campaign.save(update_fields=['status', 'error_message', 'recipients_count', 'updated_at'])
+        if raise_errors:
+            return {'error': message}
+        return {'error': message}
+
+    campaign.recipients_count = len(recipients)
+    campaign.delivered_count = 0
+    campaign.failed_count = 0
+    campaign.error_message = ''
+    campaign.status = 'SENDING'
+    campaign.save(update_fields=['recipients_count', 'delivered_count', 'failed_count', 'error_message', 'status', 'updated_at'])
+
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'CirclePass <info@thecirclepass.com>')
+    sent = 0
+    failed = 0
+    errors = []
+    for contact in recipients:
+        try:
+            subject, html = render_campaign_html(campaign, contact)
+            plain = campaign.body
+            for key in ('{{first_name}}', '{{name}}', '{{event}}', '{{organizer}}'):
+                plain = plain.replace(key, '')
+            msg = EmailMultiAlternatives(subject, plain, from_email, [contact['email']])
+            msg.attach_alternative(html, 'text/html')
+            msg.send(fail_silently=False)
+            sent += 1
+        except Exception as exc:
+            failed += 1
+            if len(errors) < 5:
+                errors.append(f"{contact['email']}: {exc}")
+
+    campaign.delivered_count = sent
+    campaign.failed_count = failed
+    campaign.sent_at = timezone.now()
+    if sent and failed:
+        campaign.status = 'SENT'
+        campaign.error_message = f'{failed} could not be delivered. ' + '; '.join(errors)
+    elif sent:
+        campaign.status = 'SENT'
+        campaign.error_message = ''
+    else:
+        campaign.status = 'FAILED'
+        campaign.error_message = 'No emails were delivered. ' + '; '.join(errors)
+    campaign.save(update_fields=['delivered_count', 'failed_count', 'sent_at', 'status', 'error_message', 'updated_at'])
+    return {'sent': sent, 'failed': failed, 'error': '' if sent else campaign.error_message}
+
+
+@shared_task
+def send_marketing_test_email(campaign_id, email):
+    from django.core.mail import EmailMultiAlternatives
+    from django.conf import settings
+    from core.models import MarketingCampaign
+    from api.views_marketing import render_campaign_html
+
+    campaign = MarketingCampaign.objects.select_related(
+        'organizer', 'event', 'segment_event', 'segment_tier',
+    ).get(pk=campaign_id)
+    contact = {'email': email, 'name': 'Test', 'phone': '', 'city': ''}
+    subject, html = render_campaign_html(campaign, contact)
+    from_email = getattr(settings, 'DEFAULT_FROM_EMAIL', 'CirclePass <info@thecirclepass.com>')
+    msg = EmailMultiAlternatives(f'[TEST] {subject}', campaign.body, from_email, [email])
+    msg.attach_alternative(html, 'text/html')
+    msg.send(fail_silently=False)
+    return True
+
+
+@shared_task
+def send_due_marketing_campaigns():
+    from django.utils import timezone
+    from core.models import MarketingCampaign
+
+    due = MarketingCampaign.objects.filter(
+        status='SCHEDULED', scheduled_for__lte=timezone.now(),
+    ).values_list('id', flat=True)
+    count = 0
+    for campaign_id in list(due)[:20]:
+        try:
+            send_marketing_campaign(campaign_id, raise_errors=False)
+            count += 1
+        except Exception:
+            continue
+    return count

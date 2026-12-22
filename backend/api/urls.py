@@ -43,6 +43,18 @@ from .views_auth import EmailLoginView, AdminTwoFactorVerifyView
 from .views_discount import EventDiscountListCreateView, EventDiscountDetailView, EventDiscountValidateView
 from .views_referral import EventReferralListCreateView, EventReferralDetailView, MyEventReferralView
 from .views_announcement import EventAnnouncementListCreateView
+from .views_marketing import (
+    OrganizerMarketingContactsView,
+    OrganizerMarketingContactDetailView,
+    OrganizerMarketingContactImportView,
+    OrganizerMarketingSegmentsView,
+    OrganizerMarketingCampaignsView,
+    OrganizerMarketingCampaignDetailView,
+    OrganizerMarketingTemplatesView,
+    OrganizerMarketingTemplateDetailView,
+    OrganizerMarketingReportView,
+    MarketingClickView,
+)
 from .views_presale import (
     EventInterestPublicView,
     OrganizerInterestListView,
@@ -230,6 +242,18 @@ urlpatterns = [
     path('events/<int:event_id>/my-referral/', MyEventReferralView.as_view(), name='event_my_referral'),
 
     path('events/<int:event_id>/announcements/', EventAnnouncementListCreateView.as_view(), name='event_announcements'),
+
+    # Marketing engine (Part 4 items 46 and 48)
+    path('organizer/marketing/contacts/', OrganizerMarketingContactsView.as_view(), name='organizer_marketing_contacts'),
+    path('organizer/marketing/contacts/import/', OrganizerMarketingContactImportView.as_view(), name='organizer_marketing_contact_import'),
+    path('organizer/marketing/contacts/<int:contact_id>/', OrganizerMarketingContactDetailView.as_view(), name='organizer_marketing_contact_detail'),
+    path('organizer/marketing/segments/', OrganizerMarketingSegmentsView.as_view(), name='organizer_marketing_segments'),
+    path('organizer/marketing/campaigns/', OrganizerMarketingCampaignsView.as_view(), name='organizer_marketing_campaigns'),
+    path('organizer/marketing/campaigns/<int:campaign_id>/', OrganizerMarketingCampaignDetailView.as_view(), name='organizer_marketing_campaign_detail'),
+    path('organizer/marketing/templates/', OrganizerMarketingTemplatesView.as_view(), name='organizer_marketing_templates'),
+    path('organizer/marketing/templates/<int:template_id>/', OrganizerMarketingTemplateDetailView.as_view(), name='organizer_marketing_template_detail'),
+    path('organizer/marketing/report/', OrganizerMarketingReportView.as_view(), name='organizer_marketing_report'),
+    path('marketing/click/<str:token>/', MarketingClickView.as_view(), name='marketing_click'),
 
     # Pre-sale / interest list (Part 4 item 47)
     path('events/<str:slug>/interest/', EventInterestPublicView.as_view(), name='event_interest_public'),

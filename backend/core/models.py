@@ -1360,3 +1360,132 @@ class AuditLog(models.Model):
 
     def __str__(self):
         return f'{self.created_at:%Y-%m-%d %H:%M} {self.actor_name}: {self.action}'
+
+# ==========================================
+# MARKETING ENGINE (Part 4 items 46 and 48)
+# ==========================================
+class MarketingContact(models.Model):
+    """A contact the organiser added by hand or imported to their list.
+
+    Buyers, interest-list sign-ups and followers are merged in live from their
+    own tables; this table only stores manual additions and imports.
+    """
+
+    SOURCE_CHOICES = (
+        ('MANUAL', 'Added by organiser'),
+        ('IMPORT', 'CSV import'),
+    )
+
+    organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='marketing_contacts')
+    name = models.CharField(max_length=255, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    phone = models.CharField(max_length=30, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='MANUAL')
+    email_opt_in = models.BooleanField(default=True)
+    whatsapp_opt_in = models.BooleanField(default=False)
+    unsubscribed = models.BooleanField(default=False)
+    unsubscribed_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organizer', 'email'])]
+
+    def __str__(self):
+        return f'{self.email or self.phone} ({self.organizer.company_name})'
+
+
+class MarketingTemplate(models.Model):
+    CHANNEL_CHOICES = (
+        ('EMAIL', 'Email'),
+        ('WHATSAPP', 'WhatsApp'),
+        ('SMS', 'SMS'),
+    )
+
+    organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='marketing_templates')
+    name = models.CharField(max_length=150)
+    channel = models.CharField(max_length=20, choices=CHANNEL_CHOICES, default='EMAIL')
+    subject = models.CharField(max_length=255, blank=True, default='')
+    body = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at', '-id']
+
+    def __str__(self):
+        return f'{self.name} ({self.channel})'
+
+
+class MarketingCampaign(models.Model):
+    CHANNEL_CHOICES = (
+        ('EMAIL', 'Email'),
+        ('WHATSAPP', 'WhatsApp'),
+        ('SMS', 'SMS'),
+    )
+    STATUS_CHOICES = (
+        ('DRAFT', 'Draft'),
+        ('SCHEDULED', 'Scheduled'),
+        ('SENDING', 'Sending'),
+        ('SENT', 'Sent'),
+        ('PAUSED', 'Paused'),
+        ('CANCELLED', 'Cancelled'),
+        ('FAILED', 'Failed'),
+    )
+
+    organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='marketing_campaigns')
+    event = models.ForeignKey(Event, on_delete=models.SET_NULL, null=True, blank=True, related_name='marketing_campaigns')
+    name = models.CharField(max_length=255)
+    channel = models.CharField(max_length=20, choices=CHANNEL_CHOICES, default='EMAIL')
+    segment = models.CharField(max_length=40, default='ALL')
+    segment_event = models.ForeignKey(
+        Event, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text='Event used when the segment is event-scoped (attendees, tier or interest list).',
+    )
+    segment_tier = models.ForeignKey(
+        TicketType, on_delete=models.SET_NULL, null=True, blank=True, related_name='+',
+        help_text='Ticket tier used when the segment is EVENT_TIER.',
+    )
+    subject = models.CharField(max_length=255, blank=True, default='')
+    body = models.TextField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='DRAFT')
+    recipients_count = models.PositiveIntegerField(default=0)
+    delivered_count = models.PositiveIntegerField(default=0)
+    failed_count = models.PositiveIntegerField(default=0)
+    visits_count = models.PositiveIntegerField(default=0)
+    scheduled_for = models.DateTimeField(null=True, blank=True)
+    sent_at = models.DateTimeField(null=True, blank=True)
+    error_message = models.TextField(blank=True, default='')
+    created_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='marketing_campaigns')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        indexes = [models.Index(fields=['organizer', 'status'])]
+
+    def __str__(self):
+        return f'{self.name} ({self.channel}, {self.status})'
+
+
+class MarketingSuppression(models.Model):
+    """Platform-wide suppression list for marketing sends (bounces, complaints, opt-outs)."""
+
+    REASON_CHOICES = (
+        ('UNSUBSCRIBE', 'Unsubscribed'),
+        ('BOUNCE', 'Bounced'),
+        ('COMPLAINT', 'Complaint'),
+        ('ADMIN', 'Added by admin'),
+    )
+
+    email = models.EmailField(unique=True)
+    reason = models.CharField(max_length=20, choices=REASON_CHOICES, default='UNSUBSCRIBE')
+    note = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.email} ({self.reason})'

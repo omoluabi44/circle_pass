@@ -4,9 +4,9 @@ import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import Image from "next/image";
-import { 
+import {
   LayoutDashboard, CalendarDays, Wallet, ScanLine, Users, Inbox, 
-  BarChart3, UserPlus, Settings, LifeBuoy, Menu, X, LogOut 
+  BarChart3, UserPlus, Settings, LifeBuoy, Menu, X, LogOut, Megaphone 
 } from "lucide-react";
 import { signOut, useSession } from "@/context/AuthContext";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
@@ -64,6 +64,7 @@ export default function OrganizerLayout({
         { name: "Wallet", href: "/organizer/wallet", icon: Wallet },
         { name: "PassControl", href: "/organizer/passcontrol", icon: ScanLine },
         { name: "Audience", href: "/organizer/audience", icon: Users },
+        { name: "Marketing", href: "/organizer/marketing", icon: Megaphone },
         { name: "Team", href: "/organizer/team", icon: Users },
         { name: "Inbox", href: "/organizer/inbox", icon: Inbox },
         { name: "Analytics", href: "/organizer/analytics", icon: BarChart3 },
