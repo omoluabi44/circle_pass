@@ -129,6 +129,27 @@ export default function AdminNewsletterPage() {
     }
   };
 
+  const exportWhatsApp = async () => {
+    if (!token || exporting) return;
+    setExporting(true);
+    try {
+      const res = await fetch(`${API_URL}/admin/whatsapp-export/`, {
+        headers: { Authorization: `Bearer ${token}` },
+      });
+      if (!res.ok) throw new Error("Could not download WhatsApp CSV");
+      const blob = await res.blob();
+      const link = document.createElement("a");
+      link.href = URL.createObjectURL(blob);
+      link.download = `circlepass-attendee-whatsapp-${new Date().toISOString().slice(0, 10)}.csv`;
+      link.click();
+      URL.revokeObjectURL(link.href);
+    } catch (e: any) {
+      setError(e.message || "Could not download WhatsApp CSV");
+    } finally {
+      setExporting(false);
+    }
+  };
+
   const uploadBanner = async (file: File) => {
     if (!token) return;
     setBannerUploading(true);
@@ -281,6 +302,16 @@ export default function AdminNewsletterPage() {
               >
                 {exporting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
                 Download CSV
+              </button>
+              <button
+                type="button"
+                onClick={exportWhatsApp}
+                disabled={exporting}
+                className="inline-flex items-center justify-center gap-2 px-4 py-2 rounded-xl border border-border text-sm font-bold hover:bg-secondary disabled:opacity-60"
+                title="All attendee WhatsApp numbers with promotion consent"
+              >
+                <Download className="w-4 h-4" />
+                WhatsApp CSV
               </button>
               <button
                 type="button"

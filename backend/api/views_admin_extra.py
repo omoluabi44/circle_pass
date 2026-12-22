@@ -677,3 +677,64 @@ class AdminMoneyReportsView(APIView):
             'totals': totals,
             'fee_percent': PlatformSetting.get_solo().fee_percent,
         })
+
+class AdminWhatsAppExportView(APIView):
+    """GET /api/admin/whatsapp-export/ - attendee WhatsApp numbers with consent.
+
+    Part 4 item 45: CirclePass admin can export every attendee WhatsApp
+    number with their promotion consent status for CirclePass outreach.
+    """
+
+    permission_classes = [IsAdmin]
+
+    def get(self, request):
+        import csv
+        from django.http import HttpResponse
+        from core.models import AttendeeProfile
+
+        rows = []
+        profiles = AttendeeProfile.objects.select_related('user').order_by('id')
+        for profile in profiles:
+            user = profile.user
+            number = (profile.whatsapp_number or profile.phone_number or '').strip()
+            if not number:
+                continue
+            rows.append([
+                (user.get_full_name() or '').strip() or getattr(user, 'username', ''),
+                user.email or '',
+                number,
+                'yes' if profile.whatsapp_opt_in else 'no',
+                profile.whatsapp_opt_in_at.isoformat() if profile.whatsapp_opt_in and profile.whatsapp_opt_in_at else '',
+            ])
+
+        seen = {(r[2], r[1]) for r in rows}
+        for order in Order.objects.exclude(guest_phone='').order_by('id'):
+            phone = (order.guest_phone or '').strip()
+            email = (order.guest_email or '').strip().lower()
+            if not phone or (phone, email) in seen:
+                continue
+            seen.add((phone, email))
+            rows.append([
+                (order.guest_name or '').strip(),
+                email,
+                phone,
+                'no',
+                '',
+            ])
+
+        response = HttpResponse(content_type='text/csv; charset=utf-8')
+        response['Content-Disposition'] = 'attachment; filename="circlepass-attendee-whatsapp.csv"'
+        writer = csv.writer(response)
+        writer.writerow(['name', 'email', 'whatsapp_number', 'promotion_consent', 'consent_date'])
+        for row in rows:
+            writer.writerow(row)
+
+        log_audit(
+            request.user,
+            'whatsapp_export',
+            entity_type='AttendeeProfile',
+            summary=f'Exported {len(rows)} attendee WhatsApp numbers with consent status',
+            request=request,
+            after={'rows': len(rows)},
+        )
+        return response

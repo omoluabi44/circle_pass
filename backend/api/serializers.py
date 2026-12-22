@@ -336,6 +336,8 @@ class EventSerializer(serializers.ModelSerializer):
             'country', 'state', 'city', 'location_name', 'organizer_contact', 'emergency_contact', 
             'instagram_handle', 'tiktok_handle', 'whatsapp_group_link', 'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number', 'personalized_dp_enabled',
             'buyer_referral_reward_type', 'buyer_referral_reward_value',
+            'interest_list_enabled', 'interest_list_fields', 'interest_custom_questions',
+            'pre_sale_mode', 'pre_sale_discount_percent', 'pre_sale_discount_hours',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
             'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts',
@@ -508,6 +510,8 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
             'age_restriction', 'dress_code', 'lineup', 'tags', 'series_name', 'edition_number',
             'personalized_dp_enabled', 'sales_paused', 'waitlist_enabled',
             'buyer_referral_reward_type', 'buyer_referral_reward_value',
+            'interest_list_enabled', 'interest_list_fields', 'interest_custom_questions',
+            'pre_sale_mode', 'pre_sale_discount_percent', 'pre_sale_discount_hours',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'meeting_link', 'meeting_platform', 'meeting_passcode', 'meeting_notes',
             'link_release', 'link_release_hours', 'lineup_members',
@@ -594,6 +598,54 @@ class EventCreateUpdateSerializer(serializers.ModelSerializer):
                 if len(cleaned) >= 20:
                     break
             attrs['tags'] = cleaned
+
+        # Pre-sale / interest list (Part 4 item 47): sanitise the field list and
+        # custom questions, allow at most three questions, clamp the discount.
+        import json as _json
+
+        def _as_list(value):
+            if isinstance(value, str):
+                try:
+                    value = _json.loads(value)
+                except Exception:
+                    value = []
+            return value if isinstance(value, list) else []
+
+        if 'interest_list_fields' in attrs:
+            cleaned_fields = []
+            for item in _as_list(attrs.get('interest_list_fields')):
+                key = str(item or '').strip().lower()
+                if key in ('name', 'phone', 'city') and key not in cleaned_fields:
+                    cleaned_fields.append(key)
+            attrs['interest_list_fields'] = cleaned_fields
+
+        if 'interest_custom_questions' in attrs:
+            cleaned_questions = []
+            for item in _as_list(attrs.get('interest_custom_questions')):
+                if isinstance(item, dict):
+                    q = str(item.get('question') or item.get('label') or '').strip()
+                else:
+                    q = str(item or '').strip()
+                if q and q not in cleaned_questions:
+                    cleaned_questions.append(q[:300])
+                if len(cleaned_questions) >= 3:
+                    break
+            attrs['interest_custom_questions'] = cleaned_questions
+
+        if attrs.get('pre_sale_mode') not in (None, 'AUTOMATIC', 'MANUAL'):
+            attrs['pre_sale_mode'] = 'AUTOMATIC'
+
+        if 'pre_sale_discount_percent' in attrs:
+            try:
+                attrs['pre_sale_discount_percent'] = max(0, min(100, int(attrs.get('pre_sale_discount_percent') or 0)))
+            except (TypeError, ValueError):
+                attrs['pre_sale_discount_percent'] = 0
+
+        if 'pre_sale_discount_hours' in attrs:
+            try:
+                attrs['pre_sale_discount_hours'] = max(1, min(720, int(attrs.get('pre_sale_discount_hours') or 48)))
+            except (TypeError, ValueError):
+                attrs['pre_sale_discount_hours'] = 48
 
         # Four simple statuses for organisers: Draft, Published, Completed, Cancelled.
         if 'visibility' in attrs and attrs['visibility'] not in ('PUBLIC', 'PRIVATE'):

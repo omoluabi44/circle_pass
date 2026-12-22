@@ -200,6 +200,42 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
 
   const checkoutHref = `/events/${slug}/checkout${checkoutQuery}`;
 
+  // Pre-sale / interest list (Part 4 item 47)
+  const [interestOpen, setInterestOpen] = useState(false);
+  const [interestSubmitting, setInterestSubmitting] = useState(false);
+  const [interestDone, setInterestDone] = useState(false);
+  const [interestError, setInterestError] = useState("");
+  const [interestForm, setInterestForm] = useState({
+    email: "",
+    name: "",
+    phone: "",
+    city: "",
+    answers: {} as Record<string, string>,
+  });
+  const interestFields: string[] = Array.isArray(event?.interest_list_fields) ? event.interest_list_fields : [];
+  const interestQuestions: string[] = Array.isArray(event?.interest_custom_questions) ? event.interest_custom_questions : [];
+
+  const submitInterest = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setInterestSubmitting(true);
+    setInterestError("");
+    try {
+      const res = await fetch(`${API_URL}/events/${slug}/interest/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(interestForm),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.error || data.detail || "Could not join the list. Please try again.");
+      setInterestDone(true);
+      toast.success("You're on the list!");
+    } catch (err: any) {
+      setInterestError(err?.message || "Could not join the list. Please try again.");
+    } finally {
+      setInterestSubmitting(false);
+    }
+  };
+
   const downloadQRCode = () => {
     const canvas = document.getElementById("event-qr-code") as HTMLCanvasElement;
     if (canvas) {
@@ -921,7 +957,16 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                             )}
                           </div>
 
-                          {event.sales_paused ? (
+                          {event.interest_list_enabled && !isPast ? (
+                            <button
+                              type="button"
+                              onClick={() => { setInterestOpen(true); setInterestDone(false); setInterestError(""); }}
+                              className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-bold text-lg hover:bg-primary/90 transition shadow-[0_4px_14px_0_rgba(99,102,241,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
+                            >
+                              <Ticket className="w-5 h-5 relative z-10" />
+                              <span className="relative z-10">Join the interest list</span>
+                            </button>
+                          ) : event.sales_paused ? (
                             <button 
                               disabled
                               className="w-full py-4 bg-muted text-muted-foreground rounded-xl font-bold text-lg cursor-not-allowed flex items-center justify-center gap-2"
@@ -1238,12 +1283,97 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
             <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tickets</p>
             <p className="text-base font-extrabold text-foreground truncate">{priceStr}</p>
           </div>
-          <Link
-            href={checkoutHref}
-            className="shrink-0 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition shadow-md"
-          >
-            Get Tickets
-          </Link>
+          {event.interest_list_enabled ? (
+            <button
+              type="button"
+              onClick={() => { setInterestOpen(true); setInterestDone(false); setInterestError(""); }}
+              className="shrink-0 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition shadow-md"
+            >
+              Join interest list
+            </button>
+          ) : (
+            <Link
+              href={checkoutHref}
+              className="shrink-0 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition shadow-md"
+            >
+              Get Tickets
+            </Link>
+          )}
+        </div>
+      )}
+
+      {/* Interest list modal (Part 4 item 47) */}
+      {interestOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-background rounded-2xl p-6 w-full max-w-md shadow-xl border border-border max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-4 mb-4">
+              <div>
+                <h3 className="text-xl font-bold text-foreground">Join the interest list</h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Be first to know when tickets for {event.title} open.
+                </p>
+              </div>
+              <button type="button" onClick={() => setInterestOpen(false)} className="text-muted-foreground hover:text-foreground p-1" aria-label="Close">
+                ✕
+              </button>
+            </div>
+            {interestDone ? (
+              <div className="text-center py-6 space-y-3">
+                <p className="text-3xl">🎉</p>
+                <p className="font-bold text-foreground">You're on the list!</p>
+                <p className="text-sm text-muted-foreground">We'll email you as soon as tickets open.</p>
+                <button type="button" onClick={() => setInterestOpen(false)} className="mt-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold text-sm">
+                  Done
+                </button>
+              </div>
+            ) : (
+              <form onSubmit={submitInterest} className="space-y-3">
+                {interestFields.includes("name") && (
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1">Full name</label>
+                    <input required type="text" value={interestForm.name}
+                      onChange={(e) => setInterestForm({ ...interestForm, name: e.target.value })}
+                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
+                  </div>
+                )}
+                <div>
+                  <label className="block text-sm font-medium text-foreground mb-1">Email address</label>
+                  <input required type="email" value={interestForm.email}
+                    onChange={(e) => setInterestForm({ ...interestForm, email: e.target.value })}
+                    className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
+                </div>
+                {interestFields.includes("phone") && (
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1">Phone number</label>
+                    <input required type="tel" value={interestForm.phone}
+                      onChange={(e) => setInterestForm({ ...interestForm, phone: e.target.value })}
+                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
+                  </div>
+                )}
+                {interestFields.includes("city") && (
+                  <div>
+                    <label className="block text-sm font-medium text-foreground mb-1">City</label>
+                    <input required type="text" value={interestForm.city}
+                      onChange={(e) => setInterestForm({ ...interestForm, city: e.target.value })}
+                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
+                  </div>
+                )}
+                {interestQuestions.map((q) => (
+                  <div key={q}>
+                    <label className="block text-sm font-medium text-foreground mb-1">{q}</label>
+                    <input type="text" value={interestForm.answers[q] || ""}
+                      onChange={(e) => setInterestForm({ ...interestForm, answers: { ...interestForm.answers, [q]: e.target.value } })}
+                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
+                  </div>
+                ))}
+                {interestError && <p className="text-sm text-red-600">{interestError}</p>}
+                <button type="submit" disabled={interestSubmitting}
+                  className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 transition disabled:opacity-60">
+                  {interestSubmitting ? "Joining..." : "Join the list"}
+                </button>
+              </form>
+            )}
+          </div>
         </div>
       )}
 

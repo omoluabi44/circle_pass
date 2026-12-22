@@ -133,6 +133,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     personalized_dp_enabled: false,
     buyer_referral_reward_type: "NONE",
     buyer_referral_reward_value: 0,
+    interest_list_enabled: false,
+    interest_list_fields: [] as string[],
+    interest_custom_questions: [] as string[],
+    pre_sale_mode: "AUTOMATIC",
+    pre_sale_discount_percent: 0,
+    pre_sale_discount_hours: 48,
     has_onsite_services: false,
     visibility: "PUBLIC",
     private_password: "",
@@ -196,6 +202,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         personalized_dp_enabled: initialData.personalized_dp_enabled || false,
         buyer_referral_reward_type: initialData.buyer_referral_reward_type || "NONE",
         buyer_referral_reward_value: initialData.buyer_referral_reward_value || 0,
+        interest_list_enabled: Boolean(initialData.interest_list_enabled),
+        interest_list_fields: Array.isArray(initialData.interest_list_fields) ? initialData.interest_list_fields : [],
+        interest_custom_questions: Array.isArray(initialData.interest_custom_questions) ? initialData.interest_custom_questions : [],
+        pre_sale_mode: initialData.pre_sale_mode || "AUTOMATIC",
+        pre_sale_discount_percent: Number(initialData.pre_sale_discount_percent) || 0,
+        pre_sale_discount_hours: Number(initialData.pre_sale_discount_hours) || 48,
         has_onsite_services: initialData.has_onsite_services || false,
         visibility: initialData.visibility || "PUBLIC",
         private_password: initialData.private_password || "",
@@ -552,6 +564,12 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       personalized_dp_enabled: false,
       buyer_referral_reward_type: "NONE",
       buyer_referral_reward_value: 0,
+      interest_list_enabled: false,
+      interest_list_fields: [] as string[],
+      interest_custom_questions: [] as string[],
+      pre_sale_mode: "AUTOMATIC",
+      pre_sale_discount_percent: 0,
+      pre_sale_discount_hours: 48,
       has_onsite_services: false,
       visibility: "PUBLIC",
       private_password: "",
@@ -894,6 +912,14 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('personalized_dp_enabled', String(formData.personalized_dp_enabled));
       payload.append('buyer_referral_reward_type', formData.buyer_referral_reward_type || 'NONE');
       payload.append('buyer_referral_reward_value', String(Number(formData.buyer_referral_reward_value) || 0));
+      payload.append('interest_list_enabled', String(Boolean(formData.interest_list_enabled)));
+      payload.append('interest_list_fields', JSON.stringify(formData.interest_list_fields || []));
+      payload.append('interest_custom_questions', JSON.stringify(
+        (formData.interest_custom_questions || []).map((q: string) => (q || '').trim()).filter(Boolean).slice(0, 3)
+      ));
+      payload.append('pre_sale_mode', formData.pre_sale_mode || 'AUTOMATIC');
+      payload.append('pre_sale_discount_percent', String(Number(formData.pre_sale_discount_percent) || 0));
+      payload.append('pre_sale_discount_hours', String(Number(formData.pre_sale_discount_hours) || 48));
       payload.append('has_onsite_services', String(formData.has_onsite_services));
       payload.append('visibility', formData.visibility || 'PUBLIC');
       payload.append('private_password', formData.private_password || '');
@@ -1512,6 +1538,112 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                   </div>
                 )}
               </div>
+            </div>
+            <div className="md:col-span-2 rounded-xl border border-border bg-secondary/30 p-4 space-y-4">
+              <div className="flex items-start justify-between gap-4">
+                <div>
+                  <p className="text-sm font-bold text-foreground">Pre-sale / Interest list</p>
+                  <p className="text-xs text-muted-foreground mt-0.5">
+                    While this is on, the event page shows &ldquo;Join the interest list&rdquo; instead of Get Tickets. It is separate from the sold out list.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setFormData({ ...formData, interest_list_enabled: !formData.interest_list_enabled })}
+                  className={`relative inline-flex h-6 w-11 shrink-0 rounded-full transition ${formData.interest_list_enabled ? "bg-primary" : "bg-muted"}`}
+                  aria-label="Toggle interest list"
+                >
+                  <span className={`inline-block h-5 w-5 mt-0.5 rounded-full bg-white transition ${formData.interest_list_enabled ? "translate-x-5" : "translate-x-0.5"}`} />
+                </button>
+              </div>
+              {formData.interest_list_enabled && (
+                <div className="space-y-4 pt-3 border-t border-border">
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Sign-up fields</p>
+                    <p className="text-xs text-muted-foreground mb-2">Email is always collected. Choose any extras to ask for.</p>
+                    <div className="flex flex-wrap gap-2">
+                      {[
+                        { key: "name", label: "Name" },
+                        { key: "phone", label: "Phone" },
+                        { key: "city", label: "City" },
+                      ].map((field) => {
+                        const active = formData.interest_list_fields.includes(field.key);
+                        return (
+                          <button
+                            key={field.key}
+                            type="button"
+                            onClick={() => setFormData({
+                              ...formData,
+                              interest_list_fields: active
+                                ? formData.interest_list_fields.filter((f: string) => f !== field.key)
+                                : [...formData.interest_list_fields, field.key],
+                            })}
+                            className={`px-3 py-1.5 rounded-lg text-xs font-bold border transition ${active ? "bg-primary text-primary-foreground border-primary" : "bg-card border-border text-foreground hover:bg-secondary"}`}
+                          >
+                            {field.label}
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground mb-2">Custom questions (up to 3)</p>
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-2">
+                      {[0, 1, 2].map((idx) => (
+                        <input
+                          key={idx}
+                          type="text"
+                          placeholder={`Question ${idx + 1} (optional)`}
+                          value={formData.interest_custom_questions?.[idx] || ""}
+                          onChange={(e) => {
+                            const next = [...(formData.interest_custom_questions || [])];
+                            while (next.length < 3) next.push("");
+                            next[idx] = e.target.value;
+                            setFormData({ ...formData, interest_custom_questions: next });
+                          }}
+                          className="w-full border border-border rounded-lg p-2.5 text-sm outline-none bg-background"
+                        />
+                      ))}
+                    </div>
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">When sales open</label>
+                      <select
+                        value={formData.pre_sale_mode}
+                        onChange={(e) => setFormData({ ...formData, pre_sale_mode: e.target.value })}
+                        className="w-full border border-border rounded-lg p-2.5 text-sm outline-none bg-background"
+                      >
+                        <option value="AUTOMATIC">Automatic: email everyone with their link</option>
+                        <option value="MANUAL">Manual: I will send it myself</option>
+                      </select>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Pre-sale discount (%)</label>
+                      <input
+                        type="number"
+                        min={0}
+                        max={100}
+                        value={formData.pre_sale_discount_percent || 0}
+                        onChange={(e) => setFormData({ ...formData, pre_sale_discount_percent: Math.max(0, Math.min(100, Number(e.target.value || 0))) })}
+                        className="w-full border border-border rounded-lg p-2.5 text-sm outline-none bg-background"
+                      />
+                      <p className="text-[11px] text-muted-foreground mt-1">0 means no discount.</p>
+                    </div>
+                    <div>
+                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Discount valid for (hours)</label>
+                      <input
+                        type="number"
+                        min={1}
+                        max={720}
+                        value={formData.pre_sale_discount_hours || 48}
+                        onChange={(e) => setFormData({ ...formData, pre_sale_discount_hours: Math.max(1, Number(e.target.value || 48)) })}
+                        className="w-full border border-border rounded-lg p-2.5 text-sm outline-none bg-background"
+                      />
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
             <div className="md:col-span-2">
               <label className="block text-sm font-medium text-muted-foreground mb-1">Event Tags</label>

@@ -200,6 +200,45 @@ class Event(models.Model):
     private_password = models.CharField(max_length=128, blank=True, default='')
     gallery_extends_until = models.DateTimeField(null=True, blank=True)
     organizer_reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    # Pre-sale / interest list (Part 4 item 47). While this is on, the public
+    # page offers "Join the interest list" instead of Get Tickets.
+    interest_list_enabled = models.BooleanField(
+        default=False,
+        help_text='Show the interest list instead of Get Tickets until sales open.',
+    )
+    interest_list_fields = models.JSONField(
+        default=list,
+        blank=True,
+        help_text="Extra sign-up fields beyond email: name, phone, city.",
+    )
+    interest_custom_questions = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Up to three custom questions asked on the interest form.',
+    )
+    PRE_SALE_MODE_CHOICES = (
+        ('AUTOMATIC', 'Automatic'),
+        ('MANUAL', 'Manual'),
+    )
+    pre_sale_mode = models.CharField(max_length=20, choices=PRE_SALE_MODE_CHOICES, default='AUTOMATIC')
+    pre_sale_discount_percent = models.PositiveIntegerField(
+        default=0,
+        help_text='Optional pre-sale discount percentage for everyone on the list. 0 = no discount.',
+    )
+    pre_sale_discount_hours = models.PositiveIntegerField(
+        default=48,
+        help_text='How long the pre-sale discount stays valid after sales open.',
+    )
+    pre_sale_discount = models.ForeignKey(
+        'Discount',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='+',
+        help_text='Discount code created for the interest list when sales open.',
+    )
+    pre_sale_opened_at = models.DateTimeField(null=True, blank=True)
+    pre_sale_notified_at = models.DateTimeField(null=True, blank=True)
     buyer_referral_reward_type = models.CharField(
         max_length=20, blank=True, default='NONE',
         choices=(('NONE', 'No reward'), ('CASH', 'Cash per ticket'), ('FREE_TICKET', 'Free ticket after set sales')),
@@ -933,6 +972,47 @@ class EventAnnouncement(models.Model):
 
     def __str__(self):
         return f'{self.title} for {self.event.title}'
+
+class EventInterestSignup(models.Model):
+    """Someone who asked to hear about an event before tickets opened.
+
+    Sign-ups also appear in the organiser's contact list, so Marketing can
+    reach them later. Kept separate from the sold-out list.
+    """
+
+    SOURCE_CHOICES = (
+        ('EVENT_PAGE', 'Event page'),
+        ('MANUAL', 'Added by organiser'),
+        ('IMPORT', 'CSV import'),
+    )
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='interest_signups')
+    user = models.ForeignKey(
+        'User',
+        on_delete=models.SET_NULL,
+        null=True,
+        blank=True,
+        related_name='interest_signups',
+    )
+    name = models.CharField(max_length=255, blank=True, default='')
+    email = models.EmailField()
+    phone = models.CharField(max_length=30, blank=True, default='')
+    city = models.CharField(max_length=120, blank=True, default='')
+    answers = models.JSONField(
+        default=list,
+        blank=True,
+        help_text='Answers to the organiser custom questions: [{question, answer}].',
+    )
+    source = models.CharField(max_length=20, choices=SOURCE_CHOICES, default='EVENT_PAGE')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = ('event', 'email')
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.email} - {self.event.title}'
+
 
 class EventCustomField(models.Model):
     FIELD_TYPE_CHOICES = (

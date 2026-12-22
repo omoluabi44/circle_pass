@@ -43,6 +43,15 @@ from .views_auth import EmailLoginView, AdminTwoFactorVerifyView
 from .views_discount import EventDiscountListCreateView, EventDiscountDetailView, EventDiscountValidateView
 from .views_referral import EventReferralListCreateView, EventReferralDetailView, MyEventReferralView
 from .views_announcement import EventAnnouncementListCreateView
+from .views_presale import (
+    EventInterestPublicView,
+    OrganizerInterestListView,
+    OrganizerInterestSignupDetailView,
+    OrganizerInterestImportView,
+    OrganizerInterestExportView,
+    OrganizerInterestEmailView,
+    OrganizerInterestOpenSalesView,
+)
 from .views_custom_fields import EventCustomFieldListCreateView, EventCustomFieldDetailView, PublicEventCustomFieldListView
 from .views_newsletter import NewsletterSubscribeView, AdminNewsletterSubscribersView, AdminNewsletterCampaignsView
 from .views_upload import PresignedUrlView, GalleryUploadUrlView
@@ -82,6 +91,7 @@ from .views_admin_extra import (
     AdminOrderListView, AdminOrderDetailView, AdminPlatformSettingsView,
     AdminCategoryListCreateView, AdminCategoryDetailView,
     AdminAdminsView, AdminAdminDetailView, AdminMoneyReportsView,
+    AdminWhatsAppExportView,
 )
 from .views_team import (
     TeamMemberManagementView, TeamMemberDetailView, AcceptTeamInviteView, UserTeamRolesView,
@@ -221,6 +231,15 @@ urlpatterns = [
 
     path('events/<int:event_id>/announcements/', EventAnnouncementListCreateView.as_view(), name='event_announcements'),
 
+    # Pre-sale / interest list (Part 4 item 47)
+    path('events/<str:slug>/interest/', EventInterestPublicView.as_view(), name='event_interest_public'),
+    path('organizer/events/<int:event_id>/interest-list/', OrganizerInterestListView.as_view(), name='organizer_interest_list'),
+    path('organizer/events/<int:event_id>/interest-list/import/', OrganizerInterestImportView.as_view(), name='organizer_interest_import'),
+    path('organizer/events/<int:event_id>/interest-list/export/', OrganizerInterestExportView.as_view(), name='organizer_interest_export'),
+    path('organizer/events/<int:event_id>/interest-list/email/', OrganizerInterestEmailView.as_view(), name='organizer_interest_email'),
+    path('organizer/events/<int:event_id>/interest-list/open-sales/', OrganizerInterestOpenSalesView.as_view(), name='organizer_interest_open_sales'),
+    path('organizer/events/<int:event_id>/interest-list/<int:signup_id>/', OrganizerInterestSignupDetailView.as_view(), name='organizer_interest_signup_detail'),
+
     # Custom Checkout Fields
     path('events/<int:event_id>/custom-fields/', EventCustomFieldListCreateView.as_view(), name='event_custom_fields'),
     path('events/<int:event_id>/custom-fields/<int:field_id>/', EventCustomFieldDetailView.as_view(), name='event_custom_field_detail'),
@@ -260,6 +279,7 @@ urlpatterns = [
     path('admin/revenue/', AdminRevenueView.as_view(), name='admin_revenue'),
     path('admin/orders/', AdminOrderListView.as_view(), name='admin_orders'),
     path('admin/money-reports/', AdminMoneyReportsView.as_view(), name='admin_money_reports'),
+    path('admin/whatsapp-export/', AdminWhatsAppExportView.as_view(), name='admin_whatsapp_export'),
     path('admin/orders/<int:pk>/', AdminOrderDetailView.as_view(), name='admin_order_detail'),
     path('admin/settings/', AdminPlatformSettingsView.as_view(), name='admin_platform_settings'),
     path('admin/categories/', AdminCategoryListCreateView.as_view(), name='admin_categories'),
