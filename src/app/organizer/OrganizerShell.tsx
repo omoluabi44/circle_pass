@@ -35,13 +35,21 @@ export default function OrganizerLayout({
       })
       .then(res => res.json())
       .then(data => {
+        const accountRole = String((session as any)?.user?.role || "").toUpperCase();
+        const isOrganiserAccount = accountRole === "ORGANIZER" || accountRole === "ADMIN";
         if (Array.isArray(data) && data.length > 0) {
           setHasStaffAccess(true);
           const onlyScanner = data.every((r: any) => String(r.role || "").toUpperCase() === "SCANNER");
-          setScannerOnly(onlyScanner);
-          if (onlyScanner && !pathname.startsWith("/organizer/passcontrol")) {
+          // An organiser who also appears as a scanner on a team must keep the
+          // full organiser dashboard. Scanner-only applies to staff accounts.
+          const shouldLimitToScanner = onlyScanner && !isOrganiserAccount;
+          setScannerOnly(shouldLimitToScanner);
+          if (shouldLimitToScanner && !pathname.startsWith("/organizer/passcontrol")) {
             router.replace("/organizer/passcontrol");
           }
+        } else {
+          setHasStaffAccess(false);
+          setScannerOnly(false);
         }
       })
       .catch(() => {});
