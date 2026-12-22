@@ -251,6 +251,11 @@ class AdminOrderDetailView(APIView):
             order.status = 'CANCELLED'
             order.save(update_fields=['status'])
             order.tickets.exclude(status='USED').update(status='INVALIDATED')
+            try:
+                from api.views_promoters import reverse_promoter_commissions_for_order
+                reverse_promoter_commissions_for_order(order, note=f'Refund logged: {reason}')
+            except Exception:
+                pass
             log_audit(request.user, action='order.refund', entity_type='Order', entity_id=order.id,
                       summary=f'Refund logged for {_order_number(order)}: {reason}',
                       before=before, after={'order_status': 'CANCELLED'}, request=request)

@@ -123,6 +123,13 @@ def fulfill_order(order, payment=None):
         else:
             _log.warning(f'fulfill_order: Order #{order_fresh.pk} has zero gross amount - wallet NOT credited.')
 
+        # Record promoter commission obligations and reserve them against proceeds.
+        try:
+            from api.views_promoters import record_promoter_commissions
+            record_promoter_commissions(order_fresh, tickets)
+        except Exception as e:
+            _log.error(f"Failed to record promoter commissions for order #{order_fresh.pk}: {e}", exc_info=True)
+
         # Complete linked waitlist entries if any
         order_fresh.waitlist_entries.filter(status='ACCEPTED').update(status='COMPLETED')
 

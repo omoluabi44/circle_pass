@@ -2,7 +2,7 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Compass, CircleUserRound, Ticket, UserCircle, LogOut, Bookmark, Users } from "lucide-react";
+import { Compass, CircleUserRound, Ticket, UserCircle, LogOut, Bookmark, Users, TrendingUp } from "lucide-react";
 import Image from "next/image";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -18,6 +18,7 @@ export default function AttendeeDashboardLayout({
   const pathname = usePathname();
   const { data: session } = useSession();
   const [hasStaffAccess, setHasStaffAccess] = useState(false);
+  const [isPromoter, setIsPromoter] = useState(false);
 
   useEffect(() => {
     if (session) {
@@ -32,6 +33,13 @@ export default function AttendeeDashboardLayout({
         }
       })
       .catch(() => {});
+      fetch(`${API_URL}/promoter/overview/`, {
+        headers: { Authorization: `Bearer ${token}` }
+      })
+      .then(res => {
+        if (res.ok) setIsPromoter(true);
+      })
+      .catch(() => {});
     }
   }, [session?.accessToken]);
 
@@ -39,6 +47,7 @@ export default function AttendeeDashboardLayout({
     { name: "Discover", href: "/events", icon: Compass },
     { name: "My Circle", href: "/dashboard", icon: CircleUserRound },
     { name: "Tickets", href: "/dashboard/tickets", icon: Ticket },
+    ...(isPromoter ? [{ name: "Promoter Hub", href: "/dashboard/promoter", icon: TrendingUp }] : []),
     ...(hasStaffAccess ? [{ name: "Staff Access", href: "/dashboard/staff", icon: Users }] : []),
     { name: "Profile", href: "/dashboard/profile", icon: UserCircle },
   ];

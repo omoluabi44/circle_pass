@@ -1489,3 +1489,207 @@ class MarketingSuppression(models.Model):
 
     def __str__(self):
         return f'{self.email} ({self.reason})'
+
+# ==========================================
+# PROMOTERS SYSTEM (Part 4 item 49)
+# ==========================================
+class PromoterProfile(models.Model):
+    """Bank details for a promoter (who remains a normal attendee account)."""
+
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='promoter_profile')
+    bank_name = models.CharField(max_length=100, blank=True, default='')
+    bank_code = models.CharField(max_length=20, blank=True, default='')
+    account_name = models.CharField(max_length=255, blank=True, default='')
+    account_number = models.CharField(max_length=20, blank=True, default='')
+    bank_verified = models.BooleanField(default=False)
+    payouts_suspended = models.BooleanField(default=False)
+    recovery_owed_kobo = models.PositiveIntegerField(default=0, help_text='Commission paid then reversed; offset against future earnings.')
+    auto_payout_enabled = models.BooleanField(default=False)
+    payout_frequency = models.CharField(max_length=20, default='WEEKLY')
+    min_payout_kobo = models.PositiveIntegerField(default=500000, help_text='Minimum available balance for automated payouts (kobo).')
+    last_auto_payout_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Promoter profile - {self.user.email}'
+
+
+class PromoterProgramme(models.Model):
+    """Per-event promoter programme and default commission terms."""
+
+    TYPE_CHOICES = (
+        ('PERCENTAGE', 'Percentage'),
+        ('FIXED', 'Fixed amount per ticket'),
+    )
+
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='promoter_programme')
+    enabled = models.BooleanField(default=False)
+    default_type = models.CharField(max_length=20, choices=TYPE_CHOICES, default='PERCENTAGE')
+    default_value = models.PositiveIntegerField(default=10, help_text='Percent (0-100) or fixed kobo per ticket.')
+    tier_config = models.JSONField(
+        default=dict,
+        blank=True,
+        help_text='Per ticket tier overrides: {"<tier_id>": {"enabled": true, "type": "PERCENTAGE", "value": 10}}.',
+    )
+    allow_complimentary = models.BooleanField(default=False)
+    campaign_start = models.DateTimeField(null=True, blank=True)
+    campaign_end = models.DateTimeField(null=True, blank=True)
+    max_budget_kobo = models.PositiveIntegerField(default=0, help_text='0 = unlimited commission liability.')
+    terms_text = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Promoter programme - {self.event.title}'
+
+    def terms_snapshot(self):
+        return {
+            'default_type': self.default_type,
+            'default_value': self.default_value,
+            'tier_config': self.tier_config or {},
+            'allow_complimentary': self.allow_complimentary,
+            'campaign_start': self.campaign_start.isoformat() if self.campaign_start else None,
+            'campaign_end': self.campaign_end.isoformat() if self.campaign_end else None,
+            'max_budget_kobo': self.max_budget_kobo,
+            'terms_text': self.terms_text,
+        }
+
+
+class PromoterInvitation(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('ACCEPTED', 'Accepted'),
+        ('DECLINED', 'Declined'),
+        ('REVOKED', 'Revoked'),
+        ('EXPIRED', 'Expired'),
+    )
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='promoter_invitations')
+    organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='promoter_invitations')
+    name = models.CharField(max_length=255)
+    email = models.EmailField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    token = models.CharField(max_length=64, unique=True)
+    invited_by = models.ForeignKey(User, on_delete=models.SET_NULL, null=True, blank=True, related_name='promoter_invitations_sent')
+    terms_snapshot = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('event', 'email')
+
+    def __str__(self):
+        return f'{self.email} - {self.event.title} ({self.status})'
+
+
+class PromoterPartnership(models.Model):
+    STATUS_CHOICES = (
+        ('ACTIVE', 'Active'),
+        ('PAUSED', 'Paused'),
+        ('REVOKED', 'Revoked'),
+    )
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='promoter_partnerships')
+    promoter_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='promoter_partnerships')
+    invitation = models.OneToOneField(PromoterInvitation, on_delete=models.SET_NULL, null=True, blank=True, related_name='partnership')
+    referral = models.ForeignKey(Referral, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
+    terms = models.JSONField(default=dict, blank=True)
+    accepted_at = models.DateTimeField(auto_now_add=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('event', 'promoter_user')
+
+    def __str__(self):
+        return f'{self.promoter_user.email} promotes {self.event.title} ({self.status})'
+
+
+class PromoterPayout(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('PROCESSING', 'Processing'),
+        ('COMPLETED', 'Completed'),
+        ('FAILED', 'Failed'),
+        ('REJECTED', 'Rejected'),
+    )
+
+    promoter_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='promoter_payouts')
+    amount_kobo = models.PositiveIntegerField()
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    bank_name = models.CharField(max_length=100, blank=True, default='')
+    bank_code = models.CharField(max_length=20, blank=True, default='')
+    account_name = models.CharField(max_length=255, blank=True, default='')
+    account_number = models.CharField(max_length=20, blank=True, default='')
+    reference = models.CharField(max_length=100, unique=True)
+    provider = models.CharField(max_length=20, default='NOMBA')
+    transfer_code = models.CharField(max_length=120, blank=True, default='')
+    failure_reason = models.TextField(blank=True, default='')
+    attempts = models.PositiveIntegerField(default=0)
+    note = models.TextField(blank=True, default='')
+    requested_at = models.DateTimeField(auto_now_add=True)
+    processed_at = models.DateTimeField(null=True, blank=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-requested_at']
+
+    def __str__(self):
+        return f'{self.reference} - {self.promoter_user.email} ({self.status})'
+
+
+class PromoterCommission(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('AVAILABLE', 'Available'),
+        ('PROCESSING', 'Processing'),
+        ('PAID', 'Paid'),
+        ('FAILED', 'Failed'),
+        ('REVERSED', 'Reversed'),
+    )
+
+    partnership = models.ForeignKey(PromoterPartnership, on_delete=models.CASCADE, related_name='commissions')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='promoter_commissions')
+    order = models.ForeignKey(Order, on_delete=models.CASCADE, related_name='promoter_commissions')
+    ticket = models.ForeignKey(Ticket, on_delete=models.SET_NULL, null=True, blank=True, related_name='promoter_commission')
+    ticket_type = models.ForeignKey(TicketType, on_delete=models.SET_NULL, null=True, blank=True, related_name='+')
+    promoter_user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='promoter_commissions')
+    amount_kobo = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    payout = models.ForeignKey(PromoterPayout, on_delete=models.SET_NULL, null=True, blank=True, related_name='commissions')
+    terms = models.JSONField(default=dict, blank=True, help_text='Agreed commission terms snapshot for this sale.')
+    payment_reference = models.CharField(max_length=255, blank=True, default='')
+    note = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    available_at = models.DateTimeField(null=True, blank=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        constraints = [
+            models.UniqueConstraint(
+                fields=['ticket'], condition=models.Q(ticket__isnull=False),
+                name='unique_promoter_commission_per_ticket',
+            ),
+        ]
+
+    def __str__(self):
+        return f'{self.promoter_user.email} - ₦{self.amount_kobo / 100:.2f} ({self.status})'
+
+
+class PromoterClick(models.Model):
+    partnership = models.ForeignKey(PromoterPartnership, on_delete=models.CASCADE, related_name='clicks')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='promoter_clicks')
+    ip_address = models.CharField(max_length=64, blank=True, default='')
+    user_agent = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'Click - {self.partnership.promoter_user.email} on {self.event.title}'

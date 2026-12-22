@@ -1122,3 +1122,14 @@ def send_due_marketing_campaigns():
         except Exception:
             continue
     return count
+
+@shared_task
+def release_promoter_commissions_task():
+    from api.views_promoters import release_due_promoter_commissions
+    return release_due_promoter_commissions()
+
+
+@shared_task
+def process_promoter_auto_payouts():
+    from api.views_promoters import process_due_promoter_payouts
+    return process_due_promoter_payouts()

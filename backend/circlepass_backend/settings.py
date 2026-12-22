@@ -229,5 +229,13 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.send_due_marketing_campaigns',
         'schedule': 300.0,
     },
+    'release-promoter-commissions': {
+        'task': 'api.tasks.release_promoter_commissions_task',
+        'schedule': 900.0,
+    },
+    'process-promoter-auto-payouts': {
+        'task': 'api.tasks.process_promoter_auto_payouts',
+        'schedule': 3600.0,
+    },
 }
 

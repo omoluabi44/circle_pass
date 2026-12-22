@@ -42,6 +42,28 @@ from .views_auth import EmailLoginView, AdminTwoFactorVerifyView
 
 from .views_discount import EventDiscountListCreateView, EventDiscountDetailView, EventDiscountValidateView
 from .views_referral import EventReferralListCreateView, EventReferralDetailView, MyEventReferralView
+from .views_promoters import (
+    OrganizerPromoterProgrammeView,
+    OrganizerPromoterInvitationsView,
+    OrganizerPromoterInvitationDetailView,
+    OrganizerPromoterPartnershipDetailView,
+    OrganizerPromotersOverviewView,
+    OrganizerPromotersAllView,
+    PromoterInvitationPublicView,
+    PromoterInvitationRespondView,
+    PromoterHubOverviewView,
+    PromoterHubEventsView,
+    PromoterHubLinksView,
+    PromoterHubSalesView,
+    PromoterHubBankView,
+    PromoterHubBankResolveView,
+    PromoterHubPayoutsView,
+    PromoterHubTermsAcceptView,
+    PromoterClickView,
+    AdminPromotersView,
+    AdminPromoterProfileActionView,
+    AdminPromoterPayoutActionView,
+)
 from .views_announcement import EventAnnouncementListCreateView
 from .views_marketing import (
     OrganizerMarketingContactsView,
@@ -240,6 +262,28 @@ urlpatterns = [
     path('events/<int:event_id>/referrals/', EventReferralListCreateView.as_view(), name='event_referrals'),
     path('events/<int:event_id>/referrals/<int:referral_id>/', EventReferralDetailView.as_view(), name='event_referral_detail'),
     path('events/<int:event_id>/my-referral/', MyEventReferralView.as_view(), name='event_my_referral'),
+
+    # Promoters system (Part 4 item 49)
+    path('organizer/events/<int:event_id>/promoters/overview/', OrganizerPromotersOverviewView.as_view(), name='organizer_promoters_overview'),
+    path('organizer/events/<int:event_id>/promoters/programme/', OrganizerPromoterProgrammeView.as_view(), name='organizer_promoter_programme'),
+    path('organizer/events/<int:event_id>/promoters/invitations/', OrganizerPromoterInvitationsView.as_view(), name='organizer_promoter_invitations'),
+    path('organizer/events/<int:event_id>/promoters/invitations/<int:invitation_id>/', OrganizerPromoterInvitationDetailView.as_view(), name='organizer_promoter_invitation_detail'),
+    path('organizer/events/<int:event_id>/promoters/partnerships/<int:partnership_id>/', OrganizerPromoterPartnershipDetailView.as_view(), name='organizer_promoter_partnership_detail'),
+    path('organizer/promoters/', OrganizerPromotersAllView.as_view(), name='organizer_promoters_all'),
+    path('promoters/invitations/<str:token>/', PromoterInvitationPublicView.as_view(), name='promoter_invitation_public'),
+    path('promoters/invitations/<str:token>/respond/', PromoterInvitationRespondView.as_view(), name='promoter_invitation_respond'),
+    path('promoters/click/', PromoterClickView.as_view(), name='promoter_click'),
+    path('promoter/overview/', PromoterHubOverviewView.as_view(), name='promoter_hub_overview'),
+    path('promoter/events/', PromoterHubEventsView.as_view(), name='promoter_hub_events'),
+    path('promoter/links/', PromoterHubLinksView.as_view(), name='promoter_hub_links'),
+    path('promoter/sales/', PromoterHubSalesView.as_view(), name='promoter_hub_sales'),
+    path('promoter/bank/', PromoterHubBankView.as_view(), name='promoter_hub_bank'),
+    path('promoter/bank/resolve/', PromoterHubBankResolveView.as_view(), name='promoter_hub_bank_resolve'),
+    path('promoter/payouts/', PromoterHubPayoutsView.as_view(), name='promoter_hub_payouts'),
+    path('promoter/terms/accept/', PromoterHubTermsAcceptView.as_view(), name='promoter_hub_terms_accept'),
+    path('admin/promoters/', AdminPromotersView.as_view(), name='admin_promoters'),
+    path('admin/promoters/payouts/<int:payout_id>/', AdminPromoterPayoutActionView.as_view(), name='admin_promoter_payout_action'),
+    path('admin/promoters/<int:profile_id>/', AdminPromoterProfileActionView.as_view(), name='admin_promoter_profile_action'),
 
     path('events/<int:event_id>/announcements/', EventAnnouncementListCreateView.as_view(), name='event_announcements'),
 

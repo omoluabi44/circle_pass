@@ -1,0 +1,156 @@
+from django.conf import settings
+from django.db import migrations, models
+import django.db.models.deletion
+
+
+class Migration(migrations.Migration):
+    dependencies = [
+        migrations.swappable_dependency(settings.AUTH_USER_MODEL),
+        ('core', '0071_marketing_engine'),
+    ]
+    operations = [
+        migrations.CreateModel(
+            name='PromoterProfile',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('bank_name', models.CharField(blank=True, default='', max_length=100)),
+                ('bank_code', models.CharField(blank=True, default='', max_length=20)),
+                ('account_name', models.CharField(blank=True, default='', max_length=255)),
+                ('account_number', models.CharField(blank=True, default='', max_length=20)),
+                ('bank_verified', models.BooleanField(default=False)),
+                ('payouts_suspended', models.BooleanField(default=False)),
+                ('recovery_owed_kobo', models.PositiveIntegerField(default=0, help_text='Commission paid then reversed; offset against future earnings.')),
+                ('auto_payout_enabled', models.BooleanField(default=False)),
+                ('payout_frequency', models.CharField(default='WEEKLY', max_length=20)),
+                ('min_payout_kobo', models.PositiveIntegerField(default=500000, help_text='Minimum available balance for automated payouts (kobo).')),
+                ('last_auto_payout_at', models.DateTimeField(blank=True, null=True)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('user', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_profile', to=settings.AUTH_USER_MODEL)),
+            ],
+        ),
+        migrations.CreateModel(
+            name='PromoterProgramme',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('enabled', models.BooleanField(default=False)),
+                ('default_type', models.CharField(choices=[('PERCENTAGE', 'Percentage'), ('FIXED', 'Fixed amount per ticket')], default='PERCENTAGE', max_length=20)),
+                ('default_value', models.PositiveIntegerField(default=10, help_text='Percent (0-100) or fixed kobo per ticket.')),
+                ('tier_config', models.JSONField(blank=True, default=dict, help_text='Per ticket tier overrides: {"<tier_id>": {"enabled": true, "type": "PERCENTAGE", "value": 10}}.')),
+                ('allow_complimentary', models.BooleanField(default=False)),
+                ('campaign_start', models.DateTimeField(blank=True, null=True)),
+                ('campaign_end', models.DateTimeField(blank=True, null=True)),
+                ('max_budget_kobo', models.PositiveIntegerField(default=0, help_text='0 = unlimited commission liability.')),
+                ('terms_text', models.TextField(blank=True, default='')),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('event', models.OneToOneField(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_programme', to='core.event')),
+            ],
+        ),
+        migrations.CreateModel(
+            name='PromoterInvitation',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('name', models.CharField(max_length=255)),
+                ('email', models.EmailField(max_length=254)),
+                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('ACCEPTED', 'Accepted'), ('DECLINED', 'Declined'), ('REVOKED', 'Revoked'), ('EXPIRED', 'Expired')], default='PENDING', max_length=20)),
+                ('token', models.CharField(max_length=64, unique=True)),
+                ('terms_snapshot', models.JSONField(blank=True, default=dict)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('responded_at', models.DateTimeField(blank=True, null=True)),
+                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_invitations', to='core.event')),
+                ('invited_by', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='promoter_invitations_sent', to=settings.AUTH_USER_MODEL)),
+                ('organizer', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_invitations', to='core.organizerprofile')),
+            ],
+            options={
+                'ordering': ['-created_at'],
+                'unique_together': {('event', 'email')},
+            },
+        ),
+        migrations.CreateModel(
+            name='PromoterPayout',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('amount_kobo', models.PositiveIntegerField()),
+                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('PROCESSING', 'Processing'), ('COMPLETED', 'Completed'), ('FAILED', 'Failed'), ('REJECTED', 'Rejected')], default='PENDING', max_length=20)),
+                ('bank_name', models.CharField(blank=True, default='', max_length=100)),
+                ('bank_code', models.CharField(blank=True, default='', max_length=20)),
+                ('account_name', models.CharField(blank=True, default='', max_length=255)),
+                ('account_number', models.CharField(blank=True, default='', max_length=20)),
+                ('reference', models.CharField(max_length=100, unique=True)),
+                ('provider', models.CharField(default='NOMBA', max_length=20)),
+                ('transfer_code', models.CharField(blank=True, default='', max_length=120)),
+                ('failure_reason', models.TextField(blank=True, default='')),
+                ('attempts', models.PositiveIntegerField(default=0)),
+                ('note', models.TextField(blank=True, default='')),
+                ('requested_at', models.DateTimeField(auto_now_add=True)),
+                ('processed_at', models.DateTimeField(blank=True, null=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('promoter_user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_payouts', to=settings.AUTH_USER_MODEL)),
+            ],
+            options={
+                'ordering': ['-requested_at'],
+            },
+        ),
+        migrations.CreateModel(
+            name='PromoterPartnership',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('status', models.CharField(choices=[('ACTIVE', 'Active'), ('PAUSED', 'Paused'), ('REVOKED', 'Revoked')], default='ACTIVE', max_length=20)),
+                ('terms', models.JSONField(blank=True, default=dict)),
+                ('accepted_at', models.DateTimeField(auto_now_add=True)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('updated_at', models.DateTimeField(auto_now=True)),
+                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_partnerships', to='core.event')),
+                ('invitation', models.OneToOneField(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='partnership', to='core.promoterinvitation')),
+                ('promoter_user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_partnerships', to=settings.AUTH_USER_MODEL)),
+                ('referral', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='core.referral')),
+            ],
+            options={
+                'ordering': ['-created_at'],
+                'unique_together': {('event', 'promoter_user')},
+            },
+        ),
+        migrations.CreateModel(
+            name='PromoterCommission',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('amount_kobo', models.PositiveIntegerField(default=0)),
+                ('status', models.CharField(choices=[('PENDING', 'Pending'), ('AVAILABLE', 'Available'), ('PROCESSING', 'Processing'), ('PAID', 'Paid'), ('FAILED', 'Failed'), ('REVERSED', 'Reversed')], default='PENDING', max_length=20)),
+                ('terms', models.JSONField(blank=True, default=dict, help_text='Agreed commission terms snapshot for this sale.')),
+                ('payment_reference', models.CharField(blank=True, default='', max_length=255)),
+                ('note', models.TextField(blank=True, default='')),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('available_at', models.DateTimeField(blank=True, null=True)),
+                ('paid_at', models.DateTimeField(blank=True, null=True)),
+                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_commissions', to='core.event')),
+                ('order', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_commissions', to='core.order')),
+                ('partnership', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='commissions', to='core.promoterpartnership')),
+                ('payout', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='commissions', to='core.promoterpayout')),
+                ('promoter_user', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_commissions', to=settings.AUTH_USER_MODEL)),
+                ('ticket', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='promoter_commission', to='core.ticket')),
+                ('ticket_type', models.ForeignKey(blank=True, null=True, on_delete=django.db.models.deletion.SET_NULL, related_name='+', to='core.tickettype')),
+            ],
+            options={
+                'ordering': ['-created_at'],
+            },
+        ),
+        migrations.AddConstraint(
+            model_name='promotercommission',
+            constraint=models.UniqueConstraint(condition=models.Q(('ticket__isnull', False)), fields=('ticket',), name='unique_promoter_commission_per_ticket'),
+        ),
+        migrations.CreateModel(
+            name='PromoterClick',
+            fields=[
+                ('id', models.BigAutoField(auto_created=True, primary_key=True, serialize=False, verbose_name='ID')),
+                ('ip_address', models.CharField(blank=True, default='', max_length=64)),
+                ('user_agent', models.CharField(blank=True, default='', max_length=255)),
+                ('created_at', models.DateTimeField(auto_now_add=True)),
+                ('event', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='promoter_clicks', to='core.event')),
+                ('partnership', models.ForeignKey(on_delete=django.db.models.deletion.CASCADE, related_name='clicks', to='core.promoterpartnership')),
+            ],
+            options={
+                'ordering': ['-created_at'],
+            },
+        ),
+    ]

@@ -7,7 +7,7 @@ import Image from "next/image";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
 import { 
   Activity, ShieldAlert, Users, CreditCard, Settings, FileText, 
-  Calendar, Ticket, Banknote, ScanLine, BarChart3, Mail, HeartHandshake, ShieldCheck,
+  Calendar, Ticket, Banknote, ScanLine, BarChart3, Mail, HeartHandshake, ShieldCheck, TrendingUp,
   Menu, X, Image as ImageIcon } from "lucide-react";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { AdminSignOutButton } from "@/components/ui/AdminSignOutButton";
@@ -81,6 +81,10 @@ export default function AdminLayout({
             <Link href="/admin/payouts" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/payouts') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
               <CreditCard className="w-5 h-5" />
               Payouts
+            </Link>
+            <Link href="/admin/promoters" className={`flex items-center gap-3 px-3 py-2.5 rounded-lg transition-colors ${pathname.startsWith('/admin/promoters') ? 'bg-primary text-primary-foreground' : 'hover:bg-muted text-muted-foreground hover:text-foreground'}`}>
+              <TrendingUp className="w-5 h-5" />
+              Promoters
             </Link>
           </div>
 

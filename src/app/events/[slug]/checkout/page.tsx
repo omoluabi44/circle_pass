@@ -132,10 +132,27 @@ export default function CheckoutPage() {
       const params = new URLSearchParams(window.location.search);
       const token = params.get("waitlist_token");
       if (token) setWaitlistToken(token);
-      const ref = params.get("ref");
-      if (ref) setReferralCode(ref);
+      const urlRef = params.get("ref");
+      const storageKey = `cp_ref_${slug}`;
+      if (urlRef) {
+        setReferralCode(urlRef);
+        try {
+          localStorage.setItem(storageKey, JSON.stringify({ code: urlRef.trim(), ts: Date.now() }));
+        } catch {}
+      } else {
+        try {
+          const raw = localStorage.getItem(storageKey);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            const age = Date.now() - Number(parsed?.ts || 0);
+            if (parsed?.code && age <= 30 * 24 * 60 * 60 * 1000) {
+              setReferralCode(String(parsed.code));
+            }
+          }
+        } catch {}
+      }
     }
-  }, []);
+  }, [slug]);
 
   useEffect(() => {
     if (session?.user) {

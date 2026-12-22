@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, Percent, Tag, UserPlus } from "lucide-react";
+import { ArrowRight, Percent, Tag, UserPlus, Users } from "lucide-react";
 import { toast } from "react-hot-toast";
 import { useSession } from "@/context/AuthContext";
 import { getEventDiscounts, getEventReferrals } from "@/lib/api/events";
@@ -52,7 +52,7 @@ export default function PromotionsPage() {
         <div>
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Promotions</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Create and manage discount and referral codes for this event.
+            Create and manage discount and referral codes, and run invitation-only promoter programmes.
           </p>
         </div>
       </header>
@@ -89,6 +89,42 @@ export default function PromotionsPage() {
               className="w-full flex items-center justify-center gap-2 border border-border text-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-secondary transition-colors"
             >
               View All Discount Codes
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      </section>
+
+      {/* PROMOTERS */}
+      <section className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-sm">
+        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
+          <div className="flex items-start gap-4 flex-1 min-w-0">
+            <div className="shrink-0 w-14 h-14 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
+              <Users className="w-7 h-7" />
+            </div>
+            <div className="min-w-0">
+              <h2 className="text-xl font-bold text-foreground">Promoters</h2>
+              <p className="text-sm text-muted-foreground mt-1 max-w-md">
+                Invite promoters, set commission terms per ticket category, track attributed sales and monitor payouts.
+              </p>
+              <span className="inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
+                Invitation-only partnerships
+              </span>
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-2 w-full lg:w-72 lg:shrink-0 lg:border-l lg:border-border lg:pl-6">
+            <Link
+              href={`${base}/promoters`}
+              className="w-full text-center bg-primary text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
+            >
+              Manage Promoters
+            </Link>
+            <Link
+              href={`${base}/promoters/settings`}
+              className="w-full flex items-center justify-center gap-2 border border-border text-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-secondary transition-colors"
+            >
+              Commission Settings
               <ArrowRight className="w-4 h-4" />
             </Link>
           </div>

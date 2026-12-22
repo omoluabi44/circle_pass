@@ -8,7 +8,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 from rest_framework.views import APIView
 
-from core.models import Payment, PaymentEvent, Payout, OrganizerWallet, WalletTransaction, PayoutWebhookEvent, PlatformSetting
+from core.models import Payment, PaymentEvent, Payout, OrganizerWallet, WalletTransaction, PayoutWebhookEvent, PlatformSetting, PromoterPayout
 from core.utils import nomba
 from core.utils.gateway import verify_payment
 from core.utils.paystack import validate_webhook_signature, verify_transaction
@@ -130,6 +130,22 @@ class PaystackWebhookView(APIView):
                     pass
 
             if not payout:
+                promoter_payout = None
+                if reference:
+                    promoter_payout = PromoterPayout.objects.filter(reference=reference).first()
+                if promoter_payout:
+                    try:
+                        from api.views_promoters import apply_promoter_payout_outcome
+                        success = event_type == 'transfer.success'
+                        apply_promoter_payout_outcome(
+                            promoter_payout,
+                            success,
+                            note=(data.get('reason') or data.get('gateway_response') or '') if not success else '',
+                            raw=payload,
+                        )
+                    except Exception:
+                        pass
+                    return Response(status=status.HTTP_200_OK)
                 # Unknown transfer, ignore gracefully
                 return Response(status=status.HTTP_200_OK)
 
@@ -244,8 +260,55 @@ class NombaWebhookView(APIView):
             order.get('orderReference')
             or data.get('orderReference')
             or txn.get('merchantTxRef')
+            or data.get('merchantTxRef')
+            or data.get('reference')
+            or txn.get('reference')
             or ''
         )
+
+        # Promoter payout transfer outcomes (Part 4 item 49).
+        promoter_payout = None
+        if reference:
+            promoter_payout = PromoterPayout.objects.filter(reference=reference).first()
+        if promoter_payout is None:
+            transfer_id = str(
+                data.get('transferId') or data.get('id') or txn.get('transferId') or ''
+            )
+            if transfer_id:
+                promoter_payout = PromoterPayout.objects.filter(transfer_code=transfer_id).first()
+        if promoter_payout is not None:
+            raw_event = str(event_type or data.get('eventType') or '').lower()
+            raw_status = str(
+                data.get('status') or txn.get('status') or data.get('transferStatus') or ''
+            ).upper()
+            success_words = ('success', 'completed', 'paid')
+            fail_words = ('fail', 'reverse', 'refund', 'reject', 'cancel')
+            is_success = any(w in raw_event for w in success_words) or raw_status in (
+                'SUCCESS', 'SUCCESSFUL', 'COMPLETED', 'PAID',
+            )
+            is_failure = any(w in raw_event for w in fail_words) or raw_status in (
+                'FAILED', 'REVERSED', 'REFUND', 'REFUNDED', 'REJECTED', 'CANCELLED',
+            )
+            if is_success or is_failure:
+                try:
+                    from api.views_promoters import apply_promoter_payout_outcome
+                    note = (
+                        data.get('reason')
+                        or data.get('description')
+                        or data.get('message')
+                        or txn.get('description')
+                        or ''
+                    )
+                    apply_promoter_payout_outcome(
+                        promoter_payout,
+                        is_success,
+                        note=str(note) if not is_success else '',
+                        raw=payload,
+                    )
+                except Exception:
+                    return Response(status=status.HTTP_500_INTERNAL_SERVER_ERROR)
+            return Response(status=status.HTTP_200_OK)
+
         if not reference:
             # Not a checkout event (virtual account transfer, payout, etc.)
             return Response(status=status.HTTP_200_OK)

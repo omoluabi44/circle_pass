@@ -168,7 +168,21 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     const qs = q.toString();
     if (qs) setCheckoutQuery(`?${qs}`);
     if (access) setAccessCode(access);
-  }, []);
+    // Last eligible promoter click wins for 30 days (Part 4 item 49).
+    if (ref && slug) {
+      try {
+        localStorage.setItem(
+          `cp_ref_${slug}`,
+          JSON.stringify({ code: ref.trim(), ts: Date.now() }),
+        );
+      } catch {}
+      fetch(`${API_URL}/promoters/click/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ code: ref.trim(), event_slug: slug }),
+      }).catch(() => {});
+    }
+  }, [slug]);
 
   const handlePrivateUnlock = async (e: React.FormEvent) => {
     e.preventDefault();
