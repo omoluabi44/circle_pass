@@ -200,6 +200,10 @@ class Event(models.Model):
     private_password = models.CharField(max_length=128, blank=True, default='')
     gallery_extends_until = models.DateTimeField(null=True, blank=True)
     organizer_reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    reminder_24h_enabled = models.BooleanField(default=True, help_text='Send the 24-hour attendee reminder email.')
+    reminder_3h_enabled = models.BooleanField(default=True, help_text='Send the 3-hour attendee reminder.')
+    reminder_24h_text = models.TextField(blank=True, default='', help_text='Optional custom note for the 24-hour reminder.')
+    reminder_3h_text = models.TextField(blank=True, default='', help_text='Optional custom note for the 3-hour reminder.')
     # Pre-sale / interest list (Part 4 item 47). While this is on, the public
     # page offers "Join the interest list" instead of Get Tickets.
     interest_list_enabled = models.BooleanField(
@@ -493,6 +497,10 @@ class Order(models.Model):
     event_reminder_sent_at = models.DateTimeField(
         null=True, blank=True,
         help_text='When the 24-hour attendee event reminder was sent for this order.',
+    )
+    event_reminder_3h_sent_at = models.DateTimeField(
+        null=True, blank=True,
+        help_text='When the 3-hour attendee event reminder was sent for this order.',
     )
     # Tracking attribution (Part 2 item 74): first and last touch source.
     first_source = models.CharField(max_length=50, blank=True, default='')

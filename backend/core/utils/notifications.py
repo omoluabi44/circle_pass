@@ -414,46 +414,156 @@ def send_bank_account_added_email(bank_account):
         logger.error(f"Failed to send email to {recipient}: {e}")
         EmailLog.objects.create(recipient=recipient, subject=subject, status='Failed')
 
-def send_event_reminder_email(order):
-    """
-    Sends a friendly reminder to an attendee about their upcoming event.
-    """
-    recipient = order.guest_email or (order.attendee.user.email if order.attendee else None)
-    if not recipient:
-        return
+def send_event_reminder_email(order, hours=24):
+    """Send an upcoming-event reminder to every ticket holder on this order.
 
-    subject = f"Reminder: Your upcoming event '{order.event.title}'"
-    
-    frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com')
-    
-    name = order.guest_name or (order.attendee.user.get_full_name() if order.attendee else 'There')
-    first_name = name.split(' ')[0] if name else 'There'
-    
-    context = {
-        'first_name': first_name,
-        'event': order.event,
-        'frontend_url': frontend_url,
-    }
-    
+    Includes the event name, Lagos time, venue with a map link (or the meeting
+    link when released), the ticket QR, dress code and any organiser notes.
+    """
+    from datetime import timedelta
+    from urllib.parse import quote
+    from zoneinfo import ZoneInfo
+    from django.utils import timezone
     from django.template.loader import render_to_string
-    html_message = render_to_string('email/event_reminder.html', context)
-    
-    message = f"Hi {first_name},\n\nThis is a friendly reminder about your upcoming event, {order.event.title}. We're excited to see you there!"
-    
-    try:
-        send_mail(
-            subject,
-            message,
-            getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@thecirclepass.com'),
-            [recipient],
-            html_message=html_message,
-            fail_silently=False,
-        )
-        EmailLog.objects.create(recipient=recipient, subject=subject, status='Sent')
-    except Exception as e:
-        logger.error(f"Failed to send reminder email to {recipient}: {e}")
-        EmailLog.objects.create(recipient=recipient, subject=subject, status='Failed')
+    from core.models import Ticket
+    from core.utils.meeting import is_link_released
 
+    event = order.event
+    frontend_url = getattr(settings, 'FRONTEND_URL', 'https://thecirclepass.com').rstrip('/')
+
+    now = timezone.now()
+    try:
+        start_local = event.start_time.astimezone(ZoneInfo('Africa/Lagos')) if event.start_time else None
+    except Exception:
+        start_local = None
+    if start_local:
+        try:
+            from django.utils import timezone as _tz
+            start_local = _tz.localtime(event.start_time, ZoneInfo('Africa/Lagos'))
+        except Exception:
+            pass
+        when_text = start_local.strftime('%a, %d %b %Y, %I:%M %p').replace(' 0', ' ')
+        if event.end_time:
+            try:
+                end_local = timezone.localtime(event.end_time, ZoneInfo('Africa/Lagos'))
+                when_text += ' - ' + end_local.strftime('%I:%M %p').replace(' 0', ' ')
+            except Exception:
+                pass
+        when_text += ' (WAT)'
+    else:
+        when_text = 'Date to be announced'
+
+    if event.is_online:
+        venue_text = event.meeting_platform or 'Online event'
+        map_url = ''
+    else:
+        venue_name = (event.venue.name if event.venue_id else '') or event.location_name or ''
+        venue_address = (event.venue.location if event.venue_id else '') or ''
+        venue_text = ', '.join([part.strip() for part in [venue_name, venue_address] if part and part.strip()]) or 'Venue to be announced'
+        map_url = ''
+        if event.venue_id and getattr(event.venue, 'latitude', None) and getattr(event.venue, 'longitude', None):
+            map_url = f"https://www.google.com/maps/search/?api=1&query={event.venue.latitude},{event.venue.longitude}"
+        elif venue_text and venue_text != 'Venue to be announced':
+            map_url = f"https://www.google.com/maps/search/?api=1&query={quote(venue_text)}"
+
+    meeting_link = ''
+    if event.is_online and is_link_released(event, now):
+        meeting_link = (event.meeting_link or '').strip()
+        if meeting_link and event.meeting_passcode:
+            meeting_link += f" (passcode: {event.meeting_passcode})"
+
+    custom_text = ((event.reminder_3h_text if int(hours) <= 3 else event.reminder_24h_text) or '').strip()
+    hours_label = '3 hours' if int(hours) <= 3 else '24 hours'
+
+    # Every distinct ticket holder gets their own QR (falls back to the buyer).
+    holders = {}
+    for ticket in Ticket.objects.filter(order=order).select_related('ticket_type').order_by('id'):
+        email = (ticket.attendee_email or '').strip().lower()
+        if not email:
+            email = (order.guest_email or (order.attendee.user.email if order.attendee_id and order.attendee.user_id else '') or '').strip().lower()
+        if not email:
+            continue
+        if email not in holders:
+            holders[email] = {
+                'name': (ticket.attendee_name or order.guest_name or (order.attendee.user.get_full_name() if order.attendee_id else '') or 'There').strip(),
+                'qr_token': ticket.qr_token,
+                'ticket_type': ticket.ticket_type.name if ticket.ticket_type_id else '',
+            }
+    if not holders:
+        fallback = (order.guest_email or (order.attendee.user.email if order.attendee_id and order.attendee.user_id else '') or '').strip().lower()
+        if fallback:
+            holders[fallback] = {
+                'name': (order.guest_name or (order.attendee.user.get_full_name() if order.attendee_id else '') or 'There').strip(),
+                'qr_token': '',
+                'ticket_type': '',
+            }
+
+    sent = 0
+    for email, holder in holders.items():
+        name = holder['name'] or 'There'
+        first_name = name.split(' ')[0] if name else 'There'
+        qr_token = holder['qr_token']
+        ticket_url = f"{frontend_url}/t/{qr_token}" if qr_token else f"{frontend_url}/dashboard/tickets"
+        qr_url = f"https://api.qrserver.com/v1/create-qr-code/?size=200x200&data={quote(qr_token)}" if qr_token else ''
+
+        subject = f"{event.title} starts in {hours_label}"
+        context = {
+            'first_name': first_name,
+            'event': event,
+            'frontend_url': frontend_url,
+            'hours': int(hours),
+            'hours_label': hours_label,
+            'when_text': when_text,
+            'venue_text': venue_text,
+            'map_url': map_url,
+            'meeting_link': meeting_link,
+            'dress_code': (event.dress_code or '').strip(),
+            'notes': (event.meeting_notes or '').strip() if event.is_online else '',
+            'custom_message': custom_text,
+            'qr_token': qr_token,
+            'qr_url': qr_url,
+            'ticket_url': ticket_url,
+            'ticket_type': holder['ticket_type'],
+        }
+        html_message = render_to_string('email/event_reminder.html', context)
+        plain_lines = [
+            f"Hi {first_name},",
+            '',
+            f"{event.title} starts in about {hours_label}.",
+            '',
+            f"When: {when_text}",
+            f"Where: {venue_text}",
+        ]
+        if map_url:
+            plain_lines.append(f"Map: {map_url}")
+        if meeting_link:
+            plain_lines.append(f"Join online: {meeting_link}")
+        if context['dress_code']:
+            plain_lines.append(f"Dress code: {context['dress_code']}")
+        if context['notes']:
+            plain_lines.append(f"Notes: {context['notes']}")
+        if custom_text:
+            plain_lines += ['', custom_text]
+        if qr_token:
+            plain_lines += ['', f"Your ticket QR: {ticket_url}"]
+        plain_lines += ['', 'See you there,', 'CirclePass Team']
+        message = '\n'.join(plain_lines)
+
+        try:
+            send_mail(
+                subject,
+                message,
+                getattr(settings, 'DEFAULT_FROM_EMAIL', 'noreply@thecirclepass.com'),
+                [email],
+                html_message=html_message,
+                fail_silently=False,
+            )
+            EmailLog.objects.create(recipient=email, subject=subject, status='Sent')
+            sent += 1
+        except Exception as e:
+            logger.error(f"Failed to send reminder email to {email}: {e}")
+            EmailLog.objects.create(recipient=email, subject=subject, status='Failed')
+    return sent
 
 def send_waitlist_organizer_notification(entry):
     """

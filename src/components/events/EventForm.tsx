@@ -154,6 +154,10 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
     meeting_notes: "",
     link_release: "IMMEDIATE",
     link_release_hours: 1,
+    reminder_24h_enabled: true,
+    reminder_3h_enabled: true,
+    reminder_24h_text: "",
+    reminder_3h_text: "",
   });
 
 
@@ -223,6 +227,10 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
         meeting_notes: initialData.meeting_notes || "",
         link_release: initialData.link_release || "IMMEDIATE",
         link_release_hours: initialData.link_release_hours || 1,
+        reminder_24h_enabled: initialData.reminder_24h_enabled !== false,
+        reminder_3h_enabled: initialData.reminder_3h_enabled !== false,
+        reminder_24h_text: initialData.reminder_24h_text || "",
+        reminder_3h_text: initialData.reminder_3h_text || "",
       }));
       setSlug(initialData.slug || "");
       setSlugEdited(true);
@@ -586,6 +594,10 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
       meeting_notes: "",
       link_release: "IMMEDIATE",
       link_release_hours: 1,
+      reminder_24h_enabled: true,
+      reminder_3h_enabled: true,
+      reminder_24h_text: "",
+      reminder_3h_text: "",
     });
     setTicketTypes([
       { name: "GENERAL ADMISSION", price: 0, quantity: 100, tier: "FREE", description: "", sale_start: "", sale_end: "", is_active: true },
@@ -925,6 +937,10 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
       payload.append('has_onsite_services', String(formData.has_onsite_services));
       payload.append('visibility', formData.visibility || 'PUBLIC');
       payload.append('private_password', formData.private_password || '');
+      payload.append('reminder_24h_enabled', String(formData.reminder_24h_enabled !== false));
+      payload.append('reminder_3h_enabled', String(formData.reminder_3h_enabled !== false));
+      payload.append('reminder_24h_text', formData.reminder_24h_text || '');
+      payload.append('reminder_3h_text', formData.reminder_3h_text || '');
       payload.append('instagram_handle', formData.instagram_handle);
       payload.append('tiktok_handle', formData.tiktok_handle);
       payload.append('whatsapp_group_link', formData.whatsapp_group_link || '');
@@ -2224,6 +2240,55 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                   )}
                 </div>
               )}
+            </div>
+
+            <div className="rounded-xl border border-border bg-background p-4 space-y-3">
+              <div>
+                <h3 className="text-sm font-bold text-foreground">Attendee reminders</h3>
+                <p className="text-xs text-muted-foreground mt-0.5">
+                  Every ticket holder gets a reminder 24 hours before by email and 3 hours before (WhatsApp when connected, by email otherwise). Reminders include the time, venue with a map link, their ticket QR, dress code and any notes. They are service messages, so they send even if someone opted out of marketing.
+                </p>
+              </div>
+              <div className="space-y-2">
+                <label className="flex items-center gap-2 cursor-pointer w-fit">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 text-primary rounded"
+                    checked={formData.reminder_24h_enabled !== false}
+                    onChange={(e) => setFormData({ ...formData, reminder_24h_enabled: e.target.checked })}
+                  />
+                  <span className="text-sm font-medium text-foreground">Send 24-hour email reminder</span>
+                </label>
+                {formData.reminder_24h_enabled !== false && (
+                  <textarea
+                    value={formData.reminder_24h_text || ""}
+                    onChange={(e) => setFormData({ ...formData, reminder_24h_text: e.target.value })}
+                    placeholder="Optional custom note for the 24-hour reminder (e.g. bring your ID)"
+                    rows={2}
+                    maxLength={600}
+                    className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none"
+                  />
+                )}
+                <label className="flex items-center gap-2 cursor-pointer w-fit">
+                  <input
+                    type="checkbox"
+                    className="w-4 h-4 text-primary rounded"
+                    checked={formData.reminder_3h_enabled !== false}
+                    onChange={(e) => setFormData({ ...formData, reminder_3h_enabled: e.target.checked })}
+                  />
+                  <span className="text-sm font-medium text-foreground">Send 3-hour reminder</span>
+                </label>
+                {formData.reminder_3h_enabled !== false && (
+                  <textarea
+                    value={formData.reminder_3h_text || ""}
+                    onChange={(e) => setFormData({ ...formData, reminder_3h_text: e.target.value })}
+                    placeholder="Optional custom note for the 3-hour reminder (e.g. gates open at 6pm)"
+                    rows={2}
+                    maxLength={600}
+                    className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none"
+                  />
+                )}
+              </div>
             </div>
 
             <div className="flex flex-col gap-2">

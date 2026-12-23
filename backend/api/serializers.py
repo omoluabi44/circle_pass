@@ -340,11 +340,13 @@ class EventSerializer(serializers.ModelSerializer):
             'buyer_referral_reward_type', 'buyer_referral_reward_value',
             'interest_list_enabled', 'interest_list_fields', 'interest_custom_questions',
             'pre_sale_mode', 'pre_sale_discount_percent', 'pre_sale_discount_hours',
+            'reminder_24h_enabled', 'reminder_3h_enabled', 'reminder_24h_text', 'reminder_3h_text',
             'is_online', 'status', 'absorb_fees', 'start_time', 'end_time', 'ticket_types',
             'sales_paused', 'waitlist_enabled', 'is_followed', 'follower_count',
             'page_views', 'tickets_sold_count', 'tickets_sold_7d', 'notification_email', 'co_hosts',
             'meeting_platform', 'link_release', 'link_release_hours', 'meeting_link', 'meeting_passcode', 'meeting_notes',
-            'lineup_members', 'visibility', 'requires_password', 'private_code', 'private_password', 'gallery_extends_until'
+            'lineup_members', 'visibility', 'requires_password', 'private_code', 'private_password', 'gallery_extends_until',
+            'reminder_24h_enabled', 'reminder_3h_enabled', 'reminder_24h_text', 'reminder_3h_text'
         )
 
     def _is_event_manager(self, obj):
