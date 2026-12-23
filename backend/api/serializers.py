@@ -211,6 +211,7 @@ class TicketTypeSerializer(serializers.ModelSerializer):
             'id', 'tier', 'name', 'description', 'price',
             'quantity', 'quantity_sold', 'quantity_remaining', 'is_sold_out',
             'sale_start', 'sale_end', 'sale_start_on_previous_sellout', 'is_active', 'sort_order',
+            'is_private', 'design_category',
         )
         read_only_fields = ('quantity_sold',)
 
@@ -256,6 +257,7 @@ class TicketTypeCreateSerializer(serializers.ModelSerializer):
         fields = (
             'id', 'tier', 'name', 'description', 'price',
             'quantity', 'sale_start', 'sale_end', 'sale_start_on_previous_sellout', 'is_active', 'sort_order',
+            'is_private',
         )
 
     def validate(self, data):
@@ -931,6 +933,9 @@ class CheckoutRequestSerializer(serializers.Serializer):
     # Discounts & Referrals
     discount_code = serializers.CharField(required=False, allow_blank=True, default='')
     waitlist_token = serializers.CharField(required=False, allow_blank=True, default='')
+    access_code = serializers.CharField(required=False, allow_blank=True, default='')
+    invitation_token = serializers.CharField(required=False, allow_blank=True, default='')
+    access_password = serializers.CharField(required=False, allow_blank=True, default='')
 
     def validate_guest_email(self, value):
         from core.utils.email_validation import normalise_email
@@ -967,6 +972,7 @@ class TicketSerializer(serializers.ModelSerializer):
     def get_ticket_type_name(self, obj):
         return (obj.ticket_type.name or '').upper() if obj.ticket_type_id else ''
     ticket_type_tier = serializers.CharField(source='ticket_type.tier', read_only=True)
+    ticket_type_design = serializers.SerializerMethodField()
     event_title = serializers.CharField(source='order.event.title', read_only=True)
     event_start_time = serializers.DateTimeField(source='order.event.start_time', read_only=True)
     event_end_time = serializers.DateTimeField(source='order.event.end_time', read_only=True)
@@ -981,6 +987,12 @@ class TicketSerializer(serializers.ModelSerializer):
     event_meeting_platform = serializers.SerializerMethodField()
     event_meeting_passcode = serializers.SerializerMethodField()
     event_meeting_notes = serializers.SerializerMethodField()
+
+    def get_ticket_type_design(self, obj):
+        try:
+            return obj.ticket_type.design_category or 'GENERAL_ADMISSION'
+        except Exception:
+            return 'GENERAL_ADMISSION'
 
     def _meeting_event(self, obj):
         try:
@@ -1023,7 +1035,7 @@ class TicketSerializer(serializers.ModelSerializer):
     class Meta:
         model = Ticket
         fields = (
-            'id', 'order_id', 'order_reference', 'ticket_type_name', 'ticket_type_tier', 'event_title',
+            'id', 'order_id', 'order_reference', 'ticket_type_name', 'ticket_type_tier', 'ticket_type_design', 'event_title',
             'event_start_time', 'event_end_time', 'event_is_online', 'event_image', 'event_venue',
             'attendee_name', 'attendee_email', 'status', 'qr_token',
             'checked_in_at', 'checked_in_by',

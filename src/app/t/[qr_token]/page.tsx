@@ -10,6 +10,7 @@ import { MapPin, Calendar, Ticket, Share2, Check, Lock } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { formatTicketTypeLabel } from "@/lib/tickets";
+import { getTicketDesign } from "@/lib/ticketDesign";
 import DownloadTicketButton from "@/components/tickets/DownloadTicketButton";
 import { EventImage } from "@/components/ui/EventImage";
 
@@ -175,6 +176,7 @@ export default function PublicTicketView() {
   const startDate = ticket.event_start_time ? new Date(ticket.event_start_time) : null;
   const hasValidStart = startDate !== null && !Number.isNaN(startDate.getTime());
   const tierLabel = formatTicketTypeLabel(ticket.ticket_type_tier, ticket.ticket_type_name);
+  const design = getTicketDesign(ticket.ticket_type_design);
   const isCheckedIn = ticket.status === "USED" || Boolean(ticket.checked_in_at);
   const checkedInTime = lagos(ticket.checked_in_at, { hour: "numeric", minute: "2-digit" });
   const dateText = hasValidStart ? lagos(ticket.event_start_time, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "Date to be announced";
@@ -199,7 +201,7 @@ export default function PublicTicketView() {
           <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Your Ticket</h1>
         </div>
 
-        <div className="bg-card rounded-2xl shadow-xl border border-border overflow-hidden">
+        <div className={`bg-card rounded-2xl shadow-xl border-2 ${design.borderClass} overflow-hidden`}>
           <div className="relative h-48 sm:h-64 w-full bg-muted overflow-hidden">
             {ticket.event_image ? (
               <EventImage
@@ -214,9 +216,10 @@ export default function PublicTicketView() {
               </div>
             )}
             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
+            <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: design.accentHex }} />
             <div className="absolute bottom-0 left-0 p-6 w-full">
-              <span className="inline-block px-3 py-1 bg-primary/20 backdrop-blur-sm text-white text-xs font-bold rounded-full mb-2 uppercase">
-                {tierLabel}
+              <span className={`inline-block px-3 py-1 ${design.badgeClass} text-xs font-bold rounded-full mb-2 uppercase`}>
+                {design.ribbon} · {tierLabel}
               </span>
               <h2 className="text-2xl sm:text-3xl font-bold text-white line-clamp-2">
                 {ticket.event_title}
@@ -285,6 +288,7 @@ export default function PublicTicketView() {
                 qrToken={ticket.qr_token || ""}
                 eventTitle={ticket.event_title || "Event"}
                 tierLabel={tierLabel}
+                designCategory={ticket.ticket_type_design}
                 attendeeName={ticket.attendee_name || "Guest"}
                 dateText={hasValidStart ? `${dateText} • ${timeText} WAT` : "Date to be announced"}
                 venueText={ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}

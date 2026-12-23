@@ -593,7 +593,37 @@ class EventViewSet(viewsets.ModelViewSet):
         private_code = (self.request.query_params.get('private_code') or '').strip()
         public_visibility = Q(visibility='PUBLIC')
         if private_code:
+            from core.models import PrivateAccessCode as _PAC, PrivateAccessLink as _PAL
+            _now = timezone.now()
+            _token_event_ids = set(
+                _PAL.objects.filter(token=private_code, is_active=True)
+                .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=_now))
+                .values_list('event_id', flat=True)
+            )
+            _token_event_ids.update(
+                _PAC.objects.filter(code=private_code.upper(), is_active=True)
+                .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=_now))
+                .values_list('event_id', flat=True)
+            )
             public_visibility = public_visibility | Q(visibility='PRIVATE', private_code=private_code)
+            if _token_event_ids:
+                public_visibility = public_visibility | Q(visibility='PRIVATE', id__in=list(_token_event_ids))
+        invite_token = (self.request.query_params.get('invite_token') or '').strip()
+        if invite_token:
+            from core.models import PrivateInvitation as _PI
+            _now = timezone.now()
+            invited_event_ids = list(
+                _PI.objects.filter(token=invite_token)
+                .exclude(status__in=['REVOKED', 'EXPIRED'])
+                .filter(Q(expires_at__isnull=True) | Q(expires_at__gt=_now))
+                .values_list('event_id', flat=True)
+            )
+            if invited_event_ids:
+                public_visibility = public_visibility | Q(visibility='PRIVATE', id__in=invited_event_ids)
+        # Password-protected private event page: return metadata only when looked up
+        # by its slug so the event page can show the password gate.
+        if slug:
+            public_visibility = public_visibility | Q(visibility='PRIVATE', private_password__gt='')
 
         # Detail actions (retrieve, overview, analytics, update, partial_update, destroy, submit, etc.)
         if getattr(self, 'detail', False) or self.action in ['retrieve', 'overview', 'analytics', 'update', 'partial_update', 'destroy', 'submit']:

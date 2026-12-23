@@ -156,6 +156,31 @@ class CheckoutView(APIView):
         # Collect requested ticket type IDs
         requested_type_ids = [item['ticket_type_id'] for item in items]
 
+        # Private access (Part 4 item 51): resolve the supplied credential once.
+        buyer_email_for_access = (
+            (request.user.email if request.user.is_authenticated else guest_email) or ''
+        ).strip().lower()
+        access_code_input = str(
+            data.get('access_code') or request.data.get('access_code') or ''
+        ).strip()
+        invitation_token_input = str(
+            data.get('invitation_token') or request.data.get('invitation_token') or ''
+        ).strip()
+        access_password_input = str(
+            data.get('access_password') or request.data.get('access_password') or ''
+        )
+        private_credential = None
+        private_access_error = ''
+        if access_code_input or invitation_token_input or access_password_input:
+            from core.utils.private_access import resolve_private_access
+            private_credential, private_access_error = resolve_private_access(
+                event,
+                code=access_code_input,
+                invitation_token=invitation_token_input,
+                password=access_password_input,
+                buyer_email=buyer_email_for_access,
+            )
+
         # ============================================
         # BEGIN ATOMIC TRANSACTION
         # ============================================
@@ -170,6 +195,21 @@ class CheckoutView(APIView):
 
                 # Build lookup
                 tt_map = {tt.id: tt for tt in ticket_types}
+
+                # Enforce private event / private ticket access before any inventory changes.
+                from core.utils.private_access import check_access_for_tickets, redeem_access_for_order
+                requested_ticket_types = [tt_map[item['ticket_type_id']] for item in items if item['ticket_type_id'] in tt_map]
+                total_access_tickets = sum(int(item.get('quantity') or 0) for item in items)
+                if len(requested_ticket_types) == len(items):
+                    access_problem = check_access_for_tickets(
+                        event, requested_ticket_types, credential=private_credential,
+                    )
+                    if access_problem:
+                        return Response(
+                            {'detail': private_access_error or access_problem, 'code': 'private_access_required'},
+                            status=status.HTTP_403_FORBIDDEN,
+                        )
+                    total_access_tickets = sum(int(item.get('quantity') or 0) for item in items)
 
                 # Validate all requested types exist and belong to this event
                 for item in items:
@@ -341,6 +381,16 @@ class CheckoutView(APIView):
 
                 total_amount = subtotal - discount_amount + fee_amount
 
+                # Atomic redemption of the private credential only after every check passes.
+                from core.utils.private_access import redeem_access_for_order as _redeem_access
+                try:
+                    _redeem_access(event, private_credential, total_access_tickets)
+                except ValueError as exc:
+                    return Response(
+                        {'detail': str(exc), 'code': 'private_access_invalid'},
+                        status=status.HTTP_400_BAD_REQUEST,
+                    )
+
                 # ============================================
                 # CREATE ORDER
                 # ============================================
@@ -355,6 +405,9 @@ class CheckoutView(APIView):
                     fee_amount=fee_amount,
                     total_amount=total_amount,
                     status='PENDING',
+                    private_access_type=(private_credential or {}).get('access_type', '') or '',
+                    private_access_id=(private_credential or {}).get('access_id'),
+                    private_access_label=((private_credential or {}).get('label') or '')[:255],
                     referral_code=canonical_referral_code(
                         event, request.data.get('referral_code', '')
                     ),

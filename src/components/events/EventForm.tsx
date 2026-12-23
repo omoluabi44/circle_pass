@@ -239,6 +239,7 @@ export default function EventForm({ initialData, eventId }: { initialData?: any;
           sale_start: getLocalDatetimeString(t.sale_start),
           sale_end: getLocalDatetimeString(t.sale_end),
           is_active: t.is_active !== false,
+          is_private: Boolean(t.is_private),
         })));
       }
       const existingLineup = Array.isArray(initialData.lineup_members) ? initialData.lineup_members : [];
@@ -857,6 +858,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         sale_end: t.sale_end ? (parseSafeDate(t.sale_end)?.toISOString() || null) : null,
         sale_start_on_previous_sellout: Boolean(t.sale_start_on_previous_sellout),
         is_active: t.is_active !== false,
+        is_private: Boolean(t.is_private),
       }));
       
       const payload = new FormData();
@@ -1073,6 +1075,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                     sale_end: "",
                     sale_start_on_previous_sellout: Boolean(t.sale_start_on_previous_sellout),
                     is_active: t.is_active !== false,
+                    is_private: Boolean(t.is_private),
                   })));
                 }
                 if (data.settings?.venue?.name) {
@@ -2031,6 +2034,16 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                     </div>
                     <button
                       type="button"
+                      onClick={() => handleTicketChange(index, 'is_private', !ticket.is_private)}
+                      title="Private tiers can only be bought with a private access link, code or personal invitation."
+                      className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-colors border ${
+                        ticket.is_private ? 'bg-primary/10 text-primary border-primary/30' : 'bg-muted text-muted-foreground border-border'
+                      }`}
+                    >
+                      {ticket.is_private ? 'Private' : 'Public'}
+                    </button>
+                    <button
+                      type="button"
                       onClick={() => handleTicketChange(index, 'is_active', ticket.is_active === false ? true : false)}
                       className={`text-xs px-2.5 py-1 rounded-lg font-medium transition-colors border ${
                         ticket.is_active !== false ? 'bg-success/10 text-success border-success/20' : 'bg-muted text-muted-foreground border-border'
@@ -2142,6 +2155,11 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
                       onChange={e => handleTicketChange(index, 'description', e.target.value)}
                     />
                   </div>
+                  {ticket.is_private && (
+                    <div className="col-span-2 sm:col-span-3 text-xs text-primary bg-primary/5 border border-primary/20 rounded-lg px-3 py-2">
+                      Private tier: only attendees with a private link, access code or personal invitation for this category can buy it. Ticket designs are chosen automatically from the category name (VIP, VVIP, Special Guest, Complimentary or General Admission).
+                    </div>
+                  )}
                 </div>
               </div>
             ))}

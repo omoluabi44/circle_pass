@@ -47,8 +47,10 @@ export default function CheckoutPage() {
       try {
         const headers: Record<string, string> = {};
         if ((session as any)?.accessToken) headers.Authorization = `Bearer ${(session as any).accessToken}`;
-        const accessParam = new URLSearchParams(window.location.search).get("access") || "";
-        const res = await fetch(`${API_URL}/events/?slug=${slug}${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}`, { cache: 'no-store', headers });
+        const sp = new URLSearchParams(window.location.search);
+        const accessParam = sp.get("access") || "";
+        const inviteParam = sp.get("invite") || "";
+        const res = await fetch(`${API_URL}/events/?slug=${slug}${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}${inviteParam ? `&invite_token=${encodeURIComponent(inviteParam)}` : ""}`, { cache: 'no-store', headers });
         if (!res.ok) throw new Error("Event not found");
         const data = await res.json();
         const eventData = Array.isArray(data) ? data[0] : (data.results ? data.results[0] : data);
@@ -617,9 +619,12 @@ export default function CheckoutPage() {
         ticket_type_id: Number(id), quantity,
       }));
       const referral_code = referralCode.trim().toUpperCase();
+      const urlParams = new URLSearchParams(window.location.search);
+      const access_code = urlParams.get("access") || "";
+      const invitation_token = urlParams.get("invite") || "";
 
       const response = await checkout({
-        event_id: event.id, items: tickets, guest_name: name, guest_email: email, guest_phone: phone, referral_code, discount_code: appliedDiscount?.code || "", waitlist_token: waitlistToken || "",
+        event_id: event.id, items: tickets, guest_name: name, guest_email: email, guest_phone: phone, referral_code, discount_code: appliedDiscount?.code || "", waitlist_token: waitlistToken || "", access_code, invitation_token,
         attendees: buildAttendees(),
         custom_field_responses: {
           ...customFieldValues,

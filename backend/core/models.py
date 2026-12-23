@@ -374,6 +374,22 @@ class TicketType(models.Model):
         help_text='Start selling automatically when the ticket tier above sells out.',
     )
     is_active = models.BooleanField(default=True)
+    is_private = models.BooleanField(
+        default=False,
+        help_text='Requires a private access link, code or personal invitation to buy.',
+    )
+    design_category = models.CharField(
+        max_length=30,
+        choices=(
+            ('GENERAL_ADMISSION', 'General Admission'),
+            ('VIP', 'VIP'),
+            ('VVIP', 'VVIP'),
+            ('SPECIAL_GUEST', 'Special Guest'),
+            ('COMPLIMENTARY', 'Complimentary'),
+        ),
+        default='GENERAL_ADMISSION',
+        help_text='Automatic ticket design selected from the ticket category.',
+    )
     sort_order = models.IntegerField(default=0, help_text='Display ordering within the event.')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)
@@ -381,9 +397,23 @@ class TicketType(models.Model):
     class Meta:
         ordering = ['sort_order', 'price']
 
+    def resolve_design_category(self):
+        name = ' '.join(str(self.name or '').split()).upper()
+        tier = (self.tier or '').upper()
+        if 'SPECIAL GUEST' in name or 'SPECIALGUEST' in name or tier == 'SPECIAL_GUEST':
+            return 'SPECIAL_GUEST'
+        if 'COMPLIMENTARY' in name or 'COMP' in name.split() or tier == 'COMPLIMENTARY':
+            return 'COMPLIMENTARY'
+        if 'VVIP' in name or tier == 'VVIP':
+            return 'VVIP'
+        if 'VIP' in name or tier == 'VIP':
+            return 'VIP'
+        return 'GENERAL_ADMISSION'
+
     def save(self, *args, **kwargs):
         if self.name:
             self.name = ' '.join(str(self.name).split()).upper()
+        self.design_category = self.resolve_design_category()
         super().save(*args, **kwargs)
 
     def __str__(self):
@@ -442,6 +472,9 @@ class Order(models.Model):
     fee_amount = models.IntegerField(default=0, help_text='CirclePass 5% service fee in kobo. 0 if free or absorbed.')
     total_amount = models.IntegerField(default=0, help_text='Final amount charged in kobo: subtotal - discount + fee.')
     status = models.CharField(max_length=50, choices=ORDER_STATUS_CHOICES, default='PENDING')
+    private_access_type = models.CharField(max_length=20, blank=True, default='')
+    private_access_id = models.IntegerField(null=True, blank=True)
+    private_access_label = models.CharField(max_length=255, blank=True, default='')
     referral_code = models.CharField(max_length=100, blank=True, help_text='Code of the promoter or affiliate')
     expires_at = models.DateTimeField(null=True, blank=True, help_text='For PENDING paid orders. Null for free orders.')
     custom_field_responses = models.JSONField(default=dict, blank=True, help_text='Attendee answers: {field_id: value}')
@@ -1693,3 +1726,77 @@ class PromoterClick(models.Model):
 
     def __str__(self):
         return f'Click - {self.partnership.promoter_user.email} on {self.event.title}'
+
+class PrivateAccessLink(models.Model):
+    """Shareable private link for a whole event or selected ticket categories."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='private_access_links')
+    token = models.CharField(max_length=64, unique=True)
+    label = models.CharField(max_length=120, blank=True, default='')
+    ticket_types = models.ManyToManyField(TicketType, blank=True, related_name='private_links')
+    is_active = models.BooleanField(default=True)
+    max_redemptions = models.PositiveIntegerField(default=0, help_text='0 = unlimited tickets.')
+    redemption_count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.label or self.token[:8]} - {self.event.title}'
+
+
+class PrivateAccessCode(models.Model):
+    """Reusable private access code for a whole event or selected ticket categories."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='private_access_codes')
+    code = models.CharField(max_length=40)
+    label = models.CharField(max_length=120, blank=True, default='', help_text='Guest group or purpose.')
+    ticket_types = models.ManyToManyField(TicketType, blank=True, related_name='private_codes')
+    is_active = models.BooleanField(default=True)
+    max_redemptions = models.PositiveIntegerField(default=0, help_text='0 = unlimited tickets.')
+    redemption_count = models.PositiveIntegerField(default=0)
+    expires_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+        unique_together = ('event', 'code')
+
+    def save(self, *args, **kwargs):
+        self.code = str(self.code or '').strip().upper()
+        super().save(*args, **kwargs)
+
+    def __str__(self):
+        return f'{self.code} - {self.event.title}'
+
+
+class PrivateInvitation(models.Model):
+    """Personal invitation tied to the invited email address."""
+
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('ACCEPTED', 'Accepted'),
+        ('REVOKED', 'Revoked'),
+        ('EXPIRED', 'Expired'),
+    )
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='private_invitations')
+    name = models.CharField(max_length=255)
+    email = models.EmailField()
+    token = models.CharField(max_length=64, unique=True)
+    ticket_types = models.ManyToManyField(TicketType, blank=True, related_name='private_invitations')
+    allowance = models.PositiveIntegerField(default=1, help_text='Maximum tickets redeemable with this invitation.')
+    redemption_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    expires_at = models.DateTimeField(null=True, blank=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    revoked_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.name} <{self.email}> - {self.event.title} ({self.status})'

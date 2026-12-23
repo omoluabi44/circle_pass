@@ -82,11 +82,37 @@
             </table>
           </div>
 
-          <div style="border: 1px solid #e5e7eb; border-radius: 8px; padding: 16px; background-color: #ffffff;">
-            <div style="font-size: 11px; font-weight: bold; color: #8b5cf6; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">Your Ticket</div>
+          {% if ticket.ticket_type.design_category == 'VVIP' %}
+          <div style="border: 2px solid #f5d77a; border-radius: 8px; padding: 16px; background-color: #0a0a0a;">
+            <div style="font-size: 11px; font-weight: bold; color: #f5d77a; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">VVIP Experience</div>
+            <div style="font-size: 16px; font-weight: bold; color: #f5d77a; margin-bottom: 4px; text-transform: uppercase;">{{ ticket.ticket_type.name|upper }}</div>
+            <div style="font-size: 14px; color: #e5e7eb;">1 x Admission Ticket</div>
+          </div>
+          {% elif ticket.ticket_type.design_category == 'VIP' %}
+          <div style="border: 2px solid #d4a017; border-radius: 8px; padding: 16px; background-color: #141414;">
+            <div style="font-size: 11px; font-weight: bold; color: #f5d77a; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">VIP Access</div>
+            <div style="font-size: 16px; font-weight: bold; color: #f5d77a; margin-bottom: 4px; text-transform: uppercase;">{{ ticket.ticket_type.name|upper }}</div>
+            <div style="font-size: 14px; color: #e5e7eb;">1 x Admission Ticket</div>
+          </div>
+          {% elif ticket.ticket_type.design_category == 'SPECIAL_GUEST' %}
+          <div style="border: 2px solid #10b981; border-radius: 8px; padding: 16px; background-color: #ecfdf5;">
+            <div style="font-size: 11px; font-weight: bold; color: #065f46; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">Special Guest</div>
+            <div style="font-size: 16px; font-weight: bold; color: #064e3b; margin-bottom: 4px; text-transform: uppercase;">{{ ticket.ticket_type.name|upper }}</div>
+            <div style="font-size: 14px; color: #065f46;">1 x Admission Ticket</div>
+          </div>
+          {% elif ticket.ticket_type.design_category == 'COMPLIMENTARY' %}
+          <div style="border: 2px solid #8b5cf6; border-radius: 8px; padding: 16px; background-color: #f5f3ff;">
+            <div style="font-size: 11px; font-weight: bold; color: #6d28d9; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">Complimentary Pass</div>
+            <div style="font-size: 16px; font-weight: bold; color: #4c1d95; margin-bottom: 4px; text-transform: uppercase;">{{ ticket.ticket_type.name|upper }}</div>
+            <div style="font-size: 14px; color: #5b21b6;">1 x Admission Ticket</div>
+          </div>
+          {% else %}
+          <div style="border: 1px solid #6366f1; border-radius: 8px; padding: 16px; background-color: #ffffff;">
+            <div style="font-size: 11px; font-weight: bold; color: #5046E5; letter-spacing: 1px; text-transform: uppercase; margin-bottom: 8px;">General Admission</div>
             <div style="font-size: 16px; font-weight: bold; color: #1a1a1a; margin-bottom: 4px; text-transform: uppercase;">{{ ticket.ticket_type.name|upper }}</div>
             <div style="font-size: 14px; color: #4a4a4a;">1 x Admission Ticket</div>
           </div>
+          {% endif %}
         </td>
       </tr>
     </table>

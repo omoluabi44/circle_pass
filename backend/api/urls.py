@@ -64,6 +64,14 @@ from .views_promoters import (
     AdminPromoterProfileActionView,
     AdminPromoterPayoutActionView,
 )
+from .views_private_access import (
+    OrganizerPrivateAccessView,
+    OrganizerPrivateAccessLinkDetailView,
+    OrganizerPrivateAccessCodeDetailView,
+    OrganizerPrivateInvitationDetailView,
+    PrivateInvitationCheckView,
+    PrivateTicketAccessCheckView,
+)
 from .views_announcement import EventAnnouncementListCreateView
 from .views_marketing import (
     OrganizerMarketingContactsView,
@@ -284,6 +292,14 @@ urlpatterns = [
     path('admin/promoters/', AdminPromotersView.as_view(), name='admin_promoters'),
     path('admin/promoters/payouts/<int:payout_id>/', AdminPromoterPayoutActionView.as_view(), name='admin_promoter_payout_action'),
     path('admin/promoters/<int:profile_id>/', AdminPromoterProfileActionView.as_view(), name='admin_promoter_profile_action'),
+
+    # Private events, private tickets and invitations (Part 4 item 51)
+    path('events/<slug:slug>/private-invitation/', PrivateInvitationCheckView.as_view(), name='private_invitation_check'),
+    path('events/<slug:slug>/private-ticket-access/', PrivateTicketAccessCheckView.as_view(), name='private_ticket_access_check'),
+    path('organizer/events/<int:event_id>/private-access/', OrganizerPrivateAccessView.as_view(), name='organizer_private_access'),
+    path('organizer/events/<int:event_id>/private-access/links/<int:link_id>/', OrganizerPrivateAccessLinkDetailView.as_view(), name='organizer_private_access_link_detail'),
+    path('organizer/events/<int:event_id>/private-access/codes/<int:code_id>/', OrganizerPrivateAccessCodeDetailView.as_view(), name='organizer_private_access_code_detail'),
+    path('organizer/events/<int:event_id>/private-access/invitations/<int:invitation_id>/', OrganizerPrivateInvitationDetailView.as_view(), name='organizer_private_invitation_detail'),
 
     path('events/<int:event_id>/announcements/', EventAnnouncementListCreateView.as_view(), name='event_announcements'),
 

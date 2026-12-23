@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { QRCodeCanvas } from "qrcode.react";
 import { Download } from "lucide-react";
+import { getTicketDesign } from "@/lib/ticketDesign";
 
 type Props = {
   qrToken: string;
@@ -12,6 +13,7 @@ type Props = {
   dateText: string;
   venueText: string;
   filename?: string;
+  designCategory?: string;
 };
 
 /** Downloads the digital pass as a 1080x1350 PNG with the QR code embedded. */
@@ -23,7 +25,9 @@ export default function DownloadTicketButton({
   dateText,
   venueText,
   filename = "circlepass-ticket.png",
+  designCategory = "GENERAL_ADMISSION",
 }: Props) {
+  const design = getTicketDesign(designCategory);
   const holderRef = useRef<HTMLDivElement>(null);
   const [busy, setBusy] = useState(false);
 
@@ -43,8 +47,10 @@ export default function DownloadTicketButton({
 
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(0, 0, W, H);
-      ctx.fillStyle = "#5046E5";
+      ctx.fillStyle = design.headerHex;
       ctx.fillRect(0, 0, W, 190);
+      ctx.fillStyle = design.accentHex;
+      ctx.fillRect(0, 184, W, 6);
       ctx.fillStyle = "#ffffff";
       ctx.font = "bold 52px Roboto, Arial, sans-serif";
       ctx.fillText("CirclePass", 60, 95);
@@ -55,9 +61,9 @@ export default function DownloadTicketButton({
       ctx.font = "bold 46px Roboto, Arial, sans-serif";
       wrapText(ctx, eventTitle, 60, 300, W - 120, 56);
 
-      ctx.fillStyle = "#5046E5";
+      ctx.fillStyle = design.key === "GENERAL_ADMISSION" ? "#5046E5" : design.headerHex;
       ctx.font = "bold 34px Roboto, Arial, sans-serif";
-      ctx.fillText(tierLabel, 60, 420);
+      ctx.fillText(`${design.ribbon} · ${tierLabel}`, 60, 420);
 
       ctx.fillStyle = "#374151";
       ctx.font = "30px Roboto, Arial, sans-serif";
@@ -67,7 +73,8 @@ export default function DownloadTicketButton({
 
       ctx.fillStyle = "#ffffff";
       ctx.fillRect(240, 700, 600, 600);
-      ctx.strokeStyle = "#e5e7eb";
+      ctx.strokeStyle = design.accentHex;
+      ctx.lineWidth = 4;
       ctx.strokeRect(240, 700, 600, 600);
       ctx.drawImage(qrCanvas, 260, 720, 560, 560);
 

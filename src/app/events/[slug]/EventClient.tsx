@@ -152,6 +152,16 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   const [isSendingMessage, setIsSendingMessage] = useState(false);
   const [checkoutQuery, setCheckoutQuery] = useState("");
   const [accessCode, setAccessCode] = useState("");
+  const [accessLabel, setAccessLabel] = useState("");
+  const [accessAllowedIds, setAccessAllowedIds] = useState<number[] | null>(null);
+  const [accessGranted, setAccessGranted] = useState(false);
+  const [inviteToken, setInviteToken] = useState("");
+  const [inviteInfo, setInviteInfo] = useState<any>(null);
+  const [inviteError, setInviteError] = useState("");
+  const [accessModalOpen, setAccessModalOpen] = useState(false);
+  const [accessInput, setAccessInput] = useState("");
+  const [accessError, setAccessError] = useState("");
+  const [accessChecking, setAccessChecking] = useState(false);
   const [passwordUnlocked, setPasswordUnlocked] = useState(false);
   const [privatePassword, setPrivatePassword] = useState("");
   const [privatePasswordError, setPrivatePasswordError] = useState("");
@@ -162,12 +172,15 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     const sp = new URLSearchParams(window.location.search);
     const ref = sp.get("ref");
     const access = sp.get("access") || "";
+    const invite = sp.get("invite") || "";
     const q = new URLSearchParams();
     if (ref) q.set("ref", ref);
     if (access) q.set("access", access);
+    if (invite) q.set("invite", invite);
     const qs = q.toString();
     if (qs) setCheckoutQuery(`?${qs}`);
-    if (access) setAccessCode(access);
+    if (access) { setAccessCode(access); setAccessInput(access); }
+    if (invite) setInviteToken(invite);
     // Last eligible promoter click wins for 30 days (Part 4 item 49).
     if (ref && slug) {
       try {
@@ -198,6 +211,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
       if (!res.ok) throw new Error(data.detail || "That password is not correct.");
       if (data.private_code) {
         setAccessCode(data.private_code);
+        setAccessInput(data.private_code);
         setCheckoutQuery((prev) => {
           const sp = new URLSearchParams(prev.startsWith("?") ? prev.slice(1) : prev);
           sp.set("access", data.private_code);
@@ -213,6 +227,105 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
   };
 
   const checkoutHref = `/events/${slug}/checkout${checkoutQuery}`;
+
+  // Private access and personal invitation state (Part 4 item 51)
+  useEffect(() => {
+    let cancelled = false;
+    const verifyAccess = async () => {
+      if (!slug || (!accessCode && !inviteToken)) {
+        if (!cancelled) {
+          setAccessGranted(false);
+          setAccessAllowedIds(null);
+        }
+        return;
+      }
+      setAccessChecking(true);
+      try {
+        const body: any = {};
+        if (accessCode) body.access_code = accessCode;
+        if (inviteToken) body.invitation_token = inviteToken;
+        if (session?.user?.email) body.email = session.user.email;
+        const res = await fetch(`${API_URL}/events/${slug}/private-ticket-access/`, {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(body),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!cancelled) {
+          if (res.ok && data.valid) {
+            setAccessGranted(true);
+            setAccessAllowedIds(Array.isArray(data.allowed_ticket_type_ids) ? data.allowed_ticket_type_ids : null);
+            setAccessLabel(data.label || "");
+            setAccessError("");
+            if (data.access_type && data.access_type !== "INVITATION" && data.access_type !== "EVENT_LINK") {
+              setCheckoutQuery((prev) => {
+                const sp = new URLSearchParams(prev.startsWith("?") ? prev.slice(1) : prev);
+                sp.set("access", accessCode || inviteToken);
+                return `?${sp.toString()}`;
+              });
+            }
+          } else {
+            setAccessGranted(false);
+            setAccessAllowedIds(null);
+            if (accessCode) setAccessError(data.detail || "This private access code is not valid.");
+          }
+        }
+      } catch {
+        if (!cancelled && accessCode) setAccessError("Could not verify private access. Please try again.");
+      } finally {
+        if (!cancelled) setAccessChecking(false);
+      }
+    };
+    verifyAccess();
+    return () => { cancelled = true; };
+  }, [slug, accessCode, inviteToken, session?.user?.email]);
+
+  useEffect(() => {
+    if (!inviteToken || !slug) { setInviteInfo(null); return; }
+    let cancelled = false;
+    fetch(`${API_URL}/events/${slug}/private-invitation/?token=${encodeURIComponent(inviteToken)}`)
+      .then(async (res) => ({ ok: res.ok, data: await res.json().catch(() => ({})) }))
+      .then(({ ok, data }) => {
+        if (cancelled) return;
+        if (ok) { setInviteInfo(data); setInviteError(""); }
+        else setInviteError(data.detail || "This invitation link is not valid.");
+      })
+      .catch(() => { if (!cancelled) setInviteError("Could not check this invitation link."); });
+    return () => { cancelled = true; };
+  }, [inviteToken, slug]);
+
+  const submitAccessCode = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const value = accessInput.trim();
+    if (!value) { setAccessError("Enter your private access code."); return; }
+    setAccessChecking(true);
+    setAccessError("");
+    try {
+      const body: any = { access_code: value };
+      if (session?.user?.email) body.email = session.user.email;
+      const res = await fetch(`${API_URL}/events/${slug}/private-ticket-access/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(body),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.valid) throw new Error(data.detail || "This private access code is not valid.");
+      setAccessCode(value);
+      setAccessGranted(true);
+      setAccessAllowedIds(Array.isArray(data.allowed_ticket_type_ids) ? data.allowed_ticket_type_ids : null);
+      setAccessLabel(data.label || "");
+      setCheckoutQuery((prev) => {
+        const sp = new URLSearchParams(prev.startsWith("?") ? prev.slice(1) : prev);
+        sp.set("access", value);
+        return `?${sp.toString()}`;
+      });
+      setAccessModalOpen(false);
+    } catch (err: any) {
+      setAccessError(err?.message || "This private access code is not valid.");
+    } finally {
+      setAccessChecking(false);
+    }
+  };
 
   // Pre-sale / interest list (Part 4 item 47)
   const [interestOpen, setInterestOpen] = useState(false);
@@ -275,8 +388,10 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
         if (session?.accessToken) {
           headers['Authorization'] = `Bearer ${session.accessToken}`;
         }
-        const accessParam = new URLSearchParams(window.location.search).get("access") || "";
-        const eventUrl = `${API_URL}/events/?slug=${slug}&public=true${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}`;
+        const sp = new URLSearchParams(window.location.search);
+        const accessParam = sp.get("access") || "";
+        const inviteParam = sp.get("invite") || "";
+        const eventUrl = `${API_URL}/events/?slug=${slug}&public=true${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}${inviteParam ? `&invite_token=${encodeURIComponent(inviteParam)}` : ""}`;
         let res = await fetch(eventUrl, { cache: 'no-store', headers });
         if (res.status === 401 && headers['Authorization']) {
             res = await fetch(eventUrl, { cache: 'no-store' });
@@ -1066,12 +1181,21 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                           return tierSoldOutOnly(ticket);
                         };
                         // Tiers still on sale first (in their normal order), sold-out tiers last.
+                        const canSeeTier = (t: any) => {
+                          if (!t.is_private) return true;
+                          if (!accessGranted) return false;
+                          return accessAllowedIds === null || accessAllowedIds.includes(t.id);
+                        };
                         const orderedTiers = [...(event.ticket_types || [])].sort((a: any, b: any) => {
                           const aSold = tierIsSoldOut(a) ? 1 : 0;
                           const bSold = tierIsSoldOut(b) ? 1 : 0;
                           return aSold - bSold;
                         });
-                        return orderedTiers.map((ticket: any) => {
+                        const visibleTiers = orderedTiers.filter(canSeeTier);
+                        const hiddenPrivateCount = orderedTiers.length - visibleTiers.length;
+                        return (
+                          <div className="space-y-4">
+                            {visibleTiers.map((ticket: any) => {
                           const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
                           const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
                           const waitingPrev = waitingForPrevious(ticket);
@@ -1118,9 +1242,33 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                               {ticket.description && (
                                 <p className="text-xs text-muted-foreground line-clamp-2">{ticket.description}</p>
                               )}
+                              {ticket.is_private && (
+                                <span className="inline-flex items-center gap-1 self-start text-[10px] font-bold text-primary">
+                                  <ShieldCheck className="w-3 h-3" /> Private access
+                                </span>
+                              )}
                             </div>
                           );
-                        });
+                        })}
+                            {hiddenPrivateCount > 0 && (
+                              <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-3 text-center space-y-2">
+                                <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
+                                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
+                                  {hiddenPrivateCount === 1
+                                    ? "1 private ticket category is locked"
+                                    : `${hiddenPrivateCount} private ticket categories are locked`}
+                                </p>
+                                <button
+                                  type="button"
+                                  onClick={() => { setAccessModalOpen(true); setAccessError(""); }}
+                                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90"
+                                >
+                                  Enter access code
+                                </button>
+                              </div>
+                            )}
+                          </div>
+                        );
                       })()}
                     </div>
                   </div>
@@ -1313,6 +1461,63 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               Get Tickets
             </Link>
           )}
+        </div>
+      )}
+
+      {/* Private access modal (Part 4 item 51) */}
+      {accessModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
+          <div className="bg-background rounded-2xl p-6 w-full max-w-md shadow-xl border border-border">
+            <div className="flex items-start justify-between gap-4 mb-3">
+              <div>
+                <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
+                  <ShieldCheck className="w-5 h-5 text-primary" /> Private access
+                </h3>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Enter the access code from your invitation, or open the private link you were sent.
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setAccessModalOpen(false)}
+                className="text-muted-foreground hover:text-foreground p-1"
+                aria-label="Close"
+              >
+                ✕
+              </button>
+            </div>
+            {(accessError || inviteError) && (
+              <p className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2 mb-3">
+                {accessError || inviteError}
+              </p>
+            )}
+            {inviteInfo && (
+              <p className="text-sm text-foreground bg-secondary border border-border rounded-lg px-3 py-2 mb-3">
+                Invitation for <strong>{inviteInfo.name}</strong> ({inviteInfo.email}) · {inviteInfo.remaining} of {inviteInfo.allowance} tickets left
+              </p>
+            )}
+            {accessGranted && (
+              <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-3">
+                Private access unlocked{accessLabel ? `: ${accessLabel}` : ""}.
+              </p>
+            )}
+            <form onSubmit={submitAccessCode} className="space-y-3">
+              <input
+                type="text"
+                value={accessInput}
+                onChange={(e) => setAccessInput(e.target.value)}
+                placeholder="Private access code"
+                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20 uppercase"
+              />
+              <button
+                type="submit"
+                disabled={accessChecking}
+                className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
+              >
+                {accessChecking ? "Checking..." : "Unlock tickets"}
+              </button>
+            </form>
+          </div>
         </div>
       )}
 

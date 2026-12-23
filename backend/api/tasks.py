@@ -706,6 +706,11 @@ def expire_pending_order(order_id):
                     discount.usage_count = F('usage_count') - 1
                     discount.save(update_fields=['usage_count'])
                 
+                try:
+                    from core.utils.private_access import release_access_redemption
+                    release_access_redemption(order)
+                except Exception:
+                    pass
                 order.status = 'CANCELLED'
                 order.save(update_fields=['status'])
 

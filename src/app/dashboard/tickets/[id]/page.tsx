@@ -1,4 +1,5 @@
 import { QrCode, Lock, CheckCircle, Info } from "lucide-react";
+import { getTicketDesign } from "@/lib/ticketDesign";
 import Link from "next/link";
 import { getSession } from "@/lib/auth";
 import { getTicketById } from "@/lib/api/tickets";
@@ -47,6 +48,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
   const isActive = ticket.status === "ACTIVE";
   const isUsed = ticket.status === "USED";
   const tierLabel = formatTicketTypeLabel(ticket.ticket_type_tier, ticket.ticket_type_name);
+  const design = getTicketDesign(ticket.ticket_type_design);
   const startDateText = lagosDate(ticket.event_start_time, { weekday: "short", month: "short", day: "numeric", year: "numeric" });
   const startTimeText = lagosDate(ticket.event_start_time, { hour: "numeric", minute: "2-digit" });
   const checkedInText = lagosDate(ticket.checked_in_at, { hour: "numeric", minute: "2-digit", day: "numeric", month: "short" });
@@ -60,9 +62,9 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
         <h1 className="text-3xl font-bold">Digital Pass</h1>
       </header>
 
-      <div className="bg-background border border-border rounded-3xl overflow-hidden shadow-sm flex flex-col">
+      <div className={`bg-background border-2 ${design.borderClass} rounded-3xl overflow-hidden shadow-sm flex flex-col`}>
         {/* Ticket Header & Image */}
-        <div className="relative h-48 bg-primary overflow-hidden">
+        <div className={`relative h-48 ${design.headerClass} overflow-hidden`}>
           <EventImage
             src={ticket.event_image}
             alt={ticket.event_title}
@@ -70,10 +72,11 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
             fallbackText="No Image Available"
           />
           <div className="absolute inset-0 bg-gradient-to-t from-black/80 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: design.accentHex }} />
           <div className="absolute bottom-0 left-0 right-0 p-6 flex justify-between items-end">
             <div>
-              <span className="bg-white text-black px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block mb-3">
-                {tierLabel}
+              <span className={`${design.badgeClass} px-3 py-1 rounded-full text-xs font-bold uppercase tracking-wider inline-block mb-3`}>
+                {design.ribbon} · {tierLabel}
               </span>
               <h2 className="text-2xl font-extrabold text-white mb-1">{ticket.event_title}</h2>
             </div>
@@ -176,6 +179,7 @@ export default async function TicketDetailPage({ params }: { params: Promise<{ i
               qrToken={ticket.qr_token || ""}
               eventTitle={ticket.event_title || "Event"}
               tierLabel={tierLabel}
+              designCategory={ticket.ticket_type_design}
               attendeeName={ticket.attendee_name || "Guest"}
               dateText={startDateText ? `${startDateText} • ${startTimeText} WAT` : "Date to be announced"}
               venueText={ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}
