@@ -1308,7 +1308,7 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
               )}
 
               {event?.id && (
-                <EventGallery eventId={Number(event.id)} eventTitle={event.title} />
+                <EventGallery eventId={Number(event.id)} eventTitle={event.title} eventSlug={event.slug || slug} />
               )}
 
               <div className="p-5 bg-secondary/50 rounded-2xl border border-border/50 space-y-4">

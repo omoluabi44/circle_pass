@@ -1,7 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
-import { ImagePlus, Loader2, Play, X, Upload, Flag } from "lucide-react";
+import { ImagePlus, Loader2, Play, X, Upload, Flag, Download, Share2, Link2, ExternalLink } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { toast } from "react-hot-toast";
@@ -61,9 +61,12 @@ function videoDuration(file: File): Promise<number> {
   });
 }
 
-export function EventGallery({ eventId, eventTitle }: { eventId: number; eventTitle?: string }) {
+export function EventGallery({ eventId, eventTitle, eventSlug }: { eventId: number; eventTitle?: string; eventSlug?: string }) {
   const { data: session } = useSession();
   const [items, setItems] = useState<GalleryItem[]>([]);
+  const [externalLinks, setExternalLinks] = useState<any[]>([]);
+  const [resolvedSlug, setResolvedSlug] = useState(eventSlug || "");
+  const [downloadingAll, setDownloadingAll] = useState(false);
   const [loading, setLoading] = useState(true);
   const [isOpen, setIsOpen] = useState(true);
   const [lightbox, setLightbox] = useState<GalleryItem | null>(null);
@@ -90,6 +93,8 @@ export function EventGallery({ eventId, eventTitle }: { eventId: number; eventTi
       const data = await res.json();
       if (res.ok) {
         setItems(Array.isArray(data.items) ? data.items : []);
+        setExternalLinks(Array.isArray(data.external_links) ? data.external_links : []);
+        if (data.event_slug) setResolvedSlug(data.event_slug);
         setIsOpen(data.can_upload !== false);
       }
     } catch {
@@ -199,6 +204,73 @@ export function EventGallery({ eventId, eventTitle }: { eventId: number; eventTi
     }
   };
 
+  const downloadMedia = async (item: GalleryItem) => {
+    try {
+      const res = await fetch(item.media_url);
+      if (!res.ok) throw new Error("download failed");
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const path = item.media_url.split("?")[0];
+      const ext = item.media_type === "VIDEO"
+        ? (path.split(".").pop() || "mp4")
+        : (path.split(".").pop() || "jpg");
+      const base = (item.uploader_name || "gallery").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "") || "gallery";
+      a.href = url;
+      a.download = `${base}-${item.id}.${ext}`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch {
+      window.open(item.media_url, "_blank", "noopener,noreferrer");
+    }
+  };
+
+  const downloadAll = async () => {
+    if (downloadingAll) return;
+    setDownloadingAll(true);
+    try {
+      const res = await fetch(`${API_URL}/events/${eventId}/gallery/download/`, { cache: "no-store" });
+      if (!res.ok) {
+        const json = await res.json().catch(() => ({}));
+        throw new Error(json.detail || "Could not download the gallery.");
+      }
+      const blob = await res.blob();
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      const slug = resolvedSlug || "event";
+      a.href = url;
+      a.download = `${slug}-gallery.zip`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    } catch (err: any) {
+      toast.error(err?.message || "Could not download the gallery.");
+    } finally {
+      setDownloadingAll(false);
+    }
+  };
+
+  const shareGallery = async () => {
+    const slug = resolvedSlug;
+    const path = slug ? `/e/${slug}/gallery` : window.location.pathname;
+    const link = `${window.location.origin}${path}`;
+    try {
+      if (navigator.share) {
+        await navigator.share({ title: `${eventTitle || "Event"} gallery`, url: link });
+      } else if (navigator.clipboard) {
+        await navigator.clipboard.writeText(link);
+        toast.success("Gallery link copied.");
+      } else {
+        window.prompt("Copy this gallery link", link);
+      }
+    } catch {
+      // user dismissed the share sheet
+    }
+  };
+
   return (
     <section id="gallery" className="bg-background rounded-2xl p-6 sm:p-8 shadow-sm border border-border space-y-5">
       <div className="flex flex-wrap items-center justify-between gap-3">
@@ -210,14 +282,52 @@ export function EventGallery({ eventId, eventTitle }: { eventId: number; eventTi
             Photos and short videos from {eventTitle || "this event"}. Uploads appear after the organiser approves them.
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => { setUploadOpen(true); setUploadError(""); }}
-          className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90"
-        >
-          <ImagePlus className="w-4 h-4" /> Add to gallery
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={shareGallery}
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary"
+          >
+            <Share2 className="w-4 h-4" /> Share gallery
+          </button>
+          {items.length > 0 && (
+            <button
+              type="button"
+              onClick={downloadAll}
+              disabled={downloadingAll}
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary disabled:opacity-60"
+            >
+              {downloadingAll ? <Loader2 className="w-4 h-4 animate-spin" /> : <Download className="w-4 h-4" />}
+              Download all
+            </button>
+          )}
+          <button
+            type="button"
+            onClick={() => { setUploadOpen(true); setUploadError(""); }}
+            className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90"
+          >
+            <ImagePlus className="w-4 h-4" /> Add to gallery
+          </button>
+        </div>
       </div>
+
+      {externalLinks.length > 0 && (
+        <div className="flex flex-wrap gap-2">
+          {externalLinks.map((link: any) => (
+            <a
+              key={link.id}
+              href={link.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-primary/30 bg-primary/5 text-primary text-xs font-bold hover:bg-primary/10"
+            >
+              <Link2 className="w-3.5 h-3.5" />
+              {link.title}
+              <ExternalLink className="w-3 h-3" />
+            </a>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <div className="py-8 flex justify-center"><Loader2 className="w-5 h-5 animate-spin text-primary" /></div>
@@ -228,24 +338,37 @@ export function EventGallery({ eventId, eventTitle }: { eventId: number; eventTi
       ) : (
         <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
           {items.map((item) => (
-            <button
+            <div
               key={item.id}
-              type="button"
-              onClick={() => setLightbox(item)}
               className="group relative aspect-square rounded-xl overflow-hidden bg-secondary border border-border"
             >
-              {item.media_type === "VIDEO" ? (
-                <>
-                  <video src={item.media_url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
-                  <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
-                    <Play className="w-8 h-8" />
-                  </span>
-                </>
-              ) : (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={item.media_url} alt={item.caption || "Event photo"} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" />
-              )}
-            </button>
+              <button
+                type="button"
+                onClick={() => setLightbox(item)}
+                className="absolute inset-0 w-full h-full"
+                aria-label={item.caption || "Open gallery item"}
+              >
+                {item.media_type === "VIDEO" ? (
+                  <>
+                    <video src={item.media_url} muted playsInline preload="metadata" className="w-full h-full object-cover" />
+                    <span className="absolute inset-0 flex items-center justify-center bg-black/25 text-white">
+                      <Play className="w-8 h-8" />
+                    </span>
+                  </>
+                ) : (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img src={item.media_url} alt={item.caption || "Event photo"} loading="lazy" className="w-full h-full object-cover group-hover:scale-105 transition" />
+                )}
+              </button>
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); downloadMedia(item); }}
+                className="absolute bottom-2 right-2 z-10 p-2 rounded-full bg-black/60 text-white hover:bg-black/80"
+                title="Download"
+              >
+                <Download className="w-3.5 h-3.5" />
+              </button>
+            </div>
           ))}
         </div>
       )}
@@ -256,6 +379,9 @@ export function EventGallery({ eventId, eventTitle }: { eventId: number; eventTi
             <div className="flex items-center justify-between text-white mb-2">
               <span className="text-xs opacity-80">{lightbox.uploader_name}{lightbox.caption ? ` · ${lightbox.caption}` : ""}</span>
               <div className="flex items-center gap-2">
+                <button type="button" onClick={() => downloadMedia(lightbox)} className="p-2 rounded-full hover:bg-white/10" title="Download">
+                  <Download className="w-4 h-4" />
+                </button>
                 <button type="button" onClick={() => reportItem(lightbox)} className="p-2 rounded-full hover:bg-white/10" title="Report this upload">
                   <Flag className="w-4 h-4" />
                 </button>

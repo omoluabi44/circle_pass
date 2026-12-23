@@ -1800,3 +1800,18 @@ class PrivateInvitation(models.Model):
 
     def __str__(self):
         return f'{self.name} <{self.email}> - {self.event.title} ({self.status})'
+
+
+class EventGalleryLink(models.Model):
+    """Outside album link shown alongside an event's gallery (e.g. Google Drive, Pixieset)."""
+
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='gallery_links')
+    title = models.CharField(max_length=150)
+    url = models.URLField(max_length=600)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.title} - {self.event.title}'

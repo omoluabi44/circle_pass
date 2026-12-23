@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
-import { QRCodeCanvas } from "qrcode.react";
-import { ArrowLeft, Check, CheckCheck, Download, ExternalLink, Loader2, Plus, Trash2, X } from "lucide-react";
+import { ArrowLeft, Check, CheckCheck, Download, ExternalLink, Link2, Loader2, Plus, Trash2, X } from "lucide-react";
+import GalleryQRCard from "@/components/events/GalleryQRCard";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { formatLagosDateTime } from "@/lib/time";
@@ -20,6 +20,8 @@ export default function OrganizerEventGalleryPage() {
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState(false);
   const [tab, setTab] = useState<"PENDING" | "APPROVED" | "REJECTED" | "ALL">("PENDING");
+  const [linkTitle, setLinkTitle] = useState("");
+  const [linkUrl, setLinkUrl] = useState("");
 
   const load = useCallback(async () => {
     if (!token || !eventId) return;
@@ -150,9 +152,58 @@ export default function OrganizerEventGalleryPage() {
     }
   };
 
+  const addLink = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!token) return;
+    if (!linkTitle.trim() || !linkUrl.trim()) {
+      toast.error("Enter a title and album link.");
+      return;
+    }
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_URL}/events/${eventId}/gallery/links/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ title: linkTitle.trim(), url: linkUrl.trim() }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || "Could not add album link.");
+      toast.success("Album link added.");
+      setLinkTitle("");
+      setLinkUrl("");
+      load();
+    } catch (e: any) {
+      toast.error(e?.message || "Could not add album link.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const deleteLink = async (linkId: number) => {
+    if (!token) return;
+    setBusy(true);
+    try {
+      const res = await fetch(`${API_URL}/events/${eventId}/gallery/links/`, {
+        method: "DELETE",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${token}` },
+        body: JSON.stringify({ id: linkId }),
+      });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(json.detail || "Could not remove album link.");
+      toast.success("Album link removed.");
+      load();
+    } catch (e: any) {
+      toast.error(e?.message || "Could not remove album link.");
+    } finally {
+      setBusy(false);
+    }
+  };
+
   const slug = data?.event?.slug || "";
-  const galleryPath = `/e/${slug}#gallery`;
+  const galleryPath = `/e/${slug}/gallery`;
   const galleryUrl = typeof window !== "undefined" ? `${window.location.origin}${galleryPath}` : galleryPath;
+  const galleryQrUrl = `${galleryUrl}${galleryUrl.includes("?") ? "&" : "?"}src=qr`;
+  const externalLinks: any[] = data?.external_links || [];
   const allItems: any[] = data?.items || [];
   const items = tab === "ALL" ? allItems : allItems.filter((i) => i.status === tab);
 
@@ -208,12 +259,61 @@ export default function OrganizerEventGalleryPage() {
                 </button>
               </div>
             </div>
-            <div className="rounded-2xl border border-border bg-card p-5 flex flex-col items-center gap-2">
-              <div className="bg-white p-3 rounded-xl border border-border">
-                <QRCodeCanvas value={galleryUrl} size={150} level="H" />
-              </div>
-              <p className="text-[11px] text-muted-foreground text-center">Gallery QR code</p>
+            <div className="rounded-2xl border border-border bg-card p-5 flex flex-col items-center justify-center gap-2">
+              <GalleryQRCard eventTitle={data?.event?.title || "Event"} url={galleryQrUrl} />
+              <p className="text-[11px] text-muted-foreground text-center">
+                Show this QR at the venue so guests can scan to view and add photos.
+              </p>
             </div>
+          </div>
+
+          <div className="rounded-2xl border border-border bg-card p-5 space-y-3">
+            <div className="flex items-center gap-2">
+              <Link2 className="w-4 h-4 text-primary" />
+              <h2 className="font-bold text-foreground">Outside album links</h2>
+            </div>
+            <p className="text-xs text-muted-foreground">
+              Add links to albums from photographers or other platforms (for example Google Drive or Pixieset). They appear on the event gallery and open in a new tab.
+            </p>
+            <form onSubmit={addLink} className="grid sm:grid-cols-[1fr,1.4fr,auto] gap-2">
+              <input
+                value={linkTitle}
+                onChange={(e) => setLinkTitle(e.target.value)}
+                placeholder="Album title (e.g. Official photos)"
+                className="px-3 py-2 rounded-lg border border-border bg-background text-sm"
+              />
+              <input
+                value={linkUrl}
+                onChange={(e) => setLinkUrl(e.target.value)}
+                placeholder="https://..."
+                className="px-3 py-2 rounded-lg border border-border bg-background text-sm"
+              />
+              <button disabled={busy} className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold disabled:opacity-60">
+                Add link
+              </button>
+            </form>
+            {externalLinks.length > 0 && (
+              <div className="space-y-2">
+                {externalLinks.map((link: any) => (
+                  <div key={link.id} className="flex flex-wrap items-center gap-2 rounded-xl border border-border px-3 py-2">
+                    <a href={link.url} target="_blank" rel="noopener noreferrer" className="text-sm font-semibold text-primary hover:underline inline-flex items-center gap-1.5 min-w-0">
+                      <ExternalLink className="w-3.5 h-3.5 shrink-0" />
+                      <span className="truncate">{link.title}</span>
+                    </a>
+                    <span className="text-xs text-muted-foreground truncate max-w-[260px]">{link.url}</span>
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => deleteLink(link.id)}
+                      className="ml-auto p-2 rounded-lg text-destructive hover:bg-destructive/10 disabled:opacity-60"
+                      title="Remove album link"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="flex flex-wrap gap-2">

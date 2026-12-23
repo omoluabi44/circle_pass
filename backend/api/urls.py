@@ -100,6 +100,7 @@ from .views_upload import PresignedUrlView, GalleryUploadUrlView
 from .views_gallery import (
     EventGalleryView, EventGalleryQueueView, EventGalleryModerateView,
     EventGalleryReportView, EventGalleryDownloadView, AdminReportedGalleryView,
+    EventGalleryLinksView, AdminGalleryEventsView,
 )
 
 from .views_admin import (
@@ -199,6 +200,8 @@ urlpatterns = [
     path('events/<int:event_id>/gallery/', EventGalleryView.as_view(), name='event_gallery'),
     path('events/<int:event_id>/gallery/queue/', EventGalleryQueueView.as_view(), name='event_gallery_queue'),
     path('events/<int:event_id>/gallery/download/', EventGalleryDownloadView.as_view(), name='event_gallery_download'),
+    path('events/<int:event_id>/gallery/links/', EventGalleryLinksView.as_view(), name='event_gallery_links'),
+    path('admin/gallery/events/', AdminGalleryEventsView.as_view(), name='admin_gallery_events'),
     path('events/<int:event_id>/gallery/<int:pk>/moderate/', EventGalleryModerateView.as_view(), name='event_gallery_moderate'),
     path('gallery/<int:pk>/report/', EventGalleryReportView.as_view(), name='gallery_report'),
     path('admin/gallery/reported/', AdminReportedGalleryView.as_view(), name='admin_reported_gallery'),
