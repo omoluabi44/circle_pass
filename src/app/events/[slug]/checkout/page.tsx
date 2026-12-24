@@ -50,7 +50,13 @@ export default function CheckoutPage() {
         const sp = new URLSearchParams(window.location.search);
         const accessParam = sp.get("access") || "";
         const inviteParam = sp.get("invite") || "";
-        const res = await fetch(`${API_URL}/events/?slug=${slug}${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}${inviteParam ? `&invite_token=${encodeURIComponent(inviteParam)}` : ""}`, { cache: 'no-store', headers });
+        const url = `${API_URL}/events/?slug=${slug}${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}${inviteParam ? `&invite_token=${encodeURIComponent(inviteParam)}` : ""}`;
+        let res = await fetch(url, { cache: 'no-store', headers });
+        // A stale or invalid Bearer token must never hide a public event from checkout.
+        if (res.status === 401 && headers.Authorization) {
+          const retryHeaders: Record<string, string> = {};
+          res = await fetch(url, { cache: 'no-store', headers: retryHeaders });
+        }
         if (!res.ok) throw new Error("Event not found");
         const data = await res.json();
         const eventData = Array.isArray(data) ? data[0] : (data.results ? data.results[0] : data);
