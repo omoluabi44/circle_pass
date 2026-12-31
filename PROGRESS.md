@@ -149,3 +149,9 @@ Still to do in Step 5:
 ### Step 5 follow-up ? Ambassadors public page
 - Rebuilt `/ambassadors` in the new design: hero, Starter/Silver rates, terms link, approved-ambassador sign-in link, and application form that sends the application to info@thecirclepass.com (existing programme email) with name, school/work, state, phone, email, 18+ and terms agreement.
 - Backend ambassador application inbox/dashboard does not exist yet in the project; the page keeps the existing email application route rather than faking an admin inbox. Ambassador own dashboard still needs the backend/admin part before it can be built for real.
+
+
+### Step 5 follow-up ? Inbox, Support & Team
+- Rebuilt `/organizer/inbox` in the design: real organizer inbox messages, unread highlight, type tags, timestamps, loading/empty states.
+- Rebuilt `/organizer/support` in the design: WhatsApp support, working Help link (removed the old dead Browse Articles link), and working Report an issue form wired to `/api/support-tickets/`.
+- Rebuilt `/organizer/team` header in the design and kept the existing working TeamManagement component.
