@@ -3,13 +3,8 @@
 import { useCallback, useEffect, useState } from "react";
 import Link from "next/link";
 import { toast } from "react-hot-toast";
-import { AlertCircle, CheckCircle2, Clock, Wallet } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
-import {
-  acceptPromoterTerms,
-  formatNaira,
-  getPromoterHubOverview,
-} from "@/lib/api/promoters";
+import { acceptPromoterTerms, formatNaira, getPromoterHubOverview } from "@/lib/api/promoters";
 
 export default function PromoterHubOverviewPage() {
   const { data: session, status } = useSession();
@@ -17,7 +12,6 @@ export default function PromoterHubOverviewPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
-
   const token = session?.accessToken as string;
 
   const load = useCallback(async () => {
@@ -33,9 +27,7 @@ export default function PromoterHubOverviewPage() {
     }
   }, [token]);
 
-  useEffect(() => {
-    if (status !== "loading") load();
-  }, [load, status]);
+  useEffect(() => { if (status !== "loading") load(); }, [load, status]);
 
   const acceptTerms = async (partnershipId?: number) => {
     if (!token) return;
@@ -46,110 +38,89 @@ export default function PromoterHubOverviewPage() {
       await load();
     } catch (err: any) {
       toast.error(err.message || "Could not accept terms");
-    } finally {
-      setBusy(false);
-    }
+    } finally { setBusy(false); }
   };
 
-  if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading Promoter Hub...</p>;
-  }
+  if (loading) return <p className="mu c" style={{ padding: 40 }}>Loading Promoter Hub…</p>;
+
   if (error || !data) {
     return (
-      <div className="bg-card border border-border rounded-2xl p-8 text-center">
-        <h2 className="font-bold text-lg">Promoter Hub is invitation-only</h2>
-        <p className="text-sm text-muted-foreground mt-2">
-          {error || "Accept a promoter invitation from an organiser to unlock your Promoter Hub."}
-        </p>
-        <Link href="/dashboard" className="inline-block mt-4 text-primary font-semibold text-sm">
-          Back to My Circle
-        </Link>
+      <div className="bx tin c" style={{ padding: 40 }}>
+        <h3>Promoter Hub is invitation-only</h3>
+        <p className="mu mt8">{error || "Accept a promoter invitation from an organiser to unlock your Promoter Hub."}</p>
+        <Link className="bt mt16" href="/dashboard">Back to My Circle</Link>
       </div>
     );
   }
 
   const t = data.totals || {};
   const cards = [
-    { label: "Total earnings", value: formatNaira(t.total_earnings_kobo), icon: Wallet },
-    { label: "Pending commissions", value: formatNaira(t.pending_kobo), icon: Clock },
-    { label: "Available balance", value: formatNaira(t.available_kobo), icon: CheckCircle2 },
-    { label: "Commissions paid", value: formatNaira(t.paid_kobo), icon: CheckCircle2 },
+    { label: "Total earnings", value: formatNaira(t.total_earnings_kobo) },
+    { label: "Pending commissions", value: formatNaira(t.pending_kobo) },
+    { label: "Available balance", value: formatNaira(t.available_kobo) },
+    { label: "Commissions paid", value: formatNaira(t.paid_kobo) },
   ];
 
   return (
-    <div className="space-y-6">
+    <>
       {Array.isArray(data.pending_terms) && data.pending_terms.length > 0 && (
-        <section className="bg-amber-50 border border-amber-200 rounded-2xl p-5 space-y-3">
-          <h2 className="font-bold text-amber-900 flex items-center gap-2">
-            <AlertCircle className="w-5 h-5" /> Updated commission terms need your acceptance
-          </h2>
+        <div className="bx mb24" style={{ borderColor: "var(--warning)", background: "var(--t1)", padding: 20 }}>
+          <h3>Updated commission terms need your acceptance</h3>
           {data.pending_terms.map((p: any) => (
-            <div key={p.id} className="bg-white/60 border border-amber-200 rounded-xl p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-              <div className="text-sm text-amber-950">
-                <div className="font-semibold">{p.event_title}</div>
-                <div className="text-xs mt-1 whitespace-pre-line">
-                  {p.pending_terms?.terms_text || "The organiser updated the commission terms for this event."}
-                </div>
+            <div key={p.id} className="row sb wrap mt12" style={{ gap: 12 }}>
+              <div className="gr">
+                <b>{p.event_title}</b>
+                <p className="mu sm mt4" style={{ whiteSpace: "pre-line" }}>{p.pending_terms?.terms_text || "The organiser updated the commission terms for this event."}</p>
               </div>
-              <button
-                onClick={() => acceptTerms(p.id)}
-                disabled={busy}
-                className="shrink-0 px-4 py-2 rounded-xl bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60"
-              >
-                Accept updated terms
-              </button>
+              <button type="button" className="bt s" disabled={busy} onClick={() => acceptTerms(p.id)}>Accept updated terms</button>
             </div>
           ))}
-        </section>
+        </div>
       )}
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {cards.map((c) => {
-          const Icon = c.icon;
-          return (
-            <div key={c.label} className="bg-card border border-border rounded-2xl p-5">
-              <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold uppercase tracking-wide">
-                <Icon className="w-4 h-4" /> {c.label}
-              </div>
-              <p className="text-2xl font-bold mt-2">{c.value}</p>
+      <div className="bx">
+        <div className="nm" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(150px,1fr))" }}>
+          {cards.map((card) => (
+            <div key={card.label}>
+              <b className="num">{card.value}</b>
+              <span>{card.label}</span>
             </div>
-          );
-        })}
-      </div>
-
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-        <div className="bg-card border border-border rounded-xl p-4">
-          <p className="text-xs text-muted-foreground">Tickets sold</p>
-          <p className="text-lg font-bold mt-1">{data.tickets_sold || 0}</p>
-        </div>
-        <div className="bg-card border border-border rounded-xl p-4">
-          <p className="text-xs text-muted-foreground">Attributed sales value</p>
-          <p className="text-lg font-bold mt-1">{formatNaira(data.sales_value_kobo)}</p>
-        </div>
-        <div className="bg-card border border-border rounded-xl p-4">
-          <p className="text-xs text-muted-foreground">Active partnerships</p>
-          <p className="text-lg font-bold mt-1">{data.partnerships_count || 0}</p>
-        </div>
-        <div className="bg-card border border-border rounded-xl p-4">
-          <p className="text-xs text-muted-foreground">Recovery owed</p>
-          <p className="text-lg font-bold mt-1">{formatNaira(data.recovery_owed_kobo)}</p>
+          ))}
         </div>
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-        <Link href="/dashboard/promoter/links" className="bg-card border border-border rounded-2xl p-5 hover:border-primary transition-colors">
-          <h2 className="font-bold">My Links</h2>
-          <p className="text-sm text-muted-foreground mt-1">Copy and share your unique links and codes for each event.</p>
+      <div className="nm mt24">
+        <div><b className="num">{data.tickets_sold || 0}</b><span>tickets sold</span></div>
+        <div><b className="num">{formatNaira(data.sales_value_kobo)}</b><span>attributed sales value</span></div>
+        <div><b className="num">{data.partnerships_count || 0}</b><span>active partnerships</span></div>
+        <div><b className="num">{formatNaira(data.recovery_owed_kobo)}</b><span>recovery owed</span></div>
+      </div>
+
+      <div className="ls mt32">
+        <Link href="/dashboard/promoter/events">
+          <span className="gr"><h4>My events</h4><p className="mu sm">Events you promote</p></span>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>
-        <Link href="/dashboard/promoter/payouts" className="bg-card border border-border rounded-2xl p-5 hover:border-primary transition-colors">
-          <h2 className="font-bold">Payouts</h2>
-          <p className="text-sm text-muted-foreground mt-1">
-            {data.bank?.bank_verified
-              ? `Bank verified · ${formatNaira(t.available_kobo)} available`
-              : "Add and verify your Nigerian bank account to withdraw available commissions."}
-          </p>
+        <Link href="/dashboard/promoter/links">
+          <span className="gr"><h4>My links</h4><p className="mu sm">Copy and share your unique links and codes for each event</p></span>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </Link>
+        <Link href="/dashboard/promoter/sales">
+          <span className="gr"><h4>Sales &amp; commissions</h4><p className="mu sm">See every sale through your links</p></span>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </Link>
+        <Link href="/dashboard/promoter/payouts">
+          <span className="gr">
+            <h4>Payouts</h4>
+            <p className="mu sm">
+              {data.bank?.bank_verified
+                ? `Bank verified · ${formatNaira(t.available_kobo)} available`
+                : "Add and verify your Nigerian bank account to withdraw available commissions"}
+            </p>
+          </span>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
         </Link>
       </div>
-    </div>
+    </>
   );
 }
