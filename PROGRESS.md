@@ -139,3 +139,8 @@ Still to do in Step 5:
 ### Step 5 follow-up ? One event overview
 - Rebuilt `/organizer/events/[id]/overview` in the new design: event header with flyer/title/status, View page / Share sheet (copy link, WhatsApp, X, QR download, QR flyer), Edit event, Add co-host/scanner, Duplicate, Send meeting link, Pause/Resume sales, Sold out list toggle and End event.
 - Live stats cards: tickets sold of capacity with progress bar, real net sales from `/events/{id}/analytics/`, visits, days to go, and check-in progress. Manage-this-event tools grid links to Edit, Tickets, Attendees, Promotions, Announcements, Gallery, PassControl, Event Insights, Team, Sold out list, Private Access and Settings. Ticket tier bars and quick links included. Loading/error states added.
+
+
+### Step 5 follow-up ? PassControl & Event Insights
+- Rebuilt the PassControl page chrome (`/organizer/passcontrol`) in the design: header, event picker, design tabs (QR scanner, Find by name, Team) and side Live Feed while keeping the existing working QRScanner, ManualSearch, TeamManagement and LiveFeed components.
+- Rebuilt the organiser Event Insights page (`/organizer/analytics`) in the design: 7 days / 30 days / All time selector, real metrics cards, real revenue bar chart with tooltips, top performing events list, error/loading states and correct ? formatting.
