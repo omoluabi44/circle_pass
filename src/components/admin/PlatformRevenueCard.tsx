@@ -89,7 +89,7 @@ export default function PlatformRevenueCard({ initialTotal }: { initialTotal: nu
         </p>
         <p className="text-sm font-medium text-muted-foreground">Platform Revenue (Fees)</p>
         <p className="text-xs text-muted-foreground mt-2 flex items-center gap-1 group-hover:text-primary transition-colors">
-          Tap to see the Nomba / CirclePass split
+          Tap to see the Paystack / CirclePass split
           <ArrowRight className="w-3.5 h-3.5" />
         </p>
       </button>
@@ -102,7 +102,7 @@ export default function PlatformRevenueCard({ initialTotal }: { initialTotal: nu
               <div>
                 <h2 className="text-xl font-bold text-foreground">Platform Revenue</h2>
                 <p className="text-sm text-muted-foreground mt-1">
-                  Every paid ticket carries a 5% platform fee: Nomba keeps 1.4% for payment
+                  Every paid ticket carries a 5% platform fee: Paystack keeps the payment processing share
                   processing and CirclePass earns the remaining 3.6%. Free tickets carry no fee.
                 </p>
               </div>
@@ -187,13 +187,13 @@ export default function PlatformRevenueCard({ initialTotal }: { initialTotal: nu
               <div className="grid sm:grid-cols-2 gap-3">
                 <div className="rounded-xl border border-border p-4">
                   <p className="text-xs font-bold uppercase tracking-wider text-muted-foreground">
-                    Nomba processing · {revenue?.nomba_percent ?? 1.4}%
+                    Payment processing · {revenue?.nomba_percent ?? 1.4}%
                   </p>
                   <p className="text-2xl font-bold text-foreground mt-1">
                     {naira(revenue?.nomba_fees ?? 0)}
                   </p>
                   <p className="text-xs text-muted-foreground mt-1">
-                    Collected by Nomba to process card, transfer and USSD payments.
+                    Collected to process card, transfer and USSD payments.
                   </p>
                 </div>
                 <div className="rounded-xl border border-border p-4">

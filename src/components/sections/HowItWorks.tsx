@@ -27,7 +27,7 @@ export function HowItWorks() {
       items: [
         { title: "Event Discovery", desc: "Put your event where people are already looking for experiences. Attendees can discover events on CirclePass and find opportunities that match their interests." },
         { title: "Online Ticket Sales", desc: "Turn interest into attendance with a straightforward ticket purchase experience. Attendees can select their ticket, complete payment and receive their digital pass." },
-        { title: "Secure Payments", desc: "Payments are processed securely by Nomba, with card, bank transfer and USSD options." },
+        { title: "Secure Payments", desc: "Payments are processed securely by Paystack, with card, bank transfer and USSD options." },
         { title: "Service Fee Flexibility", desc: "Organisers can choose how the CirclePass service fee is handled: either absorbing the fee or allowing it to be covered by the ticket buyer." },
         { title: "Digital Tickets", desc: "Once a ticket is purchased, attendees receive a digital pass they can access for their event. No physical ticket is needed to keep their admission details close at hand." },
         { title: "Digital Ticket Wallet", desc: "Keep CirclePass tickets together in one convenient place. Attendees can access their passes when they need them, making the journey from purchase to entry simpler." },

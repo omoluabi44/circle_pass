@@ -138,3 +138,24 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 ## 8. Agent Behavior & Planning
 - **Mandatory PRD Review:** Whenever the user asks you to plan a feature or implementation, you MUST read the Product Requirements Document (PRD) located in the project root (`CirclePass_Product_Requirements_Developer_Handoff.pdf` or `.docx`) to gather requirements before writing the plan. Do not ask questions if the answers are already in the PRD.
 
+---
+
+# CirclePass New Design — Agent Guidance
+
+This project is live at www.thecirclepass.com, with real events, tickets, buyers and money.
+
+We are putting a new design on the existing product. Before any work on the design, read these files in the folder "CirclePass New Design for Developer":
+
+1. `AI INSTRUCTIONS.md`: the rules and the order of work
+2. `BUILD CHECKLIST.md`: every screen and button
+
+Always:
+
+- Change the existing project. Never start a new one, and never replace the database, sign-in, payments or links.
+- Connect every screen to real data. Never copy sample names, events, numbers or money from the design.
+- Use the CirclePass logo that is already in this project.
+- Never leave a button that does nothing.
+- Add to the database. Never delete or rename a table or column that is in use.
+- Do one step at a time, test it, and stop for a person to check it.
+- Work one step at a time and stop after each step for user review; Step 0 deliverable is `MAP.md`, and Step 1+ must not begin until the user confirms `MAP.md` is correct.
+

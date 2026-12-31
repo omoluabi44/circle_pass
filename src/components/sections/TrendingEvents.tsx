@@ -71,7 +71,7 @@ export function TrendingEvents() {
             time,
             price: priceStr,
             isSponsored: false,
-            status: e.status?.toLowerCase() === 'live' ? 'live' : 'upcoming',
+            status: new Date(e.start_time) <= new Date() && new Date(e.end_time) > new Date() ? 'live' : 'upcoming',
             almostSoldOut: (() => {
               const tiers = e.ticket_types || [];
               const cap = tiers.reduce((s: number, t: any) => s + (t.quantity || 0), 0);
@@ -142,7 +142,7 @@ export function TrendingEvents() {
                       <span className="relative inline-flex rounded-full h-2 w-2 bg-white"></span>
                     </span>
                   )}
-                  {event.status === 'live' ? 'Live' : 'Upcoming'}
+                  {event.status === 'live' ? 'Happening now' : 'Upcoming'}
                 </div>
                 {event.almostSoldOut && (
                   <div className="absolute z-20 top-4 right-4 almost-sold-out-pill shadow-md">

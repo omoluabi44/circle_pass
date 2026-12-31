@@ -237,5 +237,9 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.process_promoter_auto_payouts',
         'schedule': 3600.0,
     },
+    'check-published-event-checkout': {
+        'task': 'api.tasks.check_published_event_checkout',
+        'schedule': 3600.0,
+    },
 }
 

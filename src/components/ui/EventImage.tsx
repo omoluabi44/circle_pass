@@ -53,11 +53,17 @@ export function EventImage({
   const [failed, setFailed] = useState(false);
   const [loaded, setLoaded] = useState(false);
   const fadeClass = `transition-opacity duration-500 ${loaded ? "opacity-100" : "opacity-0"}`;
+  // Legacy flyers were stored in the retired S3 bucket and no longer load.
+  // Show the simple indigo flyer straight away instead of a broken request.
+  const isRetiredBucket = typeof src === "string" && src.includes("circlepass-files-223784796667");
 
-  if (!src || failed) {
+  if (!src || failed || isRetiredBucket) {
+    const label = fallbackText && fallbackText !== "No flyer uploaded" ? fallbackText : alt;
     return (
-      <div className="absolute inset-0 flex items-center justify-center bg-muted text-center px-2 text-[10px] font-medium text-muted-foreground">
-        {fallbackText}
+      <div className="absolute inset-0 flex items-center justify-center bg-gradient-to-br from-[#5046E5] via-[#6366f1] to-[#4338ca] px-3 text-center">
+        <span className="line-clamp-3 text-balance text-xs font-semibold leading-snug text-white/95 sm:text-sm">
+          {label}
+        </span>
       </div>
     );
   }

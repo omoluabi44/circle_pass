@@ -78,6 +78,12 @@ export default function OrganizerProfilePage() {
     }
   }, [id, session]);
 
+  useEffect(() => {
+    if (organizer?.name) {
+      document.title = `${organizer.name} | CirclePass`;
+    }
+  }, [organizer?.name]);
+
   const handleFollow = async () => {
     const newFollowing = !isFollowing;
     setIsFollowing(newFollowing);
@@ -164,10 +170,10 @@ export default function OrganizerProfilePage() {
               
               <div className="flex items-center justify-center md:justify-start gap-4">
                 <div className="text-sm">
-                  <span className="font-bold text-foreground">{followerCount}</span> <span className="text-muted-foreground">Followers</span>
+                  <span className="font-bold text-foreground">{followerCount}</span> <span className="text-muted-foreground">{followerCount === 1 ? "Follower" : "Followers"}</span>
                 </div>
                 <div className="text-sm">
-                  <span className="font-bold text-foreground">{events.length}</span> <span className="text-muted-foreground">Events</span>
+                  <span className="font-bold text-foreground">{events.length}</span> <span className="text-muted-foreground">{events.length === 1 ? "Event" : "Events"}</span>
                 </div>
               </div>
             </div>

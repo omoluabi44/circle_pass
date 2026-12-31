@@ -250,29 +250,39 @@ export default function CheckoutPage() {
   } | null>(null);
   const [applyingDiscount, setApplyingDiscount] = useState(false);
   const [discountError, setDiscountError] = useState("");
+  const [codeBoxOpen, setCodeBoxOpen] = useState(false);
 
   // Custom checkout fields
   const [customFields, setCustomFields] = useState<any[]>([]);
   const [customFieldValues, setCustomFieldValues] = useState<Record<string, string>>({});
 
   const handleApplyDiscount = async () => {
-    if (!discountCode.trim() || !event) return;
+    const raw = discountCode.trim();
+    if (!raw || !event) return;
     setApplyingDiscount(true);
     setDiscountError("");
     try {
       const buyerEmail = (session?.user?.email || guestData.email || '').trim();
-      const validateUrl = `${API_URL}/events/${event.id}/discounts/validate/?code=${encodeURIComponent(discountCode)}${buyerEmail ? `&email=${encodeURIComponent(buyerEmail)}` : ''}`;
+      const validateUrl = `${API_URL}/events/${event.id}/discounts/validate/?code=${encodeURIComponent(raw)}${buyerEmail ? `&email=${encodeURIComponent(buyerEmail)}` : ''}`;
       const res = await fetch(validateUrl);
       const data = await res.json();
-      if (!res.ok) throw new Error(data.error || "Invalid discount code.");
-      setAppliedDiscount({
-        code: data.code,
-        type: data.type,
-        value: data.value,
-        ticket_type_ids: data.ticket_type_ids || [],
-      });
+      if (!res.ok) throw new Error(data.error || "That code is not valid.");
+      if (data.referral) {
+        // Promoter/referral code: tracks who shared the event, no price change.
+        setAppliedDiscount(null);
+        setReferralCode(data.code);
+        setDiscountCode(data.code);
+      } else {
+        setAppliedDiscount({
+          code: data.code,
+          type: data.type,
+          value: data.value,
+          ticket_type_ids: data.ticket_type_ids || [],
+        });
+        setReferralCode("");
+      }
     } catch (e: any) {
-      setDiscountError(e.message || "Failed to apply discount.");
+      setDiscountError(e.message || "That code is not valid.");
       setAppliedDiscount(null);
     } finally {
       setApplyingDiscount(false);
@@ -1092,7 +1102,7 @@ export default function CheckoutPage() {
                     >
                       {event?.ticket_types?.map((tt: any) => (
                         <option key={tt.id} value={tt.id}>
-                          {String(tt.tier && tt.tier !== "CUSTOM" ? tt.tier : (tt.name || tt.tier || "TICKET")).replace(/_/g, " ").trim().toUpperCase()} - {tt.price === 0 ? "Free" : `₦${(tt.price / 100).toLocaleString()}`}
+                          {String(tt.name || tt.tier || "TICKET").replace(/_/g, " ").trim().toUpperCase()} - {tt.price === 0 ? "Free" : `₦${(tt.price / 100).toLocaleString()}`}
                         </option>
                       ))}
                     </select>
@@ -1387,7 +1397,7 @@ export default function CheckoutPage() {
                       <div className="flex-1">
                         <div className="flex items-center gap-2 mb-1">
                           <h4 className="font-semibold text-foreground uppercase">
-                            {String(ticket.tier && ticket.tier !== "CUSTOM" ? ticket.tier : (ticket.name || ticket.tier || "TICKET")).replace(/_/g, " ").trim().toUpperCase()}
+                            {String(ticket.name || ticket.tier || "TICKET").replace(/_/g, " ").trim().toUpperCase()}
                           </h4>
                           {isReservedTicket && (
                             <span className="px-2 py-0.5 text-xs font-bold bg-primary/10 text-primary rounded-full">
@@ -1663,53 +1673,71 @@ export default function CheckoutPage() {
                 ))}
               </div>
               <div className="mb-6">
-                <div className="flex items-center gap-2">
-                  <input
-                    type="text"
-                    placeholder="Promo Code"
-                    value={discountCode}
-                    onChange={(e) => setDiscountCode(e.target.value)}
-                    disabled={!!appliedDiscount || applyingDiscount}
-                    className="flex-1 px-4 py-2 text-sm rounded-lg border border-border bg-background outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all disabled:opacity-50"
-                  />
-                  {!appliedDiscount ? (
+                {appliedDiscount || referralCode ? (
+                  <div className="flex items-center justify-between gap-3 rounded-xl border border-success/30 bg-success/5 px-4 py-3">
+                    <div className="text-sm">
+                      <p className="font-medium text-foreground">Code {appliedDiscount?.code || referralCode} applied</p>
+                      {appliedDiscount && discountAmount > 0 && (
+                        <p className="text-xs text-success mt-0.5">
+                          {appliedDiscount.type === "PERCENTAGE"
+                            ? `${appliedDiscount.value}% off`
+                            : `${formatNaira(appliedDiscount.value)} off`}
+                        </p>
+                      )}
+                      {!appliedDiscount && (
+                        <p className="text-xs text-muted-foreground mt-0.5">
+                          Tracks who shared this event. It does not change the price.
+                        </p>
+                      )}
+                    </div>
                     <button
-                      onClick={handleApplyDiscount}
-                      disabled={applyingDiscount || !discountCode.trim()}
-                      className="px-4 py-2 bg-secondary text-secondary-foreground text-sm font-medium rounded-lg hover:bg-secondary/80 transition-colors disabled:opacity-50"
-                    >
-                      {applyingDiscount ? "..." : "Apply"}
-                    </button>
-                  ) : (
-                    <button
-                      onClick={() => { setAppliedDiscount(null); setDiscountCode(""); }}
-                      className="px-4 py-2 bg-destructive/10 text-destructive text-sm font-medium rounded-lg hover:bg-destructive/20 transition-colors"
+                      type="button"
+                      onClick={() => {
+                        setAppliedDiscount(null);
+                        setReferralCode("");
+                        setDiscountCode("");
+                        setDiscountError("");
+                      }}
+                      className="text-xs font-medium text-destructive hover:underline"
                     >
                       Remove
                     </button>
-                  )}
-                </div>
-                {discountError && <p className="text-destructive text-xs mt-1.5">{discountError}</p>}
-                {appliedDiscount && <p className="text-success text-xs mt-1.5 font-medium">Promo code {appliedDiscount.code} applied!</p>}
-              </div>
-
-              <div className="mb-6">
-                <label className="block text-xs font-medium text-muted-foreground mb-1.5">
-                  Referral Code (optional)
-                </label>
-                <input
-                  type="text"
-                  placeholder="Enter referral code"
-                  value={referralCode}
-                  onChange={(e) =>
-                    setReferralCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))
-                  }
-                  maxLength={50}
-                  className="w-full px-4 py-2 text-sm rounded-lg border border-border bg-background outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all"
-                />
-                <p className="text-xs text-muted-foreground mt-1.5">
-                  Referral codes only track who shared the event. They don't change the price. You can still use a promo code above.
-                </p>
+                  </div>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setCodeBoxOpen((open) => !open)}
+                      className="text-sm font-medium text-primary hover:underline underline-offset-2"
+                    >
+                      Have a code?
+                    </button>
+                    {codeBoxOpen && (
+                      <div className="mt-3">
+                        <div className="flex items-center gap-2">
+                          <input
+                            type="text"
+                            placeholder="Discount or promoter code"
+                            value={discountCode}
+                            onChange={(e) => setDiscountCode(e.target.value)}
+                            disabled={applyingDiscount}
+                            maxLength={50}
+                            className="flex-1 px-4 py-2 text-sm rounded-lg border border-border bg-background outline-none focus:border-primary focus:ring-1 focus:ring-primary transition-all disabled:opacity-50"
+                          />
+                          <button
+                            type="button"
+                            onClick={handleApplyDiscount}
+                            disabled={applyingDiscount || !discountCode.trim()}
+                            className="px-4 py-2 bg-secondary text-secondary-foreground text-sm font-medium rounded-lg hover:bg-secondary/80 transition-colors disabled:opacity-50"
+                          >
+                            {applyingDiscount ? "..." : "Apply"}
+                          </button>
+                        </div>
+                        {discountError && <p className="text-destructive text-xs mt-1.5">{discountError}</p>}
+                      </div>
+                    )}
+                  </>
+                )}
               </div>
 
               <div className="space-y-3 mb-6">

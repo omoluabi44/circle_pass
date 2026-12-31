@@ -179,7 +179,8 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
               const sold = tiers.reduce((s: number, t: any) => s + (t.quantity_sold || 0), 0);
               return cap > 0 && sold > 0 && sold < cap && sold / cap >= 0.8;
             })(),
-            status: isPast ? 'past' : 'upcoming'
+            status: isPast ? 'past' : 'upcoming',
+            isLive: !isPast && new Date(e.start_time) <= new Date(),
           };
         });
 
@@ -250,9 +251,12 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
       }
       return true;
     })
-    .sort((a, b) =>
-      activeTab === "past" ? b.startTime - a.startTime : a.startTime - b.startTime
-    )
+    .sort((a, b) => {
+      if (activeTab === "past") return b.startTime - a.startTime;
+      // Events happening right now stay at the top of Upcoming.
+      if (Boolean(a.isLive) !== Boolean(b.isLive)) return a.isLive ? -1 : 1;
+      return a.startTime - b.startTime;
+    })
     .slice(0, limit || undefined);
 
   const activeCategoryLabel =
@@ -460,6 +464,12 @@ export function DiscoverySection({ limit, searchParams }: DiscoverySectionProps)
                       {activeTab === "past" && (
                         <div className="bg-muted-foreground text-white text-[9px] font-bold px-2 py-0.5 rounded-md mb-2.5 inline-block tracking-wider">
                           ENDED
+                        </div>
+                      )}
+                      {event.isLive && activeTab !== "past" && (
+                        <div className="bg-success text-white text-[9px] font-bold px-2 py-0.5 rounded-md mb-2.5 inline-flex items-center gap-1 tracking-wider">
+                          <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                          HAPPENING NOW
                         </div>
                       )}
                       {event.almostSoldOut && activeTab !== "past" && (

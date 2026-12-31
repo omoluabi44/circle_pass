@@ -37,6 +37,8 @@ export default function MyTicketsPage() {
           const now = new Date();
           const mapped = results.map((t: any) => {
             const startDate = new Date(t.event_start_time);
+            const endDate = t.event_end_time ? new Date(t.event_end_time) : startDate;
+            const isLive = startDate <= now && now < endDate;
             return {
               id: t.id,
               orderId: t.order_id ?? t.id,
@@ -48,7 +50,9 @@ export default function MyTicketsPage() {
               attendeeName: t.attendee_name || "",
               status: t.status,
               image: t.event_image,
-              isPast: startDate < now,
+              isPast: endDate < now,
+              isLive,
+              eventStart: t.event_start_time,
               qr_token: t.qr_token
             };
           });
@@ -86,7 +90,13 @@ export default function MyTicketsPage() {
     }
   };
 
-  const displayedTickets = tickets.filter(t => activeTab === "upcoming" ? !t.isPast : t.isPast);
+  const displayedTickets = tickets
+    .filter(t => activeTab === "upcoming" ? !t.isPast : t.isPast)
+    .sort((a: any, b: any) => {
+      if (activeTab === "past") return 0;
+      if (Boolean(a.isLive) !== Boolean(b.isLive)) return a.isLive ? -1 : 1;
+      return new Date(a.eventStart || 0).getTime() - new Date(b.eventStart || 0).getTime();
+    });
 
   // Group tickets from the same order so a group purchase shows as one card.
   const groupedOrders: Array<{ key: string; tickets: any[] }> = [];
@@ -162,6 +172,12 @@ export default function MyTicketsPage() {
                   <div className="absolute top-3 left-3 bg-background/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-border/50 text-xs font-bold text-foreground">
                     {first.date}
                   </div>
+                  {first.isLive && (
+                    <div className="absolute top-3 right-3 bg-success text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 tracking-wide">
+                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
+                      HAPPENING NOW
+                    </div>
+                  )}
                 </div>
                 <div className="p-5 flex-1 flex flex-col">
                   <div className="flex justify-between items-start gap-2 mb-2">

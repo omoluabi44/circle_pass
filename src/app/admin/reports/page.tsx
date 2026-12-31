@@ -80,7 +80,7 @@ export default function AdminMoneyReportsPage() {
       <header className="flex flex-col md:flex-row md:items-end md:justify-between gap-4">
         <div>
           <h1 className="text-3xl font-bold text-foreground">Money Reports</h1>
-          <p className="text-muted-foreground mt-1">Revenue, CirclePass fees, refunds and payouts by day, week or month in Lagos time, matching Nomba settlements.</p>
+          <p className="text-muted-foreground mt-1">Revenue, CirclePass fees, refunds and payouts by day, week or month in Lagos time, matching gateway settlements.</p>
         </div>
         <button
           type="button"

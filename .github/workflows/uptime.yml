@@ -1,0 +1,53 @@
+name: Uptime monitor
+
+on:
+  schedule:
+    - cron: '*/5 * * * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  issues: write
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check website and API health
+        id: probe
+        run: |
+          site=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 https://www.thecirclepass.com || echo 000)
+          api=$(curl -s -o /dev/null -w '%{http_code}' --max-time 25 https://api.thecirclepass.com/api/health/ || echo 000)
+          echo "site=$site api=$api"
+          echo "site=$site" >> "$GITHUB_OUTPUT"
+          echo "api=$api" >> "$GITHUB_OUTPUT"
+          if [ "$site" != "200" ] || [ "$api" != "200" ]; then
+            echo "CirclePass is not healthy: website=$site api=$api"
+            exit 1
+          fi
+
+      - name: Open or update alert issue
+        if: failure()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          body="Uptime check failed at $(date -u). Website HTTP: ${{ steps.probe.outputs.site }}, API health HTTP: ${{ steps.probe.outputs.api }}."
+          existing=$(gh issue list --state open --search 'Uptime alert in:title' --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "$body"
+          else
+            gh issue create --title "Uptime alert: CirclePass unreachable" --body "$body"
+          fi
+
+      - name: Close alert when recovered
+        if: success()
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          existing=$(gh issue list --state open --search 'Uptime alert in:title' --json number --jq '.[0].number' 2>/dev/null || true)
+          if [ -n "$existing" ]; then
+            gh issue comment "$existing" --body "Recovered at $(date -u). Website and API health returned HTTP 200."
+            gh issue close "$existing"
+          fi

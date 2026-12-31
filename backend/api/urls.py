@@ -10,6 +10,7 @@ from .views_waitlist import (
 )
 from .views_checkout import CheckoutView
 from .views_email import EmailUnsubscribeView, EmailCheckView
+from .views_health import HealthView
 from .views_payment import (
     PaystackWebhookView, NombaWebhookView, PaymentVerifyView,
     ReconcilePaymentsView, AdminPaymentGatewayView,
@@ -150,6 +151,7 @@ router.register(r'tickets', TicketViewSet, basename='tickets')
 router.register(r'support-tickets', SupportTicketViewSet, basename='support-tickets')
 
 urlpatterns = [
+    path('health/', HealthView.as_view(), name='health'),
     # ------------------------------------------------------------------
     # Explicit ticket routes MUST be declared before the router include.
     # DefaultRouter generates `tickets/<pk>/`, which would otherwise

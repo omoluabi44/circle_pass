@@ -1167,3 +1167,82 @@ def release_promoter_commissions_task():
 def process_promoter_auto_payouts():
     from api.views_promoters import process_due_promoter_payouts
     return process_due_promoter_payouts()
+
+
+@shared_task
+def check_published_event_checkout():
+    """Hourly guard: every published event must open in checkout lookup.
+
+    Exercises the real public event list endpoint (the one checkout calls) as
+    a guest, an attendee, another organiser and an admin. If any fails, alert
+    admins once every 6 hours instead of waiting for a buyer to report it.
+    """
+    from django.contrib.auth import get_user_model
+    from django.core.cache import cache
+    from django.core.mail import send_mail
+    from django.conf import settings
+    from rest_framework.test import APIClient
+    from core.models import Event, Notification, EmailLog
+
+    events = list(Event.objects.filter(
+        status__in=['PUBLISHED', 'LIVE'], is_hidden=False,
+    ).values('id', 'slug', 'title'))
+    if not events:
+        return {'checked': 0, 'failed': []}
+
+    User = get_user_model()
+    attendees = list(User.objects.filter(role='ATTENDEE', is_active=True)[:1])
+    organisers = list(User.objects.filter(role='ORGANIZER', is_active=True)[:1])
+    admins = list(User.objects.filter(role='ADMIN', is_active=True)[:3])
+
+    clients = [('guest', APIClient())]
+    for label, users in (('attendee', attendees), ('organiser', organisers), ('admin', admins[:1])):
+        for user in users:
+            c = APIClient()
+            c.force_authenticate(user=user)
+            clients.append((f'{label}:{user.pk}', c))
+
+    failures = []
+    for ev in events:
+        slug = ev['slug']
+        for label, client in clients:
+            try:
+                res = client.get('/api/events/', {'slug': slug, 'public': 'true'})
+                data = res.json() if res.status_code == 200 else None
+                rows = data.get('results', data) if isinstance(data, dict) else data
+                ids = [row.get('id') for row in rows] if isinstance(rows, list) else []
+                if res.status_code != 200 or ev['id'] not in ids:
+                    failures.append({
+                        'event_id': ev['id'], 'slug': slug, 'title': ev['title'],
+                        'as': label, 'status': res.status_code,
+                    })
+            except Exception as exc:
+                failures.append({
+                    'event_id': ev['id'], 'slug': slug, 'title': ev['title'],
+                    'as': label, 'error': str(exc)[:200],
+                })
+    if failures:
+        lock_key = 'checkout_health_alert_lock'
+        if not cache.get(lock_key):
+            cache.set(lock_key, True, 6 * 60 * 60)
+            summary = '; '.join(
+                f"{f.get('slug')} ({f.get('as')}: {f.get('status') or f.get('error')})"
+                for f in failures[:10]
+            )
+            for admin in admins:
+                Notification.objects.create(
+                    user=admin,
+                    type='SYSTEM',
+                    title='Checkout check failed for some events',
+                    message=summary[:2000],
+                )
+            recipients = [u.email for u in admins if getattr(u, 'email', '')]
+            if recipients:
+                subject = 'CirclePass alert: checkout lookup failing'
+                body = f'These published events could not be found by checkout:\n\n{summary}'
+                try:
+                    send_mail(subject, body, settings.DEFAULT_FROM_EMAIL, recipients, fail_silently=True)
+                    EmailLog.objects.create(recipient=', '.join(recipients), subject=subject, status='Sent')
+                except Exception:
+                    pass
+    return {'checked': len(events), 'failed': failures}

@@ -142,7 +142,19 @@ class EventDiscountValidateView(APIView):
         try:
             discount = Discount.objects.get(event_id=event_id, code=code)
         except Discount.DoesNotExist:
-            return Response({'error': 'Invalid discount code'}, status=404)
+            # One code box at checkout: accept a promoter/referral code too.
+            # These track who shared the event and do not change the price.
+            from api.views_checkout import canonical_referral_code
+            referral_code = canonical_referral_code(Event.objects.filter(pk=event_id).first(), code)
+            if referral_code:
+                return Response({
+                    'code': referral_code,
+                    'type': 'REFERRAL',
+                    'value': 0,
+                    'ticket_type_ids': [],
+                    'referral': True,
+                })
+            return Response({'error': 'Invalid code'}, status=404)
             
         if not discount.is_active:
             return Response({'error': 'This discount code is inactive'}, status=400)

@@ -90,7 +90,7 @@ export default function AdminPromotersPage() {
       <header>
         <h1 className="text-2xl sm:text-3xl font-bold">Promoters</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Oversight of promoter programmes, commissions and Nomba payouts across all organisers.
+          Oversight of promoter programmes, commissions and Paystack payouts across all organisers.
         </p>
       </header>
 

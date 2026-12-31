@@ -87,7 +87,7 @@ export default function PrivacyPolicyPage() {
             </p>
             <p>
               We share buyer payment data with our payment processor,{" "}
-              <strong className="text-foreground">Nomba</strong>, to process
+              <strong className="text-foreground">Paystack</strong>, to process
               ticket payments securely. We may also share relevant information
               with event organisers, other technology providers, and
               authorities where required or permitted by law. Organisers may

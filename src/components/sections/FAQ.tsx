@@ -23,7 +23,7 @@ export function FAQ() {
     },
     {
       q: "What payment methods are supported?",
-      a: "Payments are processed securely by Nomba, with card, bank transfer and USSD options."
+      a: "Payments are processed securely by Paystack, with card, bank transfer and USSD options."
     },
     {
       q: "How does event check-in work?",
