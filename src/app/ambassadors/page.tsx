@@ -1,68 +1,90 @@
+import type { Metadata } from "next";
 import Link from "next/link";
-import { ArrowRight, Handshake, Megaphone, Wallet } from "lucide-react";
 
-export const metadata = {
+export const metadata: Metadata = {
   title: "Ambassador Programme | CirclePass",
   description: "Introduce organisers to CirclePass and earn rewards as a CirclePass Ambassador.",
 };
 
+const STATES = ["Lagos", "Abia", "Adamawa", "Akwa Ibom", "Anambra", "Bauchi", "Bayelsa", "Benue", "Borno", "Cross River", "Delta", "Ebonyi", "Edo", "Ekiti", "Enugu", "FCT Abuja", "Gombe", "Imo", "Jigawa", "Kaduna", "Kano", "Katsina", "Kebbi", "Kogi", "Kwara", "Nasarawa", "Niger", "Ogun", "Ondo", "Osun", "Oyo", "Plateau", "Rivers", "Sokoto", "Taraba", "Yobe", "Zamfara"];
+
 export default function AmbassadorsPage() {
   return (
-    <main className="min-h-screen bg-background">
-      <section className="bg-primary text-primary-foreground py-20 px-4">
-        <div className="max-w-4xl mx-auto text-center space-y-5">
-          <p className="text-xs font-bold uppercase tracking-[0.2em] text-white/80">CirclePass Ambassadors</p>
-          <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight">Bring organisers to CirclePass and earn</h1>
-          <p className="text-base md:text-lg text-white/85 max-w-2xl mx-auto">
-            Know event organisers who should be selling tickets on CirclePass? Introduce them, help them get set up and earn a reward when their events go live.
-          </p>
-          <div className="flex flex-wrap justify-center gap-3 pt-2">
-            <a
-              href="mailto:info@thecirclepass.com?subject=Ambassador%20programme%20application"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-primary font-bold hover:bg-[#EEEBFB] transition-colors"
-            >
-              Apply to become an ambassador <ArrowRight className="w-4 h-4" />
-            </a>
-            <Link
-              href="/ambassador-terms"
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/40 text-white font-bold hover:bg-white/10 transition-colors"
-            >
-              Read ambassador terms
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      <section className="max-w-5xl mx-auto px-4 py-16 grid grid-cols-1 md:grid-cols-3 gap-6">
-        {[
-          { icon: Handshake, title: "Introduce organisers", text: "Share your ambassador link with organisers you know. When they sign up and publish events, they are linked to you." },
-          { icon: Megaphone, title: "Help them launch", text: "Support your organisers with setting up their event page, flyers and ticket tiers so their first event sells." },
-          { icon: Wallet, title: "Earn rewards", text: "Rewards are tracked on your ambassador dashboard and paid through the CirclePass payout engine once confirmed." },
-        ].map(({ icon: Icon, title, text }) => (
-          <div key={title} className="rounded-2xl border border-border bg-card p-6 space-y-3">
-            <div className="w-11 h-11 rounded-xl bg-primary/10 text-primary flex items-center justify-center">
-              <Icon className="w-5 h-5" />
+    <div className="cp-public">
+      <main tabIndex={-1} className="pgin">
+        <section className="w" style={{ paddingBlock: "clamp(40px,6vw,84px) 90px" }}>
+          <div className="two" style={{ gridTemplateColumns: "repeat(auto-fit,minmax(min(100%,360px),1fr))", gap: "clamp(32px,6vw,96px)" }}>
+            <div>
+              <h1 style={{ fontSize: "clamp(42px,5.6vw,80px)", letterSpacing: "-.052em", lineHeight: ".96" }}>
+                Bring organisers. Earn on every ticket.
+              </h1>
+              <p className="lead mt16">Introduce people who run events. You earn each time their tickets sell.</p>
+              <div className="ls mt32">
+                <div>
+                  <span className="gr">
+                    <h4>Starter</h4>
+                    <p className="mu sm">You earn ₦5 on every ₦1,000 of tickets.</p>
+                  </span>
+                </div>
+                <div>
+                  <span className="gr">
+                    <h4>Silver</h4>
+                    <p className="mu sm">You earn ₦6.25 on every ₦1,000 of tickets. Silver starts from ₦500,000 of tickets sold.</p>
+                  </span>
+                </div>
+              </div>
+              <p className="mu mt16">Withdraw any amount, any time. You do not have to be a student. Ambassadors earn on tickets, not votes.</p>
+              <p className="mt16">
+                <Link className="lk" href="/ambassador-terms">Read the ambassador terms</Link>
+              </p>
+              <p className="mt8">
+                <Link className="lk" href="/login">Already approved? Sign in to your account</Link>
+              </p>
             </div>
-            <h2 className="text-lg font-bold text-foreground">{title}</h2>
-            <p className="text-sm text-muted-foreground leading-relaxed">{text}</p>
-          </div>
-        ))}
-      </section>
 
-      <section className="max-w-3xl mx-auto px-4 pb-20 text-center space-y-4">
-        <h2 className="text-2xl font-bold text-foreground">Already an ambassador?</h2>
-        <p className="text-sm text-muted-foreground">
-          Sign in to see your referrals and rewards. New ambassadors can apply by email and the CirclePass team will set up your account.
-        </p>
-        <div className="flex flex-wrap justify-center gap-3">
-          <Link href="/login" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-primary text-primary-foreground font-bold hover:bg-primary/90 transition-colors">
-            Sign in <ArrowRight className="w-4 h-4" />
-          </Link>
-          <Link href="/ambassador-terms" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-border font-bold text-foreground hover:bg-secondary transition-colors">
-            Ambassador terms
-          </Link>
-        </div>
-      </section>
-    </main>
+            <div className="bx" style={{ borderRadius: 30, padding: "clamp(22px,3vw,36px)" }}>
+              <h2 style={{ fontSize: 28 }}>Become an ambassador</h2>
+              <p className="mu sm mt8">Applications are sent to the CirclePass team by email. We reply with the next step.</p>
+              <form
+                className="col g16 mt24"
+                action="mailto:info@thecirclepass.com"
+                method="post"
+                encType="text/plain"
+              >
+                <label className="f">
+                  <span>Full name</span>
+                  <input className="in" name="Full name" placeholder="Your full name" required />
+                </label>
+                <label className="f">
+                  <span>School or work</span>
+                  <input className="in" name="School or work" placeholder="School, workplace or “Not a student”" />
+                </label>
+                <div className="g2 st">
+                  <label className="f">
+                    <span>State</span>
+                    <select className="in" name="State" defaultValue="Lagos">
+                      {STATES.map((state) => <option key={state}>{state}</option>)}
+                    </select>
+                  </label>
+                  <label className="f">
+                    <span>Phone number</span>
+                    <input className="in" name="Phone" inputMode="tel" placeholder="080..." required />
+                  </label>
+                </div>
+                <label className="f">
+                  <span>Email</span>
+                  <input className="in" name="Email" type="email" placeholder="you@email.com" required />
+                </label>
+                <label className="row" style={{ alignItems: "flex-start", gap: 10 }}>
+                  <input type="checkbox" name="Age" required />
+                  <span className="sm"><b>I am 18 or older</b><span className="mu sm" style={{ display: "block" }}>I agree to the <Link href="/ambassador-terms" style={{ color: "var(--in)", fontWeight: 600 }}>ambassador terms</Link>.</span></span>
+                </label>
+                <button type="submit" className="bt lg fw">Send application</button>
+              </form>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
   );
 }

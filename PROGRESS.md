@@ -144,3 +144,8 @@ Still to do in Step 5:
 ### Step 5 follow-up ? PassControl & Event Insights
 - Rebuilt the PassControl page chrome (`/organizer/passcontrol`) in the design: header, event picker, design tabs (QR scanner, Find by name, Team) and side Live Feed while keeping the existing working QRScanner, ManualSearch, TeamManagement and LiveFeed components.
 - Rebuilt the organiser Event Insights page (`/organizer/analytics`) in the design: 7 days / 30 days / All time selector, real metrics cards, real revenue bar chart with tooltips, top performing events list, error/loading states and correct ? formatting.
+
+
+### Step 5 follow-up ? Ambassadors public page
+- Rebuilt `/ambassadors` in the new design: hero, Starter/Silver rates, terms link, approved-ambassador sign-in link, and application form that sends the application to info@thecirclepass.com (existing programme email) with name, school/work, state, phone, email, 18+ and terms agreement.
+- Backend ambassador application inbox/dashboard does not exist yet in the project; the page keeps the existing email application route rather than faking an admin inbox. Ambassador own dashboard still needs the backend/admin part before it can be built for real.
