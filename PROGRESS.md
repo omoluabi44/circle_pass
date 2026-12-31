@@ -194,3 +194,8 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Settings, Interest list & Sold out list headers
 - Updated per-event Settings, Interest list and Sold out list pages to design headers/cards/status tags and buttons; existing working form, save, pre-sale list and waitlist logic preserved.
+
+
+### Step 5 follow-up ? Marketing & Audience headers/tabs
+- Updated Marketing header and tabs to the design: design title/subtitle, design New campaign/New template buttons and design tabs; email-only logic preserved.
+- Updated Audience header and tabs to the design: design title/subtitle, design Export CSV button and design Attendees/Orders/Followers tabs; search, tables and exports preserved.

@@ -295,52 +295,22 @@ export default function AttendeesDashboard() {
   };
 
   return (
-    <div className="p-8 max-w-6xl mx-auto flex flex-col min-h-screen">
-      <header className="flex justify-between items-center mb-8">
+    <div className="flex flex-col">
+      <header className="row sb wrap" style={{ marginBottom: 24 }}>
         <div>
-          <h1 className="text-3xl font-bold text-foreground">Audience</h1>
-          <p className="text-muted-foreground mt-1 text-sm">
-            Every ticket sold across all your events, in one place.
-          </p>
+          <h1>Audience</h1>
+          <p className="mu mt4">Every ticket sold across all your events, in one place.</p>
         </div>
-        <button onClick={handleExport} className="flex items-center gap-2 bg-secondary hover:bg-secondary/80 text-foreground border border-border px-5 py-2.5 rounded-lg font-medium transition-colors">
-          <Download className="w-5 h-5" />
+        <button onClick={handleExport} className="bt w2 s">
+          <Download className="h-[18px] w-[18px]" />
           {activeTab === "orders" ? "Download CSV" : "Export CSV"}
         </button>
       </header>
 
-      <div className="flex gap-4 mb-6">
-        <button
-          onClick={() => setActiveTab("attendees")}
-          className={`px-6 py-2.5 rounded-full font-bold transition-all ${
-            activeTab === "attendees"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
-          }`}
-        >
-          Attendees
-        </button>
-        <button
-          onClick={() => setActiveTab("orders")}
-          className={`inline-flex items-center gap-2 px-6 py-2.5 rounded-full font-bold transition-all ${
-            activeTab === "orders"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
-          }`}
-        >
-          <ShoppingBag className="w-4 h-4" />
-          Orders
-        </button>
-        <button
-          onClick={() => setActiveTab("followers")}
-          className={`px-6 py-2.5 rounded-full font-bold transition-all ${
-            activeTab === "followers"
-              ? "bg-primary text-primary-foreground shadow-sm"
-              : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
-          }`}
-        >
-          Followers
-        </button>
+      <div className="tabs" style={{ marginBottom: 20 }}>
+        <button type="button" onClick={() => setActiveTab("attendees")} className={activeTab === "attendees" ? "on" : ""}>Attendees</button>
+        <button type="button" onClick={() => setActiveTab("orders")} className={activeTab === "orders" ? "on" : ""}>Orders</button>
+        <button type="button" onClick={() => setActiveTab("followers")} className={activeTab === "followers" ? "on" : ""}>Followers</button>
       </div>
 
       <div className="bg-background border border-border rounded-xl shadow-sm flex flex-col flex-1 mb-8 overflow-hidden">

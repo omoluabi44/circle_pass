@@ -419,21 +419,15 @@ export default function OrganizerMarketingPage() {
   ];
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-6xl mx-auto">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Marketing</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Reach buyers, interest lists and followers by email.
-          </p>
+          <h1>Marketing</h1>
+          <p className="mu mt4">Reach buyers, interest lists and followers by email.</p>
         </div>
         {tab === "campaigns" && (
-          <button
-            type="button"
-            onClick={openNewCampaign}
-            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 flex items-center gap-2"
-          >
-            <Plus className="w-4 h-4" /> New campaign
+          <button type="button" onClick={openNewCampaign} className="bt">
+            <Plus className="h-[18px] w-[18px]" /> New campaign
           </button>
         )}
         {tab === "templates" && (
@@ -444,24 +438,22 @@ export default function OrganizerMarketingPage() {
               setTemplateForm({ name: "", channel: "EMAIL", subject: "", body: "" });
               setTemplateOpen(true);
             }}
-            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 flex items-center gap-2"
+            className="bt"
           >
-            <Plus className="w-4 h-4" /> New template
+            <Plus className="h-[18px] w-[18px]" /> New template
           </button>
         )}
       </div>
 
-      <div className="flex flex-wrap gap-2 border-b border-border pb-2">
+      <div className="tabs" style={{ marginBottom: 20 }}>
         {tabs.map(({ key, label, icon: Icon }) => (
           <button
             key={key}
             type="button"
             onClick={() => setTab(key)}
-            className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-bold transition ${
-              tab === key ? "bg-primary text-primary-foreground" : "text-muted-foreground hover:bg-secondary"
-            }`}
+            className={tab === key ? "on" : ""}
           >
-            <Icon className="w-4 h-4" /> {label}
+            <Icon className="h-4 w-4" style={{ marginRight: 6 }} /> {label}
           </button>
         ))}
       </div>
