@@ -159,3 +159,8 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Marketing email-only cleanup
 - Updated the Marketing page copy and campaign/template channel selectors to Email only, matching the design rule that marketing goes by email. Removed WhatsApp/SMS channel options and relabelled the contact consent checkbox to updates.
+
+
+### Step 5 follow-up ? Create/Edit event page frame & Wallet header
+- Updated the Create/Edit event page frame to the design look: My events back link, design heading/subtitle and the form sections inside a design `.bx` card. The full existing form fields, validation, drafts, copy-from-event, line-up builder, ticket types and settings logic are unchanged and still work.
+- Updated the Wallet page header to the design: ?Wallet? title, subtitle and Withdraw button; the full existing wallet cards, transactions, bank accounts, payout modal and history remain working below.

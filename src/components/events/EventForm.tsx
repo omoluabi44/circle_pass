@@ -981,15 +981,15 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
   };
 
   return (
-    <div className="p-8 max-w-4xl mx-auto flex flex-col min-h-screen">
-      <Link href="/organizer/events" className="text-muted-foreground hover:text-muted-foreground flex items-center gap-2 mb-6 w-fit font-medium transition">
-        <ArrowLeft className="w-4 h-4" />
-        Back to Events
+    <div className="max-w-4xl mx-auto" style={{ paddingBottom: 60 }}>
+      <Link href="/organizer/events" className="back mb-4">
+        <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        My events
       </Link>
-      
+
       <header className="mb-8">
-        <h1 className="text-3xl font-bold text-foreground">{eventId ? "Edit Event" : "Create Event"}</h1>
-        <p className="text-muted-foreground mt-2">Fill in the details below to draft or publish your new event.</p>
+        <h1>{eventId ? "Edit event" : "Create event"}</h1>
+        <p className="mu mt8">Fill in the details below to draft or publish your event.</p>
       </header>
 
       {!eventId && organizerEvents.length > 0 && (
@@ -1161,7 +1161,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
         </div>
       )}
 
-      <div className="space-y-8 bg-background p-8 rounded-xl shadow-sm border border-border">
+      <div className="space-y-8 bx">
         
         {/* Basic Info */}
         <section>

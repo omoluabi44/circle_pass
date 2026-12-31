@@ -330,19 +330,19 @@ export default function WalletPage() {
   const mismatchedAccounts = bankAccounts.filter(a => a.name_matches_organizer === false);
 
   return (
-    <div className="p-6 md:p-8 max-w-5xl mx-auto">
+    <div className="max-w-5xl mx-auto">
 
       {/* Header */}
-      <header className="flex justify-between items-center mb-8">
+      <header className="row sb wrap" style={{ marginBottom: 28 }}>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Earnings</h1>
-          <p className="text-muted-foreground text-sm mt-0.5">Manage your wallet and request payouts.</p>
+          <h1>Wallet</h1>
+          <p className="mu mt4">Money from your tickets &amp; votes. Send it to your bank whenever you want.</p>
         </div>
         <button
           onClick={openModal}
-          className="flex items-center gap-2 bg-primary hover:bg-primary/90 text-white px-5 py-2.5 rounded-lg font-medium transition-colors text-sm"
+          className="bt"
         >
-          <Wallet className="w-4 h-4" /> Request Payout
+          <Wallet className="w-4 h-4" /> Withdraw
         </button>
       </header>
 
