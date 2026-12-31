@@ -168,3 +168,8 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Promoter Hub shell & overview
 - Rebuilt Promoter Hub layout and overview (`/dashboard/promoter`) in the design: heading, design tabs (Overview, My events, My links, Sales & commissions, Payouts), earnings and sales stats cards, pending terms acceptance, and list links to every promoter area. Existing working logic and sub-pages preserved.
+
+
+### Step 5 follow-up ? Event Insights & event PassControl tabs
+- Rebuilt the per-event `/organizer/events/[id]/analytics` page in the design: real revenue, tickets sold, page views, checked-in cards, ticket tier sales bars and check-in progress.
+- Rebuilt the per-event `/organizer/events/[id]/passcontrol` page chrome in the design with tabs for QR scanner, Find ticket and Attendance by QR plus LiveFeed side panel; existing working check-in components preserved.
