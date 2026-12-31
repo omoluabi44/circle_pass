@@ -113,3 +113,8 @@ Not done in Step 4 (still needed before Step 4 can be signed off):
 ### Step 4 follow-up
 - Added **Send one to a friend** on My Tickets and the backend endpoint `POST /api/tickets/<id>/send-to-friend/` in `backend/api/views_ticket.py`. It requires sign-in, checks the ticket is unused and that the requester still owns at least two unused tickets in that order, rejects sending to your own email, rotates the QR token so the old code stops working, saves the friend's name/email, and sends the new pass email to the friend. My Tickets shows the button only for eligible tickets.
 - Verified `npx tsc --noEmit`, `npm run build` and Python compilation pass. Real end-to-end send-to-friend email delivery still needs a person to test with a paid/free ticket.
+
+
+### Step 4 follow-up 2 ? Order & receipt
+- Added `GET /api/orders/<id>/receipt/` (`MyOrderReceiptView` in `backend/api/views_ticket.py`) for the signed-in buyer or ticket holder. Returns event details, line items, subtotal, discount, service fee, total, payment provider/last4/channel/reference and tickets.
+- Added `/dashboard/orders/[id]` in the new design (Order receipt, page 058) with event summary, line items, fee, total, paid-with, Open my ticket, Save receipt (downloads a text receipt) and Get help. My Tickets cards now link to it with ?See order & receipt?.

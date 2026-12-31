@@ -6,6 +6,7 @@ from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from datetime import timedelta
+from zoneinfo import ZoneInfo
 
 from api.permissions import user_can_view_ticket
 from core.models import Order, Payment, Ticket
@@ -264,4 +265,104 @@ class SendTicketToFriendView(APIView):
         return Response({
             'detail': sent_message,
             'ticket': TicketSerializer(ticket, context={'request': request}).data,
+        })
+
+
+class MyOrderReceiptView(APIView):
+    """GET /api/orders/<pk>/receipt/ — the signed-in buyer's or attendee's receipt."""
+    permission_classes = [permissions.IsAuthenticated]
+
+    def get(self, request, pk):
+        order = get_object_or_404(
+            Order.objects.select_related('event', 'attendee__user', 'payment').prefetch_related('items__ticket_type', 'tickets__ticket_type'),
+            pk=pk,
+        )
+        user = request.user
+        user_email = (getattr(user, 'email', '') or '').strip().lower()
+        is_buyer = (
+            (order.attendee_id and order.attendee.user_id == user.id)
+            or (bool(user_email) and (order.guest_email or '').strip().lower() == user_email)
+        )
+        is_ticket_holder = bool(user_email) and order.tickets.filter(attendee_email__iexact=user_email).exists()
+        if not (is_buyer or is_ticket_holder):
+            return Response({'detail': 'You do not have access to this receipt.'}, status=status.HTTP_403_FORBIDDEN)
+
+        lagos = ZoneInfo('Africa/Lagos')
+        event = order.event
+        try:
+            payment = order.payment
+        except Payment.DoesNotExist:
+            payment = None
+
+        last4 = ''
+        channel = ''
+        if payment:
+            channel = (payment.channel or '').lower()
+            data = payment.provider_data if isinstance(payment.provider_data, dict) else {}
+            authz = data.get('authorization') if isinstance(data.get('authorization'), dict) else {}
+            if not authz:
+                inner = data.get('data') if isinstance(data.get('data'), dict) else {}
+                authz = inner.get('authorization') if isinstance(inner.get('authorization'), dict) else {}
+            last4 = str(authz.get('last4') or data.get('last4') or '')[-4:]
+
+        cover = None
+        if event.cover_image:
+            cover = str(event.cover_image)
+            if not cover.startswith(('http://', 'https://')):
+                if not cover.startswith('/'):
+                    cover = '/media/' + cover
+                cover = request.build_absolute_uri(cover)
+
+        start = event.start_time.astimezone(lagos) if event.start_time else None
+        items = []
+        for item in order.items.all():
+            items.append({
+                'name': item.ticket_type.name or item.ticket_type.tier,
+                'quantity': item.quantity,
+                'unit_price': item.unit_price,
+                'line_total': item.line_total,
+            })
+        tickets = [
+            {
+                'id': t.id,
+                'qr_token': t.qr_token,
+                'tier': t.ticket_type.name or t.ticket_type.tier,
+                'attendee_name': t.attendee_name,
+                'status': t.status,
+            }
+            for t in order.tickets.all()
+        ]
+
+        return Response({
+            'id': order.id,
+            'reference': payment.reference if payment else f'ORD-{order.id}',
+            'status': order.status,
+            'created_at': order.created_at.astimezone(lagos).isoformat() if order.created_at else None,
+            'date_label': start.strftime('%b %d, %Y - %I:%M %p') if start else '',
+            'event': {
+                'id': event.id,
+                'title': event.title,
+                'slug': event.slug,
+                'date': start.strftime('%a, %b %d, %Y') if start else '',
+                'time': start.strftime('%I:%M %p') if start else '',
+                'venue': 'Online event' if event.is_online else (
+                    getattr(getattr(event, 'venue', None), 'name', '') or event.location_name or 'Venue to be announced'
+                ),
+                'image': cover,
+            },
+            'items': items,
+            'subtotal': order.subtotal,
+            'discount_amount': order.discount_amount,
+            'fee_amount': order.fee_amount,
+            'total_amount': order.total_amount,
+            'buyer_email': order.guest_email or (order.attendee.user.email if order.attendee and order.attendee.user else ''),
+            'payment': {
+                'provider': (payment.provider or '').title() if payment else '',
+                'status': payment.status if payment else '',
+                'channel': channel,
+                'last4': last4,
+                'reference': payment.reference if payment else '',
+                'paid_at': payment.paid_at.astimezone(lagos).isoformat() if payment and payment.paid_at else None,
+            },
+            'tickets': tickets,
         })

@@ -123,7 +123,7 @@ admin_router.register(r'organizer-verifications', AdminOrganizerVerificationView
 admin_router.register(r'events', AdminEventViewSet, basename='admin-events')
 admin_router.register(r'payouts', AdminPayoutViewSet, basename='admin-payouts')
 
-from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView, SendTicketToFriendView
+from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView, SendTicketToFriendView, MyOrderReceiptView
 from .views_checkin import (
     CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView,
     SelfCheckInTokenView, SelfCheckInToggleView, SelfCheckInPublicView,
@@ -191,6 +191,7 @@ urlpatterns = [
 
     # Orders / Checkout
     path('orders/checkout/', CheckoutView.as_view(), name='orders_checkout'),
+    path('orders/<int:pk>/receipt/', MyOrderReceiptView.as_view(), name='my_order_receipt'),
     
     # Payments
     path('payments/paystack/webhook/', PaystackWebhookView.as_view(), name='payments_webhook'),

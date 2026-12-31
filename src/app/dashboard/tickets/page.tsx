@@ -252,6 +252,7 @@ export default function MyTicketsPage() {
                   >
                     {resendingOrder === String(ticket.orderId) ? "Sending…" : "Resend ticket"}
                   </button>
+                  <Link className="bt w2 s" href={`/dashboard/orders/${ticket.orderId}`}>See order &amp; receipt</Link>
                 </div>
                 {resend && (
                   <p className="c sm mt8" role="status" style={{ color: resend.ok ? "var(--ok)" : "var(--no)" }}>{resend.text}</p>
