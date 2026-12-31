@@ -134,3 +134,8 @@ Still to do in Step 5:
 ### Step 5 follow-up ? My events & event management tabs
 - Rebuilt `/organizer/events` in the new design: Coming / Drafts / Past tabs with counts, real event flyers, status, date/time/venue, sold/registered progress bars, Manage and Edit links, Duplicate event preserved, loading/empty states and Create event CTA.
 - Replaced the old event management header and tabs with the design back link and horizontal design tabs across the event pages (Overview, Edit, Tickets, Waitlist, Interest list, Attendees, Team, PassControl, Promotions, Private Access, Gallery, Analytics, Settings). All existing routes and page logic preserved.
+
+
+### Step 5 follow-up ? One event overview
+- Rebuilt `/organizer/events/[id]/overview` in the new design: event header with flyer/title/status, View page / Share sheet (copy link, WhatsApp, X, QR download, QR flyer), Edit event, Add co-host/scanner, Duplicate, Send meeting link, Pause/Resume sales, Sold out list toggle and End event.
+- Live stats cards: tickets sold of capacity with progress bar, real net sales from `/events/{id}/analytics/`, visits, days to go, and check-in progress. Manage-this-event tools grid links to Edit, Tickets, Attendees, Promotions, Announcements, Gallery, PassControl, Event Insights, Team, Sold out list, Private Access and Settings. Ticket tier bars and quick links included. Loading/error states added.
