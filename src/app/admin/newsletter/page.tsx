@@ -8,6 +8,7 @@ import {
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { formatLagosDateTime } from "@/lib/time";
+import { uploadToS3 } from "@/utils/s3Upload";
 
 type Subscriber = {
   id: number;
@@ -155,16 +156,8 @@ export default function AdminNewsletterPage() {
     setBannerUploading(true);
     setComposeMessage(null);
     try {
-      const presignRes = await fetch(`${API_URL}/upload/presigned-url/`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ filename: file.name, content_type: file.type, folder: "newsletter" }),
-      });
-      if (!presignRes.ok) throw new Error("Could not start upload.");
-      const { upload_url, public_url } = await presignRes.json();
-      const uploadRes = await fetch(upload_url, { method: "PUT", headers: { "Content-Type": file.type }, body: file });
-      if (!uploadRes.ok) throw new Error("Banner upload failed.");
-      setBannerUrl(public_url);
+      const bannerPublicUrl = await uploadToS3(file, "uploads", token);
+      setBannerUrl(bannerPublicUrl);
       setComposeMessage({ ok: true, text: "Banner uploaded. Preview it before sending." });
     } catch (err: any) {
       setComposeMessage({ ok: false, text: err?.message || "Banner upload failed." });

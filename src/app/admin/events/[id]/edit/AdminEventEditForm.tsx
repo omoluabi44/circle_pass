@@ -10,6 +10,7 @@ import {
 import { adminEditEvent, adminCreateTicketType, adminUpdateTicketType, adminDeleteTicketType } from '@/lib/api/admin';
 import { API_URL } from '@/lib/api/config';
 import { EventImage } from '@/components/ui/EventImage';
+import { uploadToS3 } from '@/utils/s3Upload';
 
 const TIER_OPTIONS = ['FREE', 'EARLY_BIRD', 'REGULAR', 'VIP', 'VVIP', 'CUSTOM'];
 const STATUS_OPTIONS = ['DRAFT', 'PUBLISHED', 'COMPLETED', 'CANCELLED'];
@@ -116,22 +117,8 @@ export default function AdminEventEditForm({ event, ticketTypes, allOrganizers, 
   const handleImageUpload = async (file: File) => {
     setImageUploading(true);
     try {
-      const presignRes = await fetch(`${API_URL}/upload/presigned-url/`, {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' },
-        body: JSON.stringify({ filename: file.name, content_type: file.type, folder: 'events' }),
-      });
-      if (!presignRes.ok) throw new Error('Failed to get upload URL');
-      const { upload_url, public_url } = await presignRes.json();
-
-      const uploadRes = await fetch(upload_url, {
-        method: 'PUT',
-        headers: { 'Content-Type': file.type },
-        body: file,
-      });
-      if (!uploadRes.ok) throw new Error('Failed to upload image');
-
-      setField('cover_image', public_url);
+      const coverImageUrl = await uploadToS3(file, 'event_covers', token);
+      setField('cover_image', coverImageUrl);
     } catch (e: any) {
       setError('Image upload failed: ' + e.message);
     } finally {

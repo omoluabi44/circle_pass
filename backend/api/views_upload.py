@@ -62,7 +62,7 @@ class PresignedUrlView(APIView):
         # Determine a prefix based on the user's role or request data if needed, defaulting to uploads
         # E.g. event_covers/ or organizer_logos/
         folder = request.data.get('folder', 'uploads')
-        if folder not in ['event_covers', 'organizer_logos', 'lineup_photos', 'gallery_media']:
+        if folder not in ['event_covers', 'organizer_logos', 'lineup_photos', 'gallery_media', 'newsletter']:
             folder = 'uploads'
             
         object_key = f"{folder}/{unique_filename}"
