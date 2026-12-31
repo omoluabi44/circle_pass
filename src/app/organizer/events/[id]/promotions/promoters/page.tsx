@@ -74,16 +74,19 @@ export default function PromotersOverviewPage() {
   ];
 
   return (
-    <div className="space-y-6">
-      <section className="bg-card border border-border rounded-2xl p-5 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <h2 className="text-lg font-bold text-foreground">Promoter programme</h2>
-          <p className="text-sm text-muted-foreground mt-1">
+    <div>
+      <section className="bx row sb wrap" style={{ gap: 16 }}>
+        <div className="gr" style={{ minWidth: 240 }}>
+          <div className="row wrap g8">
+            <h2 style={{ fontSize: 24 }}>Promoter programme</h2>
+            <span className={`tag ${data.programme.enabled ? "ok" : "grey"}`}>{data.programme.enabled ? "Active" : "Disabled"}</span>
+          </div>
+          <p className="mu sm mt8">
             {data.programme.enabled
               ? "Active. Invited promoters can earn commission on eligible ticket sales."
               : "Disabled. Turn it on to invite promoters for this event."}
           </p>
-          <p className="text-xs text-muted-foreground mt-1">
+          <p className="mu sm mt4">
             Commission: {data.programme.default_type === "PERCENTAGE"
               ? `${data.programme.default_value}%`
               : formatNaira(data.programme.default_value)}{" "}
@@ -96,11 +99,7 @@ export default function PromotersOverviewPage() {
         <button
           onClick={toggleProgramme}
           disabled={busy}
-          className={`px-4 py-2.5 rounded-xl text-sm font-semibold transition-colors disabled:opacity-60 ${
-            data.programme.enabled
-              ? "border border-border hover:bg-secondary"
-              : "bg-primary text-primary-foreground hover:bg-primary/90"
-          }`}
+          className={`bt s ${data.programme.enabled ? "w2" : ""}`}
         >
           {data.programme.enabled ? "Pause promoter programme" : "Enable promoter programme"}
         </button>

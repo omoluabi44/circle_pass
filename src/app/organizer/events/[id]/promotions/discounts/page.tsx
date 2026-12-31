@@ -50,29 +50,20 @@ export default function DiscountCodeListPage() {
   const base = `/organizer/events/${id}/promotions`;
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="flex items-start gap-3">
-          <Link
-            href={base}
-            className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-            title="Back to Promotions"
-          >
-            <ArrowLeft className="w-5 h-5" />
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link href={base} className="ib o" title="Back to Promotions" aria-label="Back to Promotions">
+            <ArrowLeft className="h-[20px] w-[20px]" />
           </Link>
           <div>
-            <h1 className="text-2xl font-bold text-foreground">Discount Codes</h1>
-            <p className="text-sm text-muted-foreground">
-              Codes created for this event. Select one to manage it.
-            </p>
+            <h1>Discount codes</h1>
+            <p className="mu mt4">Codes created for this event. Select one to manage it.</p>
           </div>
         </div>
-        <Link
-          href={`${base}/discounts/create`}
-          className="bg-primary text-primary-foreground px-4 py-2 rounded-xl flex items-center text-sm font-medium hover:bg-primary/90 transition-colors"
-        >
-          <Plus className="w-4 h-4 mr-2" />
-          Create Discount Code
+        <Link href={`${base}/discounts/create`} className="bt">
+          <Plus className="h-[18px] w-[18px]" />
+          Create discount code
         </Link>
       </div>
 

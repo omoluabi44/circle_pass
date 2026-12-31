@@ -182,3 +182,7 @@ Still to do in Step 5:
 ### Step 5 follow-up ? Event Tickets & Attendees headers
 - Updated per-event Tickets (`/organizer/events/[id]/tickets`) header to the design: Tickets & prices title/subtitle, design Create ticket type button and locked notice; existing ticket table, create/edit/delete modal logic untouched.
 - Updated per-event Attendees (`/organizer/events/[id]/attendees`) header to the design: Attendees title/subtitle, design search input, CSV/PDF buttons; existing attendee table, search, export and custom columns untouched.
+
+
+### Step 5 follow-up ? Promotions sub-pages headers
+- Updated the Discount codes, Referrals and Promoter programme pages to design headers, back buttons, design primary buttons and design programme status card. Existing loading/create/manage logic and links preserved.
