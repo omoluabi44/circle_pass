@@ -94,13 +94,13 @@ export function AddToCalendarButton({ event }: { event: CalEvent }) {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="p-2 text-muted-foreground hover:bg-secondary hover:text-primary rounded-full transition inline-flex items-center gap-1"
+        className="ib o"
         title="Add to Calendar"
         aria-label="Add to Calendar"
         aria-expanded={open}
       >
-        <CalendarPlus className="w-5 h-5" />
-        <ChevronDown className="w-3 h-3 hidden sm:block" />
+        <CalendarPlus className="i" />
+        <ChevronDown className="i" style={{ width: 14, height: 14, marginLeft: -4 }} />
       </button>
       {open && (
         <div className="absolute right-0 mt-2 w-52 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">

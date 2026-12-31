@@ -64,71 +64,23 @@ function EventCountdown({ targetDate, endDate }: { targetDate?: string; endDate?
   if (!timeLeft) return null;
 
   if (timeLeft.isEnded) {
-    return (
-      <div className="flex items-center gap-2.5 p-3.5 sm:p-4 rounded-xl bg-muted border border-border text-muted-foreground">
-        <span className="font-bold text-xs sm:text-sm">This event has ended</span>
-      </div>
-    );
+    return <div className="cd"><p className="b">This event has ended</p></div>;
   }
-
   if (timeLeft.isPast) {
-    return (
-      <div className="flex items-center gap-2.5 p-3.5 sm:p-4 rounded-xl bg-primary/10 border border-primary/20 text-primary">
-        <span className="relative flex h-2.5 w-2.5">
-          <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-primary opacity-75"></span>
-          <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-primary"></span>
-        </span>
-        <span className="font-bold text-xs sm:text-sm">Event has started or is Live!</span>
-      </div>
-    );
+    return <div className="cd"><p className="b">Happening now</p></div>;
   }
-
   return (
-    <div className="bg-secondary/40 border border-border/60 rounded-2xl p-4 sm:p-5">
-      <div className="flex items-center justify-between mb-3">
-        <span className="text-xs font-bold uppercase tracking-wider text-muted-foreground flex items-center gap-1.5">
-          <Clock className="w-3.5 h-3.5 text-primary" /> Starts in
-        </span>
-
-      </div>
-      <div className="grid grid-cols-4 gap-2 sm:gap-3 text-center">
-        <div className="bg-primary border border-primary/20 rounded-xl p-2.5 sm:p-3 shadow-sm transition-transform">
-          <div className="text-xl sm:text-3xl font-black text-white tracking-tight">
-            {String(timeLeft.days).padStart(2, '0')}
-          </div>
-          <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-wider mt-0.5">
-            Days
-          </div>
-        </div>
-        <div className="bg-primary border border-primary/20 rounded-xl p-2.5 sm:p-3 shadow-sm transition-transform">
-          <div className="text-xl sm:text-3xl font-black text-white tracking-tight">
-            {String(timeLeft.hours).padStart(2, '0')}
-          </div>
-          <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-wider mt-0.5">
-            Hours
-          </div>
-        </div>
-        <div className="bg-primary border border-primary/20 rounded-xl p-2.5 sm:p-3 shadow-sm transition-transform">
-          <div className="text-xl sm:text-3xl font-black text-white tracking-tight">
-            {String(timeLeft.minutes).padStart(2, '0')}
-          </div>
-          <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-wider mt-0.5">
-            Minutes
-          </div>
-        </div>
-        <div className="bg-primary border border-primary/20 rounded-xl p-2.5 sm:p-3 shadow-sm transition-transform">
-          <div className="text-xl sm:text-3xl font-black text-white tracking-tight">
-            {String(timeLeft.seconds).padStart(2, '0')}
-          </div>
-          <div className="text-[10px] sm:text-xs font-bold text-white/80 uppercase tracking-wider mt-0.5">
-            Seconds
-          </div>
-        </div>
+    <div className="cd">
+      <p className="b">Starts in</p>
+      <div>
+        <span><b className="num">{String(timeLeft.days).padStart(2, "0")}</b>Days</span>
+        <span><b className="num">{String(timeLeft.hours).padStart(2, "0")}</b>Hours</span>
+        <span><b className="num">{String(timeLeft.minutes).padStart(2, "0")}</b>Minutes</span>
+        <span><b className="num tkc">{String(timeLeft.seconds).padStart(2, "0")}</b>Seconds</span>
       </div>
     </div>
   );
 }
-
 // Fetch real event details from the backend
 export default function EventDetailsPage({ initialSlug }: { initialSlug?: string }) {
 
@@ -647,988 +599,628 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
     );
   }
 
+  const flyerSrc = event.cover_image
+    ? (String(event.cover_image).startsWith("http")
+        ? String(event.cover_image).replace("http://localhost:", "http://127.0.0.1:")
+        : `${getMediaBaseUrl()}${String(event.cover_image).startsWith("/media/") ? "" : (String(event.cover_image).startsWith("/") ? "/media" : "/media/")}${String(event.cover_image)}`)
+    : "";
+  const dayNum = startDate.toLocaleDateString("en-US", { day: "numeric", timeZone: "Africa/Lagos" });
+  const monthShort = startDate.toLocaleDateString("en-US", { month: "short", timeZone: "Africa/Lagos" });
+  const organizerId = event.organizer || event.organizer_id;
+  const organizerInitials = String(event.organizer_name || "CP").trim().split(/\s+/).slice(0, 2).map((w: string) => w.charAt(0).toUpperCase()).join("") || "CP";
+  const organizerLogoSrc = event.organizer_logo
+    ? (String(event.organizer_logo).startsWith("http") ? String(event.organizer_logo) : `${getMediaBaseUrl()}${String(event.organizer_logo).startsWith("/") ? String(event.organizer_logo) : `/${String(event.organizer_logo)}`}`)
+    : "";
+  const venueTitle = event.is_online
+    ? (event.meeting_platform ? `Online event · ${event.meeting_platform}` : "Online event")
+    : (event.venue?.name || event.location_name || "Venue to be announced");
+  const venueAddress = event.is_online
+    ? "Joining link is sent to ticket holders"
+    : [event.venue?.location, event.venue?.address, event.city, event.state].filter(Boolean).join(", ");
+  const isTbaVenue = !event.is_online && (!event.venue?.name || /tba|to be announced/i.test(String(event.venue?.name || "")));
+  const directionsUrl = event.venue?.latitude && event.venue?.longitude
+    ? `https://www.google.com/maps/dir/?api=1&destination=${event.venue.latitude},${event.venue.longitude}`
+    : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([event.venue?.name, event.venue?.location].filter(Boolean).join(" "))}`;
+  const mapEmbedQuery = event.venue?.latitude && event.venue?.longitude
+    ? `${event.venue.latitude},${event.venue.longitude}`
+    : [event.venue?.name, event.venue?.location].filter(Boolean).join(" ");
+
+  const now = new Date();
+  const formatSaleDate = (d: Date) => {
+    const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
+    const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
+    return `${day}, ${time}`;
+  };
+  const formatNaira = (kobo: number) => `₦${(Number(kobo || 0) / 100).toLocaleString("en-NG")}`;
+  const ticketName = (ticket: any) => {
+    const typed = (ticket.name || "").trim();
+    if (typed) return typed;
+    const fallback = String(ticket.tier || "General admission").replace(/_/g, " ").toLowerCase();
+    return fallback.charAt(0).toUpperCase() + fallback.slice(1);
+  };
+
+  const allTiers = event.ticket_types || [];
+  const tierSoldOutBase = (ticket: any) => {
+    const end = ticket.sale_end ? new Date(ticket.sale_end) : null;
+    return Boolean(
+      ticket.is_sold_out ||
+      (end && now > end) ||
+      (ticket.quantity > 0 && (ticket.quantity_sold ?? 0) >= ticket.quantity)
+    );
+  };
+  const waitingForPrevious = (ticket: any) => {
+    if (!ticket.sale_start_on_previous_sellout) return false;
+    const oi = allTiers.findIndex((t: any) => t.id === ticket.id);
+    if (oi <= 0) return false;
+    return !tierSoldOutBase(allTiers[oi - 1]);
+  };
+  const tierIsSoldOut = (ticket: any) => {
+    if (waitingForPrevious(ticket)) return false;
+    return tierSoldOutBase(ticket);
+  };
+  const totalCapacity = allTiers.reduce((acc: number, t: any) => acc + (t.quantity || 0), 0) || 0;
+  const totalSold = allTiers.reduce((acc: number, t: any) => acc + (t.quantity_sold || 0), 0) || 0;
+  const isSoldOut = Boolean(allTiers.length > 0 && ((totalCapacity > 0 && totalSold >= totalCapacity) || allTiers.every((t: any) => tierIsSoldOut(t))));
+  const availableTiers = allTiers.filter((t: any) => !tierIsSoldOut(t));
+  const activeTiers = availableTiers.filter((t: any) => !t.sale_start || now >= new Date(t.sale_start));
+  const upcomingTiers = availableTiers.filter((t: any) => t.sale_start && now < new Date(t.sale_start));
+  const allNotStarted = !isSoldOut && availableTiers.length > 0 && activeTiers.length === 0 && upcomingTiers.length > 0;
+  let headlineSaleText: string | null = null;
+  if (!isSoldOut) {
+    if (allNotStarted) {
+      const earliestStart = upcomingTiers.map((t: any) => new Date(t.sale_start)).sort((a: Date, b: Date) => a.getTime() - b.getTime())[0];
+      if (earliestStart) headlineSaleText = `Opens ${formatSaleDate(earliestStart)}`;
+    } else if (activeTiers.length > 0) {
+      const activeWithEnd = activeTiers
+        .filter((t: any) => t.sale_end && now <= new Date(t.sale_end))
+        .map((t: any) => new Date(t.sale_end))
+        .sort((a: Date, b: Date) => a.getTime() - b.getTime());
+      if (activeWithEnd.length > 0) headlineSaleText = `Closes ${formatSaleDate(activeWithEnd[0])}`;
+    }
+  }
+  const waitlistEnabled = Boolean(event.waitlist_enabled);
+  const isPast = now > endDate;
+  const canSeeTier = (ticket: any) => {
+    if (!ticket.is_private) return true;
+    if (!accessGranted) return false;
+    return accessAllowedIds === null || accessAllowedIds.includes(ticket.id);
+  };
+  const orderedTiers = [...allTiers].sort((a: any, b: any) => Number(tierIsSoldOut(a)) - Number(tierIsSoldOut(b)));
+  const visibleTiers = orderedTiers.filter(canSeeTier);
+  const hiddenPrivateCount = orderedTiers.length - visibleTiers.length;
+  const anyTierAlmost = visibleTiers.some((ticket: any) => (
+    !tierIsSoldOut(ticket) && ticket.quantity > 0 && (ticket.quantity_sold ?? 0) < ticket.quantity && (ticket.quantity_sold ?? 0) / ticket.quantity >= 0.8
+  ));
+  const isFreeEvent = lowestPrice === 0 && highestPrice === 0;
+
+  const handleReportEvent = async () => {
+    if (!session?.accessToken) {
+      toast.error("Sign in to report an event.");
+      router.push(`/login?callbackUrl=${encodeURIComponent(`/e/${event.slug || slug}`)}`);
+      return;
+    }
+    if (typeof window !== "undefined" && !window.confirm("Report this event to CirclePass?")) return;
+    try {
+      const res = await fetch(`${API_URL}/support-tickets/`, {
+        method: "POST",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.accessToken}` },
+        body: JSON.stringify({
+          issue_type: "Event report",
+          description: `Event reported from the event page: ${event.title} (${event.slug || slug}).`,
+        }),
+      });
+      if (!res.ok) throw new Error("failed");
+      toast.success("Report sent. Our team will check it.");
+    } catch {
+      toast.error("Could not send the report. Try again.");
+    }
+  };
+
+  const renderCta = (extraClass = "") => {
+    if (event.interest_list_enabled && !isPast) {
+      return (
+        <button type="button" className={`bt lg fw ${extraClass}`} onClick={() => { setInterestOpen(true); setInterestDone(false); setInterestError(""); }}>
+          Join the interest list
+        </button>
+      );
+    }
+    if (event.sales_paused) {
+      return <button type="button" className={`bt lg fw ${extraClass}`} disabled>Sales paused</button>;
+    }
+    if (isPast) {
+      return <button type="button" className={`bt lg fw ${extraClass}`} disabled>This event has ended</button>;
+    }
+    if (isSoldOut && waitlistEnabled) {
+      return <Link href={checkoutHref} className={`bt lg fw ${extraClass}`}>Join the sold out list</Link>;
+    }
+    if (isSoldOut) {
+      return <button type="button" className={`bt lg fw ${extraClass}`} disabled>Sold out</button>;
+    }
+    if (allNotStarted) {
+      return <button type="button" className={`bt lg fw ${extraClass}`} disabled>Sales yet to start</button>;
+    }
+    if (isDraft) {
+      return <button type="button" className={`bt lg fw ${extraClass}`} disabled>Draft event</button>;
+    }
+    return (
+      <Link href={checkoutHref} onClick={() => trackEvent("get_tickets_click", { eventId: event.id })} className={`bt lg fw ${extraClass}`}>
+        {isFreeEvent ? "Get free ticket" : `Get tickets from ${formatNaira(lowestPrice)}`}
+      </Link>
+    );
+  };
+
   return (
     <div className="min-h-screen bg-background">
-      <div style={{ display: 'none' }}>
-        <QRCodeCanvas 
-          id="event-qr-code" 
-          value={`${shareUrl('qr')}`}
-          size={512} 
-          level={"H"}
-          includeMargin={true}
-        />
-      </div>
-      {/* Hero Banner (Placeholder Image) */}
-      <div className="relative w-full h-[70vh] lg:h-screen bg-muted overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/20 to-transparent z-10" />
-        {event.cover_image ? (
-          <EventImage
-            src={(() => {
-              const img = event.cover_image;
-              if (img.startsWith('http')) return img;
-              // Django ImageField without request context returns "event_covers/..." instead of "/media/event_covers/..."
-              const mediaPath = img.startsWith('/media/') ? img : (img.startsWith('/') ? `/media${img}` : `/media/${img}`);
-              return `${getMediaBaseUrl()}${mediaPath}`;
-            })()}
-            alt={event.title}
-            sizes="(max-width: 1024px) 100vw, 1200px"
-            preload
-            className="object-cover"
-          />
-        ) : (
-          <div className="w-full h-full flex items-center justify-center bg-muted text-muted-foreground text-sm font-medium">
-            No flyer uploaded
-          </div>
-        )}
-        <div className="absolute top-6 left-6 z-20">
-          <button onClick={() => router.back()} className="flex items-center gap-2 px-4 py-2 bg-white/20 backdrop-blur-md rounded-full text-white hover:bg-white/30 transition text-sm font-medium">
-            <ArrowLeft className="w-4 h-4" /> Back
-          </button>
-        </div>
+      <div style={{ display: "none" }}>
+        <QRCodeCanvas id="event-qr-code" value={`${shareUrl("qr")}`} size={512} level={"H"} includeMargin={true} />
       </div>
 
-      <div className="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 -mt-24 relative z-20 pb-32 lg:pb-24">
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
-          
-          {/* Main Content */}
-          <div className="lg:col-span-2 space-y-8">
-            <div className="bg-background rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
-              <div className="flex items-center justify-between mb-4">
-                <span className="px-3 py-1 bg-primary/10 text-primary text-xs font-semibold rounded-full uppercase tracking-wider">
-                  {event.category?.name || "Event"}
-                </span>
-                <div className="flex items-center gap-2">
-                  <button 
-                    onClick={handleSaveEvent}
-                    className="p-2 text-muted-foreground hover:bg-secondary hover:text-primary rounded-full transition"
-                    title={isSaved ? "Unsave Event" : "Save Event"}
-                  >
-                    <Bookmark className={`w-5 h-5 ${isSaved ? "fill-primary text-primary" : ""}`} />
-                  </button>
-                  <AddToCalendarButton event={event} />
-                  <div className="relative">
-                    <button
-                      onClick={() => {
-                        if (isDraft) {
-                          toast.error("Publish this event to share it");
-                          return;
-                        }
-                        setIsShareOpen(!isShareOpen);
-                      }}
-                      disabled={isDraft}
-                      className="p-2 text-muted-foreground hover:bg-secondary rounded-full transition disabled:opacity-40 disabled:cursor-not-allowed"
-                      title={isDraft ? "Publish this event to share it" : "Share Event"}
-                    >
-                      <Share2 className="w-5 h-5" />
-                    </button>
-                    {isShareOpen && !isDraft && (
-                      <div className="absolute right-0 mt-2 w-64 bg-background border border-border rounded-xl shadow-lg z-50 overflow-hidden">
-                        <button
-                          onClick={async () => {
-                            const url = shareUrl("copy");
-                            try { await navigator.clipboard.writeText(url); } catch {}
-                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "copy" } });
-                            setIsShareOpen(false);
-                            toast.success("Link copied!");
-                          }}
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <LinkIcon className="w-4 h-4 text-muted-foreground" /> Copy link
-                        </button>
-                        {typeof navigator !== "undefined" && "share" in navigator && (
-                          <button
-                            onClick={async () => {
-                              const url = shareUrl("other");
-                              trackEvent("share_click", { eventId: event.id, metadata: { channel: "native" } });
-                              try {
-                                await (navigator as any).share({
-                                  title: event.title,
-                                  text: shareText(url),
-                                  url,
-                                });
-                                setIsShareOpen(false);
-                              } catch {}
-                            }}
-                            className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                          >
-                            <Share2 className="w-4 h-4 text-muted-foreground" /> Share via phone
-                          </button>
-                        )}
-                        <a
-                          href={`https://wa.me/?text=${encodeURIComponent(shareText(shareUrl("whatsapp")))}`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "whatsapp" } })}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <MessageCircle className="w-4 h-4 text-green-500" /> WhatsApp
-                        </a>
-                        <a
-                          href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(shareUrl("x")))}`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "x" } })}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <span className="w-4 h-4 text-foreground font-black text-center leading-none">X</span> X
-                        </a>
-                        <a
-                          href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl("facebook"))}`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "facebook" } })}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <span className="w-4 h-4 text-blue-600 font-black text-center leading-none">f</span> Facebook
-                        </a>
-                        <a
-                          href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl("telegram"))}&text=${encodeURIComponent(event.title)}`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "telegram" } })}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <span className="w-4 h-4 text-sky-500 font-black text-center leading-none">t</span> Telegram
-                        </a>
-                        <a
-                          href={`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl("linkedin"))}`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "linkedin" } })}
-                          target="_blank"
-                          rel="noopener noreferrer"
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <span className="w-4 h-4 text-blue-700 font-black text-center leading-none">in</span> LinkedIn
-                        </a>
-                        <a
-                          href={`mailto:?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(shareText(shareUrl("email")))}`}
-                          onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "email" } })}
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <LinkIcon className="w-4 h-4 text-muted-foreground" /> Email
-                        </a>
-                        <button
-                          onClick={() => shareFlyerToApps("instagram")}
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <InstagramIcon className="w-4 h-4 text-pink-500" /> Instagram
-                        </button>
-                        <button
-                          onClick={() => shareFlyerToApps("tiktok")}
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <Music2 className="w-4 h-4 text-foreground" /> TikTok
-                        </button>
-                        <div className="h-px bg-border my-1" />
-                        <Link
-                          href={`/organizer/events/${event.id}/qr-flyer`}
-                          onClick={() => setIsShareOpen(false)}
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors"
-                        >
-                          <ImageIcon className="w-4 h-4 text-muted-foreground" /> Place QR code on flyer
-                        </Link>
-                        <button
-                          onClick={() => {
-                            trackEvent("share_click", { eventId: event.id, metadata: { channel: "qr" } });
-                            downloadQRCode();
-                          }}
-                          className="flex items-center gap-3 w-full px-4 py-3 hover:bg-secondary text-sm font-medium transition-colors text-primary"
-                        >
-                          <QrCode className="w-4 h-4" /> Download QR code
-                        </button>
-                      </div>
-                    )}
-                  </div>
-                </div>
+      <div className="epw" style={{ "--im": flyerSrc ? `url("${flyerSrc}")` : "linear-gradient(135deg,#5046e5,#2f2a8f)" } as React.CSSProperties}>
+        <div className="w">
+          <div className="ep">
+            <div className="lf">
+              <Link className="back" href="/events">
+                <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+                All events
+              </Link>
+              <div className="fl mt8">
+                <EventImage src={flyerSrc} alt={`${event.title} flyer`} fallbackText={event.title} sizes="(max-width: 1020px) 100vw, 440px" preload />
               </div>
-              <h1 className="text-3xl sm:text-4xl font-bold text-foreground mb-4 leading-tight">
-                {event.title}
-              </h1>
-              {Array.isArray(event.tags) && event.tags.length > 0 && (
-                <div className="flex flex-wrap gap-2 mb-6">
-                  {event.tags.map((tag: string) => (
-                    <span key={tag} className="px-3 py-1 rounded-full bg-secondary text-foreground text-xs font-semibold border border-border">
-                      {tag}
-                    </span>
-                  ))}
-                </div>
-              )}
-              
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 pt-6 border-t border-border">
-                <div className="flex items-start gap-4">
-                  <div className="p-3 bg-secondary rounded-xl text-primary">
-                    <Calendar className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground">{dateStr}</h3>
-                    <p className="text-sm text-muted-foreground">{timeStr}</p>
-                  </div>
-                </div>
-                
-                <div className="flex items-start gap-4">
-                  <div className="p-3 bg-secondary rounded-xl text-primary">
-                    <MapPin className="w-6 h-6" />
-                  </div>
-                  <div>
-                    <h3 className="font-semibold text-foreground">
-                      {event.is_online ? (event.meeting_platform ? `Online event · ${event.meeting_platform}` : "Online event") : (event.location_name || "Physical Venue")}
-                    </h3>
-                    <p className="text-sm text-muted-foreground line-clamp-1 mb-1">
-                      {event.is_online ? "Joining link is sent to ticket holders" : event.venue?.name || "Venue to be announced"}
-                    </p>
-                    {!event.is_online && event.venue?.name && !/tba|to be announced/i.test(event.venue.name) && (
-                      <a
-                        href={event.venue?.latitude && event.venue?.longitude
-                          ? `https://www.google.com/maps/search/?api=1&query=${event.venue.latitude},${event.venue.longitude}`
-                          : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${event.venue.name} ${event.venue.location || ''}`)}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="text-xs font-semibold text-primary hover:underline"
-                      >
-                        View on Google Maps
-                      </a>
-                    )}
-                  </div>
-                </div>
+              <div className="mt12">{renderCta("lb8")}</div>
+              <div className="row wrap mt16" style={{ justifyContent: "center" }}>
+                <button type="button" className="bt w2 s" aria-pressed={isSaved} onClick={handleSaveEvent}>
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true" style={isSaved ? { fill: "var(--in)", stroke: "var(--in)" } : undefined}><path d="M12 20S4 15 4 9a4.300 4.300 0 0 1 8-2 4.300 4.300 0 0 1 8 2c0 6-8 11-8 11z" /></svg>
+                  {isSaved ? "Saved" : "Save"}
+                </button>
+                <button type="button" className="bt w2 s" disabled={isDraft} onClick={() => { if (isDraft) { toast.error("Publish this event to share it"); return; } setIsShareOpen(true); }}>
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7" /></svg>
+                  Share
+                </button>
+                <AddToCalendarButton event={event} />
               </div>
+              {isDraft && <p className="mu sm mt12 c">This event is still a draft. Publish it in your organiser dashboard to share and sell tickets.</p>}
             </div>
 
-            {event.description && event.description.trim() && (
-              <div className="bg-background rounded-2xl p-6 sm:p-8 shadow-sm border border-border">
-                <h2 className="text-xl font-bold text-foreground mb-4">About This Event</h2>
-                <div className="prose prose-sm sm:prose-base text-muted-foreground max-w-none whitespace-pre-wrap">
-                  {event.description}
+            <div className="epm">
+              {inviteToken && (
+                <div className="bx tin mb16" style={{ padding: 16 }}>
+                  {inviteInfo ? (
+                    <p className="sm"><b>{inviteInfo.name}</b> invited you. {inviteInfo.remaining} of {inviteInfo.allowance} tickets left on this invitation.</p>
+                  ) : inviteError ? (
+                    <p className="sm" style={{ color: "var(--no)" }}>{inviteError}</p>
+                  ) : (
+                    <p className="sm mu">Checking your invitation…</p>
+                  )}
                 </div>
-              </div>
-            )}
+              )}
+              {accessLabel && accessGranted && (
+                <div className="bx tin mb16" style={{ padding: 16 }}>
+                  <p className="sm">Private access unlocked: <b>{accessLabel}</b></p>
+                </div>
+              )}
+              {accessError && (
+                <div className="bx mb16" style={{ padding: 16, borderColor: "var(--no)" }}>
+                  <p className="sm" style={{ color: "var(--no)" }}>{accessError}</p>
+                </div>
+              )}
 
-            {Array.isArray((event as any).lineup_members) && (event as any).lineup_members.length > 0 && (
-              <EventLineup members={(event as any).lineup_members} />
-            )}
+              <h1>{event.title}</h1>
+              {Array.isArray(event.tags) && event.tags.length > 0 && (
+                <div className="row wrap g8 mt16">
+                  {event.tags.map((tag: string) => <span key={tag} className="tag g">{tag}</span>)}
+                </div>
+              )}
+              <Link href={`/organizers/${organizerId}`} className="row mt16" style={{ width: "fit-content" }}>
+                <span className="av">
+                  {organizerLogoSrc ? (
+                    <EventImage src={organizerLogoSrc} alt={event.organizer_name} fallbackText={organizerInitials} sizes="46px" />
+                  ) : organizerInitials}
+                </span>
+                <span>Hosted by <b className="b">{event.organizer_name}</b></span>
+              </Link>
 
-            {/* Event Guidelines: Lineup, Age Restriction, Dress Code */}
-            {(() => {
-              const isValidValue = (val: any) => {
-                if (!val) return false;
-                const trimmed = String(val).trim().toLowerCase();
-                return trimmed !== "" && trimmed !== "none" && trimmed !== "n/a" && trimmed !== "no";
-              };
-
-              const hasLineup = isValidValue(event.lineup);
-              const hasAgeRestriction = isValidValue(event.age_restriction);
-              const hasDressCode = isValidValue(event.dress_code);
-              const hasCountdown = Boolean(event.start_time);
-
-              if (!hasLineup && !hasAgeRestriction && !hasDressCode && !hasCountdown) return null;
-
-              return (
-                <div className="bg-background rounded-2xl p-6 sm:p-8 shadow-sm border border-border space-y-6">
-                  <div>
-                    <h2 className="text-xl font-bold text-foreground">
-                      {hasLineup && !hasAgeRestriction && !hasDressCode
-                        ? "Event Lineup"
-                        : hasLineup
-                        ? "Lineup & Event Details"
-                        : (!hasLineup && !hasAgeRestriction && !hasDressCode)
-                        ? "Event Countdown"
-                        : "Event Guidelines & Details"}
-                    </h2>
-                    <p className="text-xs text-muted-foreground mt-0.5">
-                      {hasLineup
-                        ? "Performers, guidelines and attendee information"
-                        : (!hasLineup && !hasAgeRestriction && !hasDressCode)
-                        ? "Time remaining until the event begins"
-                        : "Performers, guidelines and attendee information"}
-                    </p>
+              <div className="g2 st mt24 fx2">
+                <div className="fact">
+                  <span className="dt">{monthShort}<b>{dayNum}</b></span>
+                  <span className="gr">
+                    <h4>{dateStr}</h4>
+                    <p className="mu sm">{timeStr}</p>
+                  </span>
+                </div>
+                {(!event.is_online && !isTbaVenue) ? (
+                  <a className="fact" href={directionsUrl} target="_blank" rel="noopener noreferrer">
+                    <span className="ic"><svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z" /><circle cx="12" cy="9.500" r="2.500" /></svg></span>
+                    <span className="gr">
+                      <h4>{venueTitle}</h4>
+                      <p className="mu sm">{venueAddress || "Venue details"}</p>
+                    </span>
+                  </a>
+                ) : (
+                  <div className="fact">
+                    <span className="ic"><svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z" /><circle cx="12" cy="9.500" r="2.500" /></svg></span>
+                    <span className="gr">
+                      <h4>{venueTitle}</h4>
+                      <p className="mu sm">{venueAddress || (event.is_online ? "Online" : "Venue to be announced")}</p>
+                    </span>
                   </div>
+                )}
+              </div>
 
-                  {/* Event Countdown Timer (Days, Hours, Minutes, Seconds) */}
-                  {hasCountdown && (
-                    <EventCountdown targetDate={event.start_time} endDate={event.end_time} />
-                  )}
+              <EventCountdown targetDate={event.start_time} endDate={event.end_time} />
 
-                  {/* Lineup / Artists */}
-                  {hasLineup && (
-                    <div className="space-y-2.5">
-                      <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
-                        <Mic2 className="w-4 h-4 text-primary" /> Lineup / Artists
-                      </h3>
-                      <div className="bg-secondary/40 rounded-xl p-4 sm:p-5 border border-border/60">
-                        <p className="whitespace-pre-wrap text-foreground font-medium text-sm sm:text-base leading-relaxed">
-                          {event.lineup}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-
-                  {/* Guidelines Grid: Age Restriction & Dress Code */}
-                  {(hasAgeRestriction || hasDressCode) && (
-                    <div className="space-y-3 pt-2">
-                      {hasLineup && (
-                        <h3 className="font-semibold text-foreground text-sm flex items-center gap-2">
-                          <Sparkles className="w-4 h-4 text-primary" /> Guidelines & Policies
-                        </h3>
-                      )}
-                      <div className={`grid gap-3.5 ${hasAgeRestriction && hasDressCode ? "grid-cols-1 sm:grid-cols-2" : "grid-cols-1"}`}>
-                        {hasAgeRestriction && (
-                          <div className="p-3.5 rounded-xl bg-secondary/40 border border-border/60 flex items-start gap-3">
-                            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0 mt-0.5">
-                              <ShieldAlert className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Age Restriction</p>
-                              <p className="font-bold text-foreground text-sm mt-0.5">{event.age_restriction}</p>
-                            </div>
-                          </div>
-                        )}
-
-                        {hasDressCode && (
-                          <div className="p-3.5 rounded-xl bg-secondary/40 border border-border/60 flex items-start gap-3">
-                            <div className="p-2 rounded-lg bg-primary/10 text-primary shrink-0 mt-0.5">
-                              <Shirt className="w-4 h-4" />
-                            </div>
-                            <div>
-                              <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Dress Code</p>
-                              <p className="font-bold text-foreground text-sm mt-0.5">{event.dress_code}</p>
-                            </div>
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  )}
+              <section className="tkp">
+                <div className="row sb wrap">
+                  <h2>{isPast ? "Tickets" : "Choose your ticket"}</h2>
+                  {anyTierAlmost && !isPast && !isSoldOut && <span className="tag no">Almost sold out</span>}
+                  {isSoldOut && !isPast && <span className="tag no">Sold out</span>}
                 </div>
-              );
-            })()}
-
-          </div>
-
-          {/* Sticky Sidebar */}
-          <div className="lg:col-span-1">
-            <div className="sticky top-24">
-              
-              {/* Graphical Ticket Card */}
-              <div className="bg-primary rounded-3xl p-1 relative overflow-hidden shadow-2xl transform transition-transform hover:-translate-y-2 hover:shadow-primary/30 mb-6">
-                {/* Pop-out ticket cutouts */}
-                <div className="absolute top-1/2 -left-4 w-8 h-8 bg-background rounded-full -translate-y-1/2 z-10" />
-                <div className="absolute top-1/2 -right-4 w-8 h-8 bg-background rounded-full -translate-y-1/2 z-10" />
-                
-                <div className="bg-card h-full w-full rounded-[1.35rem] border border-border/50 relative overflow-hidden">
-                  <div className="p-8 border-b-2 border-dashed border-border/60">
-                    {(() => {
-                      const now = new Date();
-                      const formatSaleDate = (d: Date) => {
-                        const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
-                        const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
-                        return `${day}, ${time}`;
-                      };
-
-                      const tiers = event.ticket_types || [];
-                      const isTierSoldOutFn = (t: any) => {
-                        const saleEnd = t.sale_end ? new Date(t.sale_end) : null;
-                        const isSaleEnded = Boolean(saleEnd && now > saleEnd);
-                        return Boolean(
-                          t.is_sold_out ||
-                            isSaleEnded ||
-                            (t.quantity > 0 && (t.quantity_sold ?? 0) >= t.quantity)
-                        );
-                      };
-
-                      const totalCapacity = tiers.reduce((acc: number, t: any) => acc + (t.quantity || 0), 0) || 0;
-                      const totalSold = tiers.reduce((acc: number, t: any) => acc + (t.quantity_sold || 0), 0) || 0;
-                      const isSoldOut = Boolean(
-                        tiers.length > 0 &&
-                          ((totalCapacity > 0 && totalSold >= totalCapacity) ||
-                            tiers.every((t: any) => isTierSoldOutFn(t)))
-                      );
-
-                      const availableTiers = tiers.filter((t: any) => !isTierSoldOutFn(t));
-                      const activeTiers = availableTiers.filter(
-                        (t: any) => !t.sale_start || now >= new Date(t.sale_start)
-                      );
-                      const upcomingTiers = availableTiers.filter(
-                        (t: any) => t.sale_start && now < new Date(t.sale_start)
-                      );
-                      const allNotStarted =
-                        !isSoldOut && availableTiers.length > 0 && activeTiers.length === 0 && upcomingTiers.length > 0;
-
-                      // Determine headline sale window label under priceStr
-                      let headlineSaleText: string | null = null;
-                      if (!isSoldOut) {
-                        if (allNotStarted) {
-                          const earliestStart = upcomingTiers
-                            .map((t: any) => new Date(t.sale_start))
-                            .sort((a: Date, b: Date) => a.getTime() - b.getTime())[0];
-                          if (earliestStart) {
-                            headlineSaleText = `Opens ${formatSaleDate(earliestStart)}`;
-                          }
-                        } else if (activeTiers.length > 0) {
-                          const activeWithEnd = activeTiers
-                            .filter((t: any) => t.sale_end && now <= new Date(t.sale_end))
-                            .map((t: any) => new Date(t.sale_end))
-                            .sort((a: Date, b: Date) => a.getTime() - b.getTime());
-                          if (activeWithEnd.length > 0) {
-                            headlineSaleText = `Closes ${formatSaleDate(activeWithEnd[0])}`;
-                          }
-                        }
-                      }
-
-                      const waitlistEnabled = Boolean(event.waitlist_enabled);
-                      const isPast = now > new Date(event.end_time);
-
-                      return (
+                <p className="mu sm mt4">
+                  {isPast ? "This event has ended." : isSoldOut ? "Tickets for this event are sold out." : headlineSaleText || `${priceStr} · ${totalCapacity > 0 ? `${Math.max(0, totalCapacity - totalSold)} left` : "Tickets available"}`}
+                </p>
+                {visibleTiers.length > 0 ? (
+                  <div className="col g8 mt12">
+                    {visibleTiers.map((ticket: any) => {
+                      const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
+                      const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
+                      const waitingPrev = waitingForPrevious(ticket);
+                      const isNotStarted = Boolean((saleStart && now < saleStart) || waitingPrev);
+                      const soldOut = tierIsSoldOut(ticket);
+                      const remaining = ticket.quantity > 0 ? Math.max(0, ticket.quantity - (ticket.quantity_sold ?? 0)) : null;
+                      const canBuy = !soldOut && !isNotStarted && !isPast && !event.sales_paused && !event.interest_list_enabled && !isDraft;
+                      const content = (
                         <>
-                          <div className="text-center mb-4">
-                            <p className="text-sm font-bold text-primary uppercase tracking-widest mb-1">{isEventEnded ? "Event Ended" : "Tickets"}</p>
-                            <p className="text-4xl font-black text-foreground">{priceStr}</p>
-                            {headlineSaleText && (
-                              <p className="text-xs font-semibold text-muted-foreground mt-1.5">
-                                {headlineSaleText}
-                              </p>
-                            )}
+                          <div className="a">
+                            <h4 style={{ fontSize: 19 }}>{ticketName(ticket)}</h4>
+                            {ticket.description && <p className="mu sm mt4">{ticket.description}</p>}
+                            <div className="row wrap g8 mt8">
+                              {soldOut && <span className="tag no">Sold out</span>}
+                              {!soldOut && remaining !== null && remaining <= 10 && remaining > 0 && <span className="tag">Only {remaining} left</span>}
+                              {!soldOut && waitingPrev && <span className="tag">Coming soon</span>}
+                              {!soldOut && !waitingPrev && isNotStarted && saleStart && <span className="tag">Opens {formatSaleDate(saleStart)}</span>}
+                              {!soldOut && !isNotStarted && saleEnd && <span className="tag">Closes {formatSaleDate(saleEnd)}</span>}
+                              {ticket.is_private && <span className="tag">Private access</span>}
+                            </div>
                           </div>
-
-                          {event.interest_list_enabled && !isPast ? (
-                            <button
-                              type="button"
-                              onClick={() => { setInterestOpen(true); setInterestDone(false); setInterestError(""); }}
-                              className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-bold text-lg hover:bg-primary/90 transition shadow-[0_4px_14px_0_rgba(99,102,241,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
-                            >
-                              <Ticket className="w-5 h-5 relative z-10" />
-                              <span className="relative z-10">Join the interest list</span>
-                            </button>
-                          ) : event.sales_paused ? (
-                            <button 
-                              disabled
-                              className="w-full py-4 bg-muted text-muted-foreground rounded-xl font-bold text-lg cursor-not-allowed flex items-center justify-center gap-2"
-                            >
-                              <span className="relative z-10">Sales Paused</span>
-                            </button>
-                          ) : isSoldOut && !isPast && waitlistEnabled ? (
-                            <Link 
-                              href={checkoutHref}
-                              className="w-full py-4 bg-orange-500 text-white rounded-xl font-bold text-lg hover:bg-orange-600 transition shadow-[0_4px_14px_0_rgba(249,115,22,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
-                            >
-                              <Ticket className="w-5 h-5 relative z-10" />
-                              <span className="relative z-10">Join the sold out list</span>
-                            </Link>
-                          ) : isPast ? (
-                            <button 
-                              disabled
-                              className="w-full py-4 bg-muted text-muted-foreground rounded-xl font-bold text-lg cursor-not-allowed flex items-center justify-center gap-2"
-                            >
-                              <span className="relative z-10">This event has ended</span>
-                            </button>
-                          ) : isSoldOut ? (
-                            <button 
-                              disabled
-                              className="w-full py-4 bg-muted text-muted-foreground rounded-xl font-bold text-lg cursor-not-allowed flex items-center justify-center gap-2"
-                            >
-                              <span className="relative z-10">Sold Out</span>
-                            </button>
-                          ) : allNotStarted ? (
-                            <button 
-                              disabled
-                              className="w-full py-4 bg-muted text-muted-foreground rounded-xl font-bold text-lg cursor-not-allowed flex items-center justify-center gap-2"
-                            >
-                              <span className="relative z-10">Sales Yet to Start</span>
-                            </button>
-                          ) : (
-                            <Link 
-                              href={checkoutHref}
-                              onClick={() => trackEvent("get_tickets_click", { eventId: event.id })}
-                              className="w-full py-4 bg-primary text-primary-foreground rounded-xl font-bold text-lg hover:bg-primary/90 transition shadow-[0_4px_14px_0_rgba(99,102,241,0.39)] flex items-center justify-center gap-2 relative overflow-hidden group"
-                            >
-                              <div className="absolute inset-0 w-full h-full bg-white/20 scale-x-0 group-hover:scale-x-100 origin-left transition-transform duration-300" />
-                              <Ticket className="w-5 h-5 relative z-10" />
-                              <span className="relative z-10">Get Tickets</span>
-                            </Link>
-                          )}
+                          <div className="z">
+                            <b className="b" style={{ fontSize: 20, letterSpacing: "-.02em" }}>{Number(ticket.price) === 0 ? "Free" : formatNaira(Number(ticket.price))}</b>
+                          </div>
                         </>
                       );
-                    })()}
+                      return canBuy ? (
+                        <Link key={ticket.id} href={checkoutHref} onClick={() => trackEvent("get_tickets_click", { eventId: event.id })} className="tkt tk7" aria-label={`Choose ${ticketName(ticket)}`}>
+                          {content}
+                        </Link>
+                      ) : (
+                        <button key={ticket.id} type="button" className="tkt tk7" disabled aria-label={`${ticketName(ticket)} unavailable`} style={{ opacity: soldOut ? 0.55 : 0.85 }}>
+                          {content}
+                        </button>
+                      );
+                    })}
                   </div>
-                  
-                  <div className="p-6 bg-secondary/30">
-                    <h3 className="font-bold text-foreground text-sm uppercase tracking-wider mb-3 flex items-center gap-2">
-                      <div className="w-2 h-2 rounded-full bg-primary" />
-                      Available Tiers
-                    </h3>
-                    <div className="space-y-4">
-                      {(() => {
-                        const now = new Date();
-                        const formatSaleDate = (d: Date) => {
-                          const day = d.toLocaleDateString("en-GB", { weekday: "short", day: "numeric", month: "short", timeZone: "Africa/Lagos" });
-                          const time = d.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" });
-                          return `${day}, ${time}`;
-                        };
-                        const originalTiers = event.ticket_types || [];
-                        const tierSoldOutOnly = (t: any) => {
-                          const end = t.sale_end ? new Date(t.sale_end) : null;
-                          return Boolean(
-                            t.is_sold_out ||
-                              (end && now > end) ||
-                              (t.quantity > 0 && (t.quantity_sold ?? 0) >= t.quantity)
-                          );
-                        };
-                        const waitingForPrevious = (ticket: any) => {
-                          if (!ticket.sale_start_on_previous_sellout) return false;
-                          const oi = originalTiers.findIndex((t: any) => t.id === ticket.id);
-                          if (oi <= 0) return false;
-                          const prev = originalTiers[oi - 1];
-                          return !tierSoldOutOnly(prev);
-                        };
-                        const tierIsSoldOut = (ticket: any) => {
-                          if (waitingForPrevious(ticket)) return false;
-                          return tierSoldOutOnly(ticket);
-                        };
-                        // Tiers still on sale first (in their normal order), sold-out tiers last.
-                        const canSeeTier = (t: any) => {
-                          if (!t.is_private) return true;
-                          if (!accessGranted) return false;
-                          return accessAllowedIds === null || accessAllowedIds.includes(t.id);
-                        };
-                        const orderedTiers = [...(event.ticket_types || [])].sort((a: any, b: any) => {
-                          const aSold = tierIsSoldOut(a) ? 1 : 0;
-                          const bSold = tierIsSoldOut(b) ? 1 : 0;
-                          return aSold - bSold;
-                        });
-                        const visibleTiers = orderedTiers.filter(canSeeTier);
-                        const hiddenPrivateCount = orderedTiers.length - visibleTiers.length;
-                        return (
-                          <div className="space-y-4">
-                            {visibleTiers.map((ticket: any) => {
-                          const saleStart = ticket.sale_start ? new Date(ticket.sale_start) : null;
-                          const saleEnd = ticket.sale_end ? new Date(ticket.sale_end) : null;
-                          const waitingPrev = waitingForPrevious(ticket);
-                          const isNotStarted = Boolean((saleStart && now < saleStart) || waitingPrev);
-                          const isTierSoldOut = tierIsSoldOut(ticket);
-                          const almostSoldOut = Boolean(
-                            !isTierSoldOut &&
-                            ticket.quantity > 0 &&
-                            (ticket.quantity_sold ?? 0) < ticket.quantity &&
-                            (ticket.quantity_sold ?? 0) / ticket.quantity >= 0.8
-                          );
+                ) : (
+                  <p className="mu mt12">Ticket details are not available yet.</p>
+                )}
+                {hiddenPrivateCount > 0 && (
+                  <div className="bx tin mt16 c" style={{ padding: 16 }}>
+                    <p className="sm mu">
+                      {hiddenPrivateCount === 1 ? "1 private ticket category is locked." : `${hiddenPrivateCount} private ticket categories are locked.`}
+                    </p>
+                    <button type="button" className="bt s mt12" onClick={() => { setAccessModalOpen(true); setAccessError(""); }}>
+                      Enter access code
+                    </button>
+                  </div>
+                )}
+              </section>
 
-                          return (
-                            <div key={ticket.id} className={`flex flex-col gap-1 pb-3 border-b border-border/50 last:border-0 last:pb-0 ${isTierSoldOut ? "opacity-50" : ""}`}>
-                              <div className="flex items-center justify-between text-sm">
-                                <div className="flex items-center gap-2">
-                                  <span className={`font-bold ${isTierSoldOut ? "text-muted-foreground line-through" : "text-foreground"}`}>{cleanTierLabel(ticket)}</span>
-                                  {isTierSoldOut && (
-                                    <span className="px-2 py-0.5 text-[10px] font-bold uppercase bg-destructive/10 text-destructive rounded-full">
-                                      Sold out
-                                    </span>
-                                  )}
-                                  {almostSoldOut && (
-                                    <span className="almost-sold-out-pill">Almost sold out</span>
-                                  )}
-                                </div>
-                                <span className={`font-bold ${isTierSoldOut ? "text-muted-foreground line-through" : "text-primary"}`}>
-                                  {ticket.price === 0 ? "Free" : `₦${(ticket.price / 100).toLocaleString()}`}
-                                </span>
-                              </div>
-                              {!isTierSoldOut && waitingPrev && (
-                                <span className="tier-pill self-start mt-1">Coming soon</span>
-                              )}
-                              {!isTierSoldOut && !waitingPrev && isNotStarted && saleStart && (
-                                <span className="tier-pill self-start mt-1">
-                                  Opens {formatSaleDate(saleStart)}
-                                </span>
-                              )}
-                              {!isTierSoldOut && !isNotStarted && saleEnd && (
-                                <span className="tier-pill self-start mt-1">
-                                  Closes {formatSaleDate(saleEnd)}
-                                </span>
-                              )}
-                              {ticket.description && (
-                                <p className="text-xs text-muted-foreground line-clamp-2">{ticket.description}</p>
-                              )}
-                              {ticket.is_private && (
-                                <span className="inline-flex items-center gap-1 self-start text-[10px] font-bold text-primary">
-                                  <ShieldCheck className="w-3 h-3" /> Private access
-                                </span>
-                              )}
-                            </div>
-                          );
-                        })}
-                            {hiddenPrivateCount > 0 && (
-                              <div className="rounded-xl border border-dashed border-primary/30 bg-primary/5 p-3 text-center space-y-2">
-                                <p className="text-xs text-muted-foreground flex items-center justify-center gap-1.5">
-                                  <ShieldCheck className="w-3.5 h-3.5 text-primary" />
-                                  {hiddenPrivateCount === 1
-                                    ? "1 private ticket category is locked"
-                                    : `${hiddenPrivateCount} private ticket categories are locked`}
-                                </p>
-                                <button
-                                  type="button"
-                                  onClick={() => { setAccessModalOpen(true); setAccessError(""); }}
-                                  className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-xs font-bold hover:bg-primary/90"
-                                >
-                                  Enter access code
-                                </button>
-                              </div>
-                            )}
-                          </div>
-                        );
-                      })()}
+              {event.description && event.description.trim() && (
+                <div className="blk">
+                  <h2>About</h2>
+                  <p style={{ fontSize: 18, maxWidth: "62ch", whiteSpace: "pre-wrap" }}>{event.description}</p>
+                  {(event.age_restriction || event.dress_code) && (
+                    <div className="row wrap g8 mt16">
+                      {event.age_restriction && String(event.age_restriction).trim().toLowerCase() !== "none" && <span className="tag g" style={{ fontSize: 14, padding: "6px 13px" }}>Age: {event.age_restriction}</span>}
+                      {event.dress_code && String(event.dress_code).trim().toLowerCase() !== "none" && <span className="tag g" style={{ fontSize: 14, padding: "6px 13px" }}>Dress code: {event.dress_code}</span>}
                     </div>
+                  )}
+                </div>
+              )}
+
+              {Array.isArray((event as any).lineup_members) && (event as any).lineup_members.length > 0 && (
+                <div className="blk">
+                  <EventLineup members={(event as any).lineup_members} />
+                </div>
+              )}
+
+              {event.lineup && !["none", "n/a", "no"].includes(String(event.lineup).trim().toLowerCase()) && (
+                <div className="blk">
+                  <h2>Line-up</h2>
+                  <p style={{ whiteSpace: "pre-wrap", fontSize: 18 }}>{event.lineup}</p>
+                </div>
+              )}
+
+              {event.whatsapp_group_link && (
+                <div className="blk">
+                  <div className="bx tin row mrow">
+                    <span className="ic" style={{ width: 46, height: 46, borderRadius: 14, background: "#25D366", color: "#fff", display: "grid", placeItems: "center", flex: "none" }}>
+                      <MessageCircle className="i" />
+                    </span>
+                    <span className="gr">
+                      <h3>WhatsApp group</h3>
+                      <p className="mu sm">Open to everybody</p>
+                    </span>
+                    <a className="bt w2 s" href={event.whatsapp_group_link} target="_blank" rel="noopener noreferrer">Join group</a>
                   </div>
                 </div>
-              </div>
+              )}
 
-              {!event.is_online && event.venue && !/^\s*(tba|to be announced)?\s*$/i.test(String(event.venue?.name || "")) && !/tba|to be announced/i.test(String(event.venue?.name || "")) && (
-                <div className="bg-background rounded-2xl border border-border overflow-hidden">
-                  <div className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
-                    <div className="min-w-0">
-                      <p className="font-bold text-foreground">Venue Location</p>
-                      <p className="text-sm text-muted-foreground truncate">
-                        {[event.venue?.name, event.venue?.location].filter(Boolean).join(", ")}
-                      </p>
+              {!event.is_online && !isTbaVenue && (
+                <div className="blk">
+                  <h2>Venue</h2>
+                  <div className="bx" style={{ padding: 0, overflow: "hidden" }}>
+                    <div className="row sb wrap" style={{ padding: 18 }}>
+                      <div className="gr" style={{ minWidth: 200 }}>
+                        <p className="b">{event.venue?.name}</p>
+                        <p className="mu sm">{venueAddress}</p>
+                      </div>
+                      <a className="bt s" href={directionsUrl} target="_blank" rel="noopener noreferrer">Directions</a>
                     </div>
-                    <a
-                      href={event.venue?.latitude && event.venue?.longitude
-                        ? `https://www.google.com/maps/dir/?api=1&destination=${event.venue.latitude},${event.venue.longitude}`
-                        : `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent([event.venue?.name, event.venue?.location].filter(Boolean).join(" "))}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center justify-center gap-1.5 text-sm font-semibold px-4 py-2 rounded-lg bg-primary text-primary-foreground shrink-0"
-                    >
-                      <MapPin className="w-4 h-4" /> Get directions
-                    </a>
+                    <iframe
+                      title="Event venue map"
+                      src={`https://www.google.com/maps?q=${encodeURIComponent(mapEmbedQuery)}&output=embed`}
+                      style={{ width: "100%", height: 230, border: 0, display: "block" }}
+                      loading="lazy"
+                      referrerPolicy="no-referrer-when-downgrade"
+                    />
                   </div>
-                  <iframe
-                    title="Event venue map"
-                    src={`https://www.google.com/maps?q=${encodeURIComponent(event.venue?.latitude && event.venue?.longitude ? `${event.venue.latitude},${event.venue.longitude}` : [event.venue?.name, event.venue?.location].filter(Boolean).join(" "))}&output=embed`}
-                    width="100%"
-                    height="200"
-                    style={{ border: 0 }}
-                    loading="lazy"
-                    referrerPolicy="no-referrer-when-downgrade"
-                  />
                 </div>
               )}
 
               {event?.id && (
-                <EventGallery eventId={Number(event.id)} eventTitle={event.title} eventSlug={event.slug || slug} />
+                <div className="blk">
+                  <EventGallery eventId={Number(event.id)} eventTitle={event.title} eventSlug={event.slug || slug} />
+                </div>
               )}
 
-              <div className="p-5 bg-secondary/50 rounded-2xl border border-border/50 space-y-4">
-                <div className="flex items-start justify-between gap-4">
-                  <Link href={`/organizers/${event.organizer || event.organizer_id}`} className="flex items-center gap-4 min-w-0 group cursor-pointer">
-                    <div className="w-12 h-12 bg-muted rounded-full overflow-hidden shrink-0 relative group-hover:ring-2 ring-primary transition-all">
-                      {event.organizer_logo ? (
-                        <EventImage src={event.organizer_logo} alt={event.organizer_name} sizes="48px" className="object-cover" fallbackText="" />
-                      ) : (
-                        <span className="flex items-center justify-center w-full h-full bg-primary/15 text-primary font-bold text-sm">
-                          {String(event.organizer_name || "CP").trim().split(/\s+/).slice(0, 2).map((w: string) => w.charAt(0).toUpperCase()).join("")}
-                        </span>
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-xs text-muted-foreground mb-0.5">Hosted by</p>
-                      <p className="font-bold text-foreground line-clamp-1 group-hover:text-primary transition-colors">{event.organizer_name}</p>
-                      {Array.isArray(event.co_hosts) && event.co_hosts.length > 0 && (
-                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-1">
-                          with {event.co_hosts.join(', ')}
-                        </p>
-                      )}
-                      <p className="text-xs text-muted-foreground mt-0.5 flex items-center gap-1">
-                        {followerCount} follower{followerCount !== 1 ? 's' : ''}
-                      </p>
-                    </div>
-                  </Link>
-                  <div className="flex flex-col gap-2 shrink-0">
-                    <button
-                      onClick={handleFollowOrganizer}
-                      className={`w-full px-4 py-1.5 rounded-lg text-xs font-bold transition ${isFollowing ? 'bg-secondary-foreground/10 text-foreground' : 'bg-foreground text-background hover:bg-foreground/90'}`}
-                    >
-                      {isFollowing ? "Following" : "Follow"}
-                    </button>
-                    <Link href={`/organizers/${event.organizer || event.organizer_id}`} className="w-full text-center px-4 py-1.5 rounded-lg text-xs font-bold border border-border hover:bg-muted transition text-foreground">
-                      View Profile
+              <div className="blk">
+                <h2>Hosted by</h2>
+                <div className="bx hb21">
+                  <div className="row wrap">
+                    <Link href={`/organizers/${organizerId}`} className="row gr" style={{ minWidth: 200 }}>
+                      <span className="av">
+                        {organizerLogoSrc ? (
+                          <EventImage src={organizerLogoSrc} alt={event.organizer_name} fallbackText={organizerInitials} sizes="46px" />
+                        ) : organizerInitials}
+                      </span>
+                      <span>
+                        <h4>{event.organizer_name}</h4>
+                        <p className="mu sm">{followerCount} {followerCount === 1 ? "follower" : "followers"}</p>
+                        {Array.isArray(event.co_hosts) && event.co_hosts.length > 0 && (
+                          <p className="mu sm">with {event.co_hosts.join(", ")}</p>
+                        )}
+                      </span>
                     </Link>
+                    <div className="row wrap">
+                      <button type="button" className="bt s" aria-pressed={isFollowing} onClick={handleFollowOrganizer}>
+                        {isFollowing ? "Following" : "Follow"}
+                      </button>
+                      <button
+                        type="button"
+                        className="bt w2 s"
+                        onClick={() => {
+                          if (!session?.accessToken) {
+                            toast.error("Please sign in to message the organiser.");
+                            router.push(`/login?callbackUrl=${encodeURIComponent(`/e/${event.slug || slug}`)}`);
+                            return;
+                          }
+                          setIsMessageModalOpen(true);
+                        }}
+                      >
+                        Message
+                      </button>
+                    </div>
                   </div>
-                </div>
-
-                <div className="pt-3 border-t border-border/50 flex flex-wrap items-center justify-between gap-3">
-                  <div className="flex gap-2">
-                    {event.organizer_instagram && (
-                      <a href={event.organizer_instagram.startsWith('http') ? event.organizer_instagram : `https://instagram.com/${event.organizer_instagram}`} target="_blank" rel="noopener noreferrer" className="p-1.5 text-muted-foreground hover:text-pink-500 hover:bg-secondary rounded-full transition">
-                        <InstagramIcon className="w-4 h-4" />
-                      </a>
-                    )}
-                    {event.organizer_website && (
-                      <a href={event.organizer_website.startsWith('http') ? event.organizer_website : `https://${event.organizer_website}`} target="_blank" rel="noopener noreferrer" className="p-1.5 text-muted-foreground hover:text-foreground hover:bg-secondary rounded-full transition">
-                        <LinkIcon className="w-4 h-4" />
-                      </a>
-                    )}
+                  {(event.organizer_instagram || event.organizer_website) && (
+                    <div className="row wrap mt16">
+                      {event.organizer_instagram && (
+                        <a className="ib o" aria-label="Organiser on Instagram" href={String(event.organizer_instagram).startsWith("http") ? event.organizer_instagram : `https://instagram.com/${String(event.organizer_instagram).replace(/^@/, "")}`} target="_blank" rel="noopener noreferrer">
+                          <InstagramIcon className="i" />
+                        </a>
+                      )}
+                      {event.organizer_website && (
+                        <a className="ib o" aria-label="Organiser website" href={String(event.organizer_website).startsWith("http") ? event.organizer_website : `https://${event.organizer_website}`} target="_blank" rel="noopener noreferrer">
+                          <LinkIcon className="i" />
+                        </a>
+                      )}
+                    </div>
+                  )}
+                  <div className="row sb wrap mt16" style={{ borderTop: "1px solid var(--ln)", paddingTop: 14 }}>
+                    <Link className="lk" href={`/organizers/${organizerId}`}>Open organiser page</Link>
+                    <button type="button" className="lk" style={{ color: "var(--mu)" }} onClick={handleReportEvent}>Report this event</button>
                   </div>
-                  <button 
-                    onClick={() => {
-                      if (!session?.accessToken) {
-                        toast.error("Please login to message the organiser.");
-                        router.push("/login");
-                        return;
-                      }
-                      setIsMessageModalOpen(true);
-                    }}
-                    className="text-xs font-semibold text-primary hover:underline flex items-center gap-1.5"
-                  >
-                    <MessageCircle className="w-3.5 h-3.5" /> Message directly
-                  </button>
                 </div>
               </div>
 
-              {event.whatsapp_group_link && (
-                <a 
-                  href={event.whatsapp_group_link}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="mt-4 p-4 bg-[#25D366]/10 border border-[#25D366]/20 rounded-2xl flex items-center justify-between group hover:bg-[#25D366]/20 transition-colors"
-                >
-                  <div className="flex items-center gap-3">
-                    <div className="w-10 h-10 rounded-full bg-[#25D366] text-white flex items-center justify-center shrink-0">
-                      <MessageCircle className="w-5 h-5" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-bold text-foreground">Join Event WhatsApp Group</p>
-                      <p className="text-xs text-muted-foreground">Connect with other attendees</p>
-                    </div>
+              {recommendedEvents.length > 0 && (
+                <div className="blk">
+                  <h2>More events like this</h2>
+                  <div className="g5">
+                    {recommendedEvents.map((recEvent: any) => {
+                      const recImage = recEvent.cover_image
+                        ? (String(recEvent.cover_image).startsWith("http") ? String(recEvent.cover_image) : `${getMediaBaseUrl()}${String(recEvent.cover_image).startsWith("/media/") ? "" : "/media/"}${String(recEvent.cover_image)}`)
+                        : "";
+                      const recStart = recEvent.start_time ? new Date(recEvent.start_time) : null;
+                      const recDate = recStart
+                        ? `${recStart.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" })}, ${recStart.toLocaleTimeString("en-US", { hour: "numeric", minute: "2-digit", hour12: true, timeZone: "Africa/Lagos" })}`
+                        : "";
+                      return (
+                        <div className="ev e5" key={recEvent.id}>
+                          <Link href={`/e/${recEvent.slug}`}>
+                            <div className="fl">
+                              <EventImage src={recImage} alt={`${recEvent.title} flyer`} fallbackText={recEvent.title} sizes="(max-width: 640px) 45vw, 230px" />
+                            </div>
+                            <h4>{recEvent.title}</h4>
+                            <p className="mu">{recDate}</p>
+                            <p className="mu">{recEvent.venue?.name || (recEvent.is_online ? "Online" : "Venue to be announced")}</p>
+                          </Link>
+                        </div>
+                      );
+                    })}
                   </div>
-                </a>
+                </div>
               )}
             </div>
           </div>
-
         </div>
-
-        {/* You may also like section */}
-        <div className="pt-12 mt-12 border-t border-border">
-          <h2 className="text-2xl font-bold text-foreground mb-6">You may also like</h2>
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-            {recommendedEvents.length > 0 ? (
-              recommendedEvents.map((recEvent) => {
-                const recImage = recEvent.cover_image 
-                  ? (recEvent.cover_image.startsWith('http') 
-                      ? recEvent.cover_image 
-                      : `${getMediaBaseUrl()}${recEvent.cover_image.startsWith('/media/') ? '' : '/media/'}${recEvent.cover_image}`)
-                  : null;
-
-                return (
-                  <Link key={recEvent.id} href={`/e/${recEvent.slug}`} className="group bg-card border border-border rounded-2xl overflow-hidden hover:shadow-lg transition-all">
-                    <div className="h-40 bg-muted relative flex items-center justify-center overflow-hidden">
-                      <EventImage
-                        src={recImage}
-                        alt={recEvent.title}
-                        sizes="(max-width: 640px) 100vw, (max-width: 1024px) 50vw, 25vw"
-                        className="object-cover group-hover:scale-105 transition-transform duration-500"
-                      />
-                    </div>
-                    <div className="p-4">
-                      <h3 className="font-bold text-foreground group-hover:text-primary transition-colors line-clamp-1">{recEvent.title}</h3>
-                      <p className="text-sm text-muted-foreground mt-1 line-clamp-1">{recEvent.venue?.name || (recEvent.is_online ? "Online Event" : "TBA")}</p>
-                    </div>
-                  </Link>
-                );
-              })
-            ) : (
-              <p className="text-muted-foreground col-span-full">No other events right now.</p>
-            )}
-          </div>
-        </div>
-
       </div>
 
-      {/* Sticky mobile purchase bar */}
-      {!isEventEnded && !event.sales_paused && !isDraft && (
-        <div className="lg:hidden fixed bottom-0 left-0 right-0 z-40 bg-background/95 backdrop-blur border-t border-border px-4 py-3 flex items-center justify-between gap-4 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
-          <div className="min-w-0">
-            <p className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tickets</p>
-            <p className="text-base font-extrabold text-foreground truncate">{priceStr}</p>
+      {!isEventEnded && !event.sales_paused && !isDraft && !event.interest_list_enabled && (
+        <div className="cp-mobile-buy">
+          <div style={{ minWidth: 0 }}>
+            <p className="sm mu">Tickets</p>
+            <p className="b" style={{ whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{priceStr}</p>
           </div>
-          {event.interest_list_enabled ? (
-            <button
-              type="button"
-              onClick={() => { setInterestOpen(true); setInterestDone(false); setInterestError(""); }}
-              className="shrink-0 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition shadow-md"
-            >
-              Join interest list
-            </button>
+          {isSoldOut && !waitlistEnabled ? (
+            <span className="bt s" style={{ opacity: 0.55 }}>Sold out</span>
           ) : (
-            <Link
-              href={checkoutHref}
-              className="shrink-0 px-6 py-3 bg-primary text-primary-foreground rounded-xl font-bold text-sm hover:bg-primary/90 transition shadow-md"
-            >
-              Get Tickets
+            <Link href={checkoutHref} className="bt s" onClick={() => trackEvent("get_tickets_click", { eventId: event.id })}>
+              {isFreeEvent ? "Get free ticket" : "Get tickets"}
             </Link>
           )}
         </div>
       )}
 
-      {/* Private access modal (Part 4 item 51) */}
-      {accessModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-background rounded-2xl p-6 w-full max-w-md shadow-xl border border-border">
-            <div className="flex items-start justify-between gap-4 mb-3">
-              <div>
-                <h3 className="text-xl font-bold text-foreground flex items-center gap-2">
-                  <ShieldCheck className="w-5 h-5 text-primary" /> Private access
-                </h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Enter the access code from your invitation, or open the private link you were sent.
-                </p>
+      {isShareOpen && !isDraft && (
+        <div className="ov" role="dialog" aria-modal="true" aria-label="Share event" onClick={() => setIsShareOpen(false)}>
+          <div className="sh1 wd" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="ib o x" aria-label="Close" onClick={() => setIsShareOpen(false)}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <h2>Share {event.title}</h2>
+            <p className="mu sm mt8">Send the link, or share the flyer on your story.</p>
+            <div className="col g8 mt16">
+              <button type="button" className="bt w2 s fw" onClick={async () => {
+                const url = shareUrl("copy");
+                try { await navigator.clipboard.writeText(url); } catch {}
+                trackEvent("share_click", { eventId: event.id, metadata: { channel: "copy" } });
+                setIsShareOpen(false);
+                toast.success("Link copied!");
+              }}>Copy link</button>
+              {typeof navigator !== "undefined" && "share" in navigator && (
+                <button type="button" className="bt w2 s fw" onClick={async () => {
+                  const url = shareUrl("native");
+                  trackEvent("share_click", { eventId: event.id, metadata: { channel: "native" } });
+                  try { await (navigator as any).share({ title: event.title, text: shareText(url), url }); setIsShareOpen(false); } catch {}
+                }}>Share via phone</button>
+              )}
+              <div className="g2 st">
+                <a className="bt w2 s fw" href={`https://wa.me/?text=${encodeURIComponent(shareText(shareUrl("whatsapp")))}`} onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "whatsapp" } })} target="_blank" rel="noopener noreferrer">WhatsApp</a>
+                <a className="bt w2 s fw" href={`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText(shareUrl("x")))}`} onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "x" } })} target="_blank" rel="noopener noreferrer">X</a>
+                <a className="bt w2 s fw" href={`https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl("facebook"))}`} onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "facebook" } })} target="_blank" rel="noopener noreferrer">Facebook</a>
+                <a className="bt w2 s fw" href={`https://t.me/share/url?url=${encodeURIComponent(shareUrl("telegram"))}&text=${encodeURIComponent(event.title)}`} onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "telegram" } })} target="_blank" rel="noopener noreferrer">Telegram</a>
+                <a className="bt w2 s fw" href={`mailto:?subject=${encodeURIComponent(event.title)}&body=${encodeURIComponent(shareText(shareUrl("email")))}`} onClick={() => trackEvent("share_click", { eventId: event.id, metadata: { channel: "email" } })}>Email</a>
+                <button type="button" className="bt w2 s fw" onClick={() => shareFlyerToApps("instagram")}>Instagram story</button>
+                <button type="button" className="bt w2 s fw" onClick={() => shareFlyerToApps("tiktok")}>TikTok story</button>
               </div>
-              <button
-                type="button"
-                onClick={() => setAccessModalOpen(false)}
-                className="text-muted-foreground hover:text-foreground p-1"
-                aria-label="Close"
-              >
-                ✕
-              </button>
+              <div className="row wrap mt8">
+                <Link href={`/organizer/events/${event.id}/qr-flyer`} className="bt tn s" onClick={() => setIsShareOpen(false)}>Place QR on flyer</Link>
+                <button type="button" className="bt tn s" onClick={() => { trackEvent("share_click", { eventId: event.id, metadata: { channel: "qr" } }); downloadQRCode(); }}>Download QR code</button>
+              </div>
             </div>
-            {(accessError || inviteError) && (
-              <p className="text-sm text-destructive bg-destructive/10 border border-destructive/20 rounded-lg px-3 py-2 mb-3">
-                {accessError || inviteError}
-              </p>
-            )}
-            {inviteInfo && (
-              <p className="text-sm text-foreground bg-secondary border border-border rounded-lg px-3 py-2 mb-3">
-                Invitation for <strong>{inviteInfo.name}</strong> ({inviteInfo.email}) · {inviteInfo.remaining} of {inviteInfo.allowance} tickets left
-              </p>
-            )}
-            {accessGranted && (
-              <p className="text-sm text-green-700 bg-green-50 border border-green-200 rounded-lg px-3 py-2 mb-3">
-                Private access unlocked{accessLabel ? `: ${accessLabel}` : ""}.
-              </p>
-            )}
-            <form onSubmit={submitAccessCode} className="space-y-3">
-              <input
-                type="text"
-                value={accessInput}
-                onChange={(e) => setAccessInput(e.target.value)}
-                placeholder="Private access code"
-                className="w-full rounded-xl border border-border bg-background px-4 py-3 text-sm text-foreground outline-none focus:ring-2 focus:ring-primary/20 uppercase"
-              />
-              <button
-                type="submit"
-                disabled={accessChecking}
-                className="w-full rounded-xl bg-primary px-4 py-3 text-sm font-bold text-primary-foreground hover:bg-primary/90 disabled:opacity-60"
-              >
-                {accessChecking ? "Checking..." : "Unlock tickets"}
-              </button>
+          </div>
+        </div>
+      )}
+
+      {accessModalOpen && (
+        <div className="ov" role="dialog" aria-modal="true" aria-label="Private access" onClick={() => setAccessModalOpen(false)}>
+          <div className="sh1" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="ib o x" aria-label="Close" onClick={() => setAccessModalOpen(false)}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <h2>Private access</h2>
+            <p className="mu sm mt8">Enter the access code from your invitation, or open the private link you were sent.</p>
+            {(accessError || inviteError) && <p className="sm mt12" style={{ color: "var(--no)" }}>{accessError || inviteError}</p>}
+            {inviteInfo && <p className="sm mt12">Invitation for <b>{inviteInfo.name}</b> ({inviteInfo.email}) · {inviteInfo.remaining} of {inviteInfo.allowance} tickets left</p>}
+            {accessGranted && <p className="sm mt12" style={{ color: "var(--ok)" }}>Private access unlocked{accessLabel ? `: ${accessLabel}` : ""}.</p>}
+            <form onSubmit={submitAccessCode} className="mt16">
+              <label className="f">
+                <span>Access code</span>
+                <input className="in uppercase" type="text" value={accessInput} onChange={(e) => setAccessInput(e.target.value)} placeholder="Private access code" />
+              </label>
+              <button type="submit" className="bt mt16 fw" disabled={accessChecking}>{accessChecking ? "Checking…" : "Unlock tickets"}</button>
             </form>
           </div>
         </div>
       )}
 
-      {/* Interest list modal (Part 4 item 47) */}
       {interestOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-background rounded-2xl p-6 w-full max-w-md shadow-xl border border-border max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-4 mb-4">
-              <div>
-                <h3 className="text-xl font-bold text-foreground">Join the interest list</h3>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Be first to know when tickets for {event.title} open.
-                </p>
-              </div>
-              <button type="button" onClick={() => setInterestOpen(false)} className="text-muted-foreground hover:text-foreground p-1" aria-label="Close">
-                ✕
-              </button>
-            </div>
+        <div className="ov" role="dialog" aria-modal="true" aria-label="Join the interest list" onClick={() => setInterestOpen(false)}>
+          <div className="sh1" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="ib o x" aria-label="Close" onClick={() => setInterestOpen(false)}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <h2>Join the interest list</h2>
+            <p className="mu sm mt8">Be first to know when tickets for {event.title} open.</p>
             {interestDone ? (
-              <div className="text-center py-6 space-y-3">
-                <p className="text-3xl">🎉</p>
-                <p className="font-bold text-foreground">You're on the list!</p>
-                <p className="text-sm text-muted-foreground">We'll email you as soon as tickets open.</p>
-                <button type="button" onClick={() => setInterestOpen(false)} className="mt-2 px-5 py-2.5 bg-primary text-primary-foreground rounded-xl font-bold text-sm">
-                  Done
-                </button>
+              <div className="c mt24">
+                <p className="b">You are on the list!</p>
+                <p className="mu sm mt8">We will email you as soon as tickets open.</p>
+                <button type="button" className="bt mt16" onClick={() => setInterestOpen(false)}>Done</button>
               </div>
             ) : (
-              <form onSubmit={submitInterest} className="space-y-3">
+              <form onSubmit={submitInterest} className="col g12 mt16">
                 {interestFields.includes("name") && (
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">Full name</label>
-                    <input required type="text" value={interestForm.name}
-                      onChange={(e) => setInterestForm({ ...interestForm, name: e.target.value })}
-                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
-                  </div>
+                  <label className="f">
+                    <span>Full name</span>
+                    <input required className="in" type="text" value={interestForm.name} onChange={(e) => setInterestForm({ ...interestForm, name: e.target.value })} />
+                  </label>
                 )}
-                <div>
-                  <label className="block text-sm font-medium text-foreground mb-1">Email address</label>
-                  <input required type="email" value={interestForm.email}
-                    onChange={(e) => setInterestForm({ ...interestForm, email: e.target.value })}
-                    className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
-                </div>
+                <label className="f">
+                  <span>Email address</span>
+                  <input required className="in" type="email" value={interestForm.email} onChange={(e) => setInterestForm({ ...interestForm, email: e.target.value })} />
+                </label>
                 {interestFields.includes("phone") && (
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">Phone number</label>
-                    <input required type="tel" value={interestForm.phone}
-                      onChange={(e) => setInterestForm({ ...interestForm, phone: e.target.value })}
-                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
-                  </div>
+                  <label className="f">
+                    <span>Phone number</span>
+                    <input required className="in" type="tel" value={interestForm.phone} onChange={(e) => setInterestForm({ ...interestForm, phone: e.target.value })} />
+                  </label>
                 )}
                 {interestFields.includes("city") && (
-                  <div>
-                    <label className="block text-sm font-medium text-foreground mb-1">City</label>
-                    <input required type="text" value={interestForm.city}
-                      onChange={(e) => setInterestForm({ ...interestForm, city: e.target.value })}
-                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
-                  </div>
+                  <label className="f">
+                    <span>City</span>
+                    <input required className="in" type="text" value={interestForm.city} onChange={(e) => setInterestForm({ ...interestForm, city: e.target.value })} />
+                  </label>
                 )}
                 {interestQuestions.map((q) => (
-                  <div key={q}>
-                    <label className="block text-sm font-medium text-foreground mb-1">{q}</label>
-                    <input type="text" value={interestForm.answers[q] || ""}
-                      onChange={(e) => setInterestForm({ ...interestForm, answers: { ...interestForm.answers, [q]: e.target.value } })}
-                      className="w-full border border-border rounded-lg p-2.5 bg-background text-foreground outline-none" />
-                  </div>
+                  <label key={q} className="f">
+                    <span>{q}</span>
+                    <input className="in" type="text" value={interestForm.answers[q] || ""} onChange={(e) => setInterestForm({ ...interestForm, answers: { ...interestForm.answers, [q]: e.target.value } })} />
+                  </label>
                 ))}
-                {interestError && <p className="text-sm text-red-600">{interestError}</p>}
-                <button type="submit" disabled={interestSubmitting}
-                  className="w-full py-3 bg-primary text-primary-foreground rounded-xl font-bold hover:bg-primary/90 transition disabled:opacity-60">
-                  {interestSubmitting ? "Joining..." : "Join the list"}
-                </button>
+                {interestError && <p className="sm" style={{ color: "var(--no)" }}>{interestError}</p>}
+                <button type="submit" className="bt fw" disabled={interestSubmitting}>{interestSubmitting ? "Joining…" : "Join the list"}</button>
               </form>
             )}
           </div>
         </div>
       )}
 
-      {/* Message Organizer Modal */}
       {isMessageModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm">
-          <div className="bg-background rounded-2xl p-6 w-full max-w-md shadow-xl border border-border">
-            <h3 className="text-xl font-bold mb-4 flex items-center gap-2 text-foreground">
-              <MessageCircle className="w-5 h-5 text-primary" /> Message Organiser
-            </h3>
-            <textarea
-              className="w-full bg-secondary text-foreground p-3 rounded-xl border border-border focus:border-primary focus:ring-1 focus:ring-primary outline-none transition min-h-[120px] mb-4 resize-none"
-              placeholder="Type your message here..."
-              value={messageText}
-              onChange={(e) => setMessageText(e.target.value)}
-            />
-            <div className="flex justify-end gap-3">
-              <button 
-                onClick={() => setIsMessageModalOpen(false)}
-                className="px-4 py-2 text-sm font-medium hover:bg-secondary text-foreground rounded-lg transition"
-              >
-                Cancel
-              </button>
-              <button 
-                onClick={handleSendMessage}
-                disabled={isSendingMessage || !messageText.trim()}
-                className="px-4 py-2 bg-primary text-primary-foreground text-sm font-bold rounded-lg hover:bg-primary/90 transition disabled:opacity-50"
-              >
-                {isSendingMessage ? "Sending..." : "Send Message"}
-              </button>
-            </div>
+        <div className="ov" role="dialog" aria-modal="true" aria-label="Message organiser" onClick={() => setIsMessageModalOpen(false)}>
+          <div className="sh1" onClick={(e) => e.stopPropagation()}>
+            <button type="button" className="ib o x" aria-label="Close" onClick={() => setIsMessageModalOpen(false)}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <h2>Message organiser</h2>
+            <label className="f mt16">
+              <span>Your message</span>
+              <textarea className="in" placeholder="Type your message here..." value={messageText} onChange={(e) => setMessageText(e.target.value)} />
+            </label>
+            <button type="button" className="bt mt16 fw" onClick={handleSendMessage} disabled={isSendingMessage || !messageText.trim()}>
+              {isSendingMessage ? "Sending…" : "Send message"}
+            </button>
           </div>
         </div>
       )}
     </div>
   );
 }
-
-

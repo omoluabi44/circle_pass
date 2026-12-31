@@ -857,3 +857,110 @@ button.bg-white.text-primary:focus-visible {
     scroll-behavior: auto !important;
   }
 }
+
+/* Mobile sticky ticket bar on the event page (design .mbuy) */
+.cp-mobile-buy { display: none; }
+@media (max-width: 1020px) {
+  .cp-mobile-buy {
+    display: flex;
+    position: fixed;
+    left: 12px;
+    right: 12px;
+    bottom: 12px;
+    z-index: 35;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 10px 12px 10px 18px;
+    border-radius: 22px;
+    background: #fff;
+    color: #100e24;
+    box-shadow: 0 0 0 1px #e7e6ee, 0 22px 50px -18px rgba(16, 14, 36, 0.4);
+  }
+  .dark .cp-mobile-buy { background: #19162f; color: #fff; box-shadow: 0 0 0 1px #2d2a47, 0 22px 50px -18px rgba(0, 0, 0, 0.6); }
+  .cp-mobile-buy .bt { background: var(--cp-in); color: #fff; box-shadow: none; }
+  .cp-mobile-buy .mu { color: var(--cp-mu); }
+}
+
+/* Search sheet from the top menu */
+.cp-search-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 58;
+  background: rgba(16, 14, 36, 0.45);
+  animation: cp-fade 0.18s var(--cp-e);
+}
+.cp-search-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 59;
+  width: min(470px, 100vw);
+  display: flex;
+  flex-direction: column;
+  padding: 16px 16px max(24px, env(safe-area-inset-bottom));
+  background: var(--cp-surface);
+  color: var(--cp-ink);
+  box-shadow: -24px 0 60px -20px rgba(16, 14, 36, 0.4);
+  animation: cp-search-in 0.22s var(--cp-e);
+}
+@keyframes cp-search-in { from { transform: translateX(24px); opacity: 0; } }
+.cp-search-head { display: flex; align-items: center; gap: 6px; margin-bottom: 16px; }
+.cp-search-form {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 54px;
+  padding: 0 14px;
+  border-radius: 999px;
+  background: var(--cp-t1);
+  color: var(--cp-ink);
+}
+.cp-search-form input {
+  flex: 1;
+  min-width: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: inherit;
+  font-size: 16px;
+}
+.cp-search-form input::placeholder { color: var(--cp-mu); }
+.cp-search-body { overflow-y: auto; flex: 1; padding-bottom: 12px; }
+.cp-search-label {
+  margin: 0 0 8px;
+  color: var(--cp-mu);
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+.cp-search-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 8px;
+  border-radius: 16px;
+  color: var(--cp-ink);
+  text-decoration: none;
+  transition: background-color 0.15s var(--cp-e);
+}
+.cp-search-row:hover { background: var(--cp-t1); }
+.cp-search-row strong { display: block; font-size: 15px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-search-row small { display: block; color: var(--cp-mu); font-size: 13px; line-height: 1.35; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cp-search-icon {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: 13px;
+  background: var(--cp-t1);
+  color: var(--cp-ind);
+  flex: none;
+}
+.cp-muted { color: var(--cp-mu); font-size: 14px; }
+.cp-mm-suggest { margin: 0 0 12px; max-height: 190px; overflow-y: auto; }
+.cp-mm-suggest .cp-search-row { padding: 6px 4px; }
+.cp-mm-suggest .cp-search-icon { width: 34px; height: 34px; border-radius: 11px; }

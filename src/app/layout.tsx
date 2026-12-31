@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import "./globals.css";
+import "./design-scope.css";
 import StyledComponentsRegistry from "@/lib/registry";
 
 export const metadata: Metadata = {

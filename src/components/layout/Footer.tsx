@@ -82,13 +82,15 @@ export function Footer() {
             <h4>Organisers</h4>
             <Link href="/organizer/events/create">Create event</Link>
             <Link href="/organizer">For organisers</Link>
-            <Link href="/ambassadors">Ambassadors</Link>
+            <Link href="/features">Features</Link>
             <Link href="/how-it-works">How it works</Link>
+            <Link href="/ambassadors">Ambassadors</Link>
           </div>
 
           <div className="cp-footer-links">
             <h4>Company</h4>
             <Link href="/about">About</Link>
+            <Link href="/help">Help</Link>
             <Link href="/about#contact">Contact us</Link>
             <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
             <Link href="/terms">Terms &amp; privacy</Link>

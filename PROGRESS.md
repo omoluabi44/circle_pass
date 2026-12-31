@@ -55,3 +55,34 @@ Not done in Step 2 (next steps):
 - Page content redesign (Home, Discover, event page, organiser page, Pricing, About, Features, Help, Terms) belongs to Step 5; this step only puts the shared header, footer, buttons, inputs, cards, dark mode and logo in place.
 - Sign-in/create account screens, dashboard/organiser/admin shells and phone bottom bar for personal areas belong to later steps.
 - Cookie notice styling is unchanged in this step.
+
+
+## Step 3 ? Public pages (done, awaiting review)
+Done in code:
+- Added the full design stylesheet as a scoped public stylesheet (`src/app/design-scope.css`), active only inside `.cp-public`, so old dashboard/organiser/admin pages are untouched. Copied the design's product pictures, category images and event video into `public/media`.
+- **Home** (`/`): new hero with the CirclePass type, rolling placard wheel (8 placards + seamless duplicate, paused on hover/focus), real categories from `/api/categories/`, real Trending events ranked by visits (with one-event big layout, two-event side-by-side layout, and hidden section when empty), design video block, "One platform. Every kind of event." auto-rotating tabs with swipe/tap + 9s pause, "Why CirclePass?" auto-rotating 5-reason ring with tap sides/swipe/buttons + 9s pause, Circle Match block, real event gallery strip (hidden when no approved photos), pricing summary, and FAQ accordion. Voting & nominations section is hidden while voting is not live.
+- **Discover** (`/events`): new category chips from real event categories, live search, state/when/price filters with instant narrowing (no Apply button), List/Calendar switch with a month grid and per-day events, heart save (asks sign-in when signed out), empty/loading/error states, and URL parameters kept in sync.
+- **Event page** (`/events/[slug]` and `/e/[slug]`): new two-column design with sticky flyer/Get tickets column, phone sticky ticket bar, Save/Share sheet (copy link, phone share, WhatsApp, X, Facebook, Telegram, Email, Instagram/TikTok flyer, QR flyer, download QR), calendar menu, countdown, ticket tiers with names/prices/remaining/sold-out/opens/closes/private states, About with tags, line-up, WhatsApp group, venue directions + real map embed, gallery, Hosted by box with Follow/Message/organiser page, Report this event (creates an admin support ticket), and similar events. Existing private password gate, private access codes, invitations, interest list, direct message, promoter/referral capture, sharing, tracking, checkout links and draft/ended/sold-out states are preserved.
+- **Organiser page** (`/organizers/[id]`): new cover/profile layout with real organiser data, follower/event counts, Follow (asks sign-in), Message (works through the next event when signed in), Share, next-event banner, Coming up, Past events, About, and empty/not-found/loading states.
+- **Pricing** (`/pricing`): new three-number layout (5% tickets, 7% votes & nominations, free when free) with a working "What you keep" calculator (tickets/votes, price, slider, who pays the fee) and WhatsApp quote button.
+- **About us** (`/about`): new design with the real design images, what we do, what we believe, CTA, and a contact block keeping `/about#contact` working.
+- **How it works / For organisers** (`/how-it-works`): new design hero, 3-step row, working "What you can do" accordion with product preview, 5-kind auto-rotating tabs and CTA. Old review-before-publish wording is gone.
+- **Features** (`/features`, new route): eight groups with sticky jump row, product mockups and real links (voting links go to the live Voting is coming page).
+- **Help** (`/help`, new route): working guide sheets, FAQ accordion, report-a-problem form wired to the existing `/api/support-tickets/` endpoint (sign-in required, sends to admin Support), and WhatsApp contact.
+- **Terms & privacy** (`/terms` and `/privacy`): one page with working Terms/Privacy tabs, accordion lines covering the design short rules plus the live terms/privacy sections and ambassador/promoter rules, acceptance recording kept through `/api/legal/accept/`. `/terms` opens Terms and `/privacy` opens Privacy; `?tab=` is supported.
+- **Voting is coming** (`/coming-soon`): new design page with working newsletter signup.
+- **Search from the top menu**: desktop search sheet and phone menu suggestions now load real upcoming events before typing and filter events and organisers as the person types; opens the event/organiser page or sends to Discover with the query.
+- Updated header/footer links to the new `/features` and `/help` pages, added them to the sitemap, and removed the nested-main issue in the public layout.
+
+Tested:
+- `npx tsc --noEmit` passed and `npm run build` passed.
+- Local browser smoke test (dev server + temporary read-only proxy to the public production API) across `/`, `/events`, `/e/emurave`, `/organizers/1`, `/pricing`, `/about`, `/how-it-works`, `/features`, `/help`, `/terms`, `/privacy`, `/coming-soon`: pages render with real data, no horizontal overflow at the tested viewport, light and dark mode switch correctly.
+- Interactions checked: Pricing calculator (Buyers toggle changes totals), Terms tab switch, Help guide sheet open/close, Features jump row, How it works tabs, Discover Calendar toggle, Home search sheet, one-event Home layout.
+- Blacklist search for sample names/emails/events in `src` and `public`: zero matches.
+
+Not done in Step 3 (next steps or missing backend fields):
+- Gallery page `/e/[slug]/gallery` and the inner EventGallery / EventLineup control styling still use their existing classes inside the new event layout; they work but their inner look belongs with the gallery/tickets step.
+- `/ambassador-terms` and `/promoter-terms` addresses still render their existing pages; their rules are included as a line on the new Terms page. Ambassadors pages are Step 5.
+- Event hide-full-address and sponsor levels have no fields in the current public event API, so those two design rules cannot be shown yet; no fake data was added.
+- Sign-in/create account, forgot password, checkout, tickets, My Circle, Profile, dashboard/organiser/admin pages and email templates are untouched (Steps 4+).
+- Full manual review on a real phone is still needed for the Step 3 sign-off.

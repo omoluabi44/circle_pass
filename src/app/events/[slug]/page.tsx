@@ -14,5 +14,9 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 
 export default async function EventPage({ params }: Props) {
   const resolvedParams = await params;
-  return <EventClient initialSlug={resolvedParams.slug} />;
+  return (
+    <div className="cp-public">
+      <EventClient initialSlug={resolvedParams.slug} />
+    </div>
+  );
 }

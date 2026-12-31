@@ -17,7 +17,7 @@ export function LayoutRouter({ children }: { children: React.ReactNode }) {
   return (
     <>
       <Navbar />
-      <main className="flex-grow">{children}</main>
+      <div className="flex-grow">{children}</div>
       <Footer />
     </>
   );

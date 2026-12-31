@@ -39,6 +39,17 @@ type NavItem = {
   dropdown?: Array<{ href: string; label: string; sub: string; icon: React.ComponentType<{ className?: string }> }>;
 };
 
+type SearchEvent = {
+  id: number;
+  slug: string;
+  title: string;
+  dateLabel: string;
+  venue: string;
+  organizer: string;
+  organizerId: number | null;
+  startTime: number;
+};
+
 export function Navbar() {
   const pathname = usePathname();
   const router = useRouter();
@@ -48,8 +59,12 @@ export function Navbar() {
   const [mobileOpen, setMobileOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [searchEvents, setSearchEvents] = useState<SearchEvent[]>([]);
+  const [searchLoading, setSearchLoading] = useState(false);
+  const [searchFetched, setSearchFetched] = useState(false);
   const accountRef = useRef<HTMLDivElement>(null);
   const searchRef = useRef<HTMLInputElement>(null);
+  const searchPanelRef = useRef<HTMLDivElement>(null);
   const headerRef = useRef<HTMLElement>(null);
   const { data: session, status } = useSession();
   const user: any = session?.user;
@@ -79,9 +94,9 @@ export function Navbar() {
       label: "Organisers",
       dropdown: [
         { href: createEventHref, label: "Create event", sub: "Tickets, line-up & check-in", icon: Calendar },
-        { href: "/how-it-works", label: "Features", sub: "For every kind of event", icon: Sparkles },
+        { href: "/features", label: "Features", sub: "For every kind of event", icon: Sparkles },
         { href: "/organizer", label: "Organiser page", sub: "Your name, logo & events", icon: LayoutDashboard },
-        { href: "/#faq", label: "Help", sub: "Guides & support", icon: MessageCircle },
+        { href: "/help", label: "Help", sub: "Guides & support", icon: MessageCircle },
       ],
     },
     { href: "/pricing", label: "Pricing" },
@@ -115,9 +130,72 @@ export function Navbar() {
   }, [searchOpen]);
 
   useEffect(() => {
+    if ((!searchOpen && !mobileOpen) || searchFetched || searchLoading) return;
+    let cancelled = false;
+    setSearchLoading(true);
+    (async () => {
+      try {
+        const { getPublicEvents } = await import("@/lib/api/events");
+        const data = await getPublicEvents({ public: "true" });
+        if (cancelled) return;
+        const list = Array.isArray(data) ? data : (data.results || []);
+        const now = Date.now();
+        const mapped: SearchEvent[] = list
+          .filter((e: any) => new Date(e.end_time || e.start_time).getTime() > now)
+          .map((e: any) => {
+            const start = new Date(e.start_time);
+            return {
+              id: Number(e.id),
+              slug: e.slug || String(e.id),
+              title: e.title || "Untitled event",
+              dateLabel: start.toLocaleDateString("en-GB", { day: "numeric", month: "short", timeZone: "Africa/Lagos" }),
+              venue: e.venue?.name || e.venue_name || e.location_name || (e.is_online ? "Online" : "Venue to be announced"),
+              organizer: e.organizer_name || "",
+              organizerId: e.organizer || e.organizer_id || null,
+              startTime: start.getTime(),
+            };
+          })
+          .sort((a: SearchEvent, b: SearchEvent) => a.startTime - b.startTime)
+          .slice(0, 30);
+        setSearchEvents(mapped);
+        setSearchFetched(true);
+      } catch {
+        if (!cancelled) setSearchFetched(true);
+      } finally {
+        if (!cancelled) setSearchLoading(false);
+      }
+    })();
+    return () => { cancelled = true; };
+  }, [searchOpen, mobileOpen, searchFetched, searchLoading]);
+
+  useEffect(() => {
+    if (!searchOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [searchOpen]);
+
+  const searchTerm = query.trim().toLowerCase();
+  const eventMatches = searchEvents
+    .filter((item) => !searchTerm || `${item.title} ${item.venue} ${item.organizer}`.toLowerCase().includes(searchTerm))
+    .slice(0, 6);
+  const organizerMatches: Array<{ id: number; name: string }> = [];
+  if (searchTerm) {
+    const seen = new Set<number>();
+    searchEvents.forEach((item) => {
+      if (item.organizerId && item.organizer && item.organizer.toLowerCase().includes(searchTerm) && !seen.has(item.organizerId)) {
+        seen.add(item.organizerId);
+        organizerMatches.push({ id: item.organizerId, name: item.organizer });
+      }
+    });
+  }
+  const organizerMatchesSlice = organizerMatches.slice(0, 3);
+
+  useEffect(() => {
     function onDocClick(event: MouseEvent) {
       const target = event.target as Node;
       if (accountRef.current && !accountRef.current.contains(target)) setAccountOpen(false);
+      if (searchPanelRef.current && searchPanelRef.current.contains(target)) return;
       if (headerRef.current && !headerRef.current.contains(target)) {
         setOpenMenu(null);
         setSearchOpen(false);
@@ -260,28 +338,15 @@ export function Navbar() {
           </nav>
 
           <div className="cp-nav-actions">
-            {searchOpen ? (
-              <form onSubmit={submitSearch} className="cp-search-form hidden items-center gap-2 rounded-full bg-[var(--cp-t1)] px-4 md:flex">
-                <Search className="h-4 w-4 text-[var(--cp-mu)]" aria-hidden="true" />
-                <input
-                  ref={searchRef}
-                  value={query}
-                  onChange={(event) => setQuery(event.target.value)}
-                  placeholder="Search events"
-                  aria-label="Search events"
-                  className="h-11 w-40 border-0 bg-transparent text-sm text-[var(--cp-ink)] outline-none placeholder:text-[var(--cp-mu)]"
-                />
-              </form>
-            ) : (
-              <button
-                type="button"
-                className="cp-icon-btn cp-search-btn hidden md:inline-grid"
-                aria-label="Search events"
-                onClick={() => setSearchOpen(true)}
-              >
-                <Search className="h-[21px] w-[21px]" aria-hidden="true" />
-              </button>
-            )}
+            <button
+              type="button"
+              className="cp-icon-btn cp-search-btn hidden md:inline-grid"
+              aria-label="Search CirclePass"
+              aria-expanded={searchOpen}
+              onClick={() => setSearchOpen(true)}
+            >
+              <Search className="h-[21px] w-[21px]" aria-hidden="true" />
+            </button>
             <ThemeToggle />
 
             <div className="cp-account" ref={accountRef}>
@@ -325,6 +390,77 @@ export function Navbar() {
         </div>
       </header>
 
+      {searchOpen && (
+        <>
+          <div className="cp-search-backdrop" onClick={() => setSearchOpen(false)} />
+          <div ref={searchPanelRef} className="cp-search-panel" role="dialog" aria-modal="true" aria-label="Search CirclePass">
+            <div className="cp-search-head">
+              <form onSubmit={submitSearch} className="cp-search-form">
+                <Search className="h-5 w-5" aria-hidden="true" />
+                <input
+                  ref={searchRef}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Events, organisers..."
+                  aria-label="Search events and organisers"
+                />
+              </form>
+              <button type="button" className="cp-icon-btn" aria-label="Close search" onClick={() => setSearchOpen(false)}>
+                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                  <path d="M6 6l12 12M18 6L6 18" />
+                </svg>
+              </button>
+            </div>
+            <div className="cp-search-body">
+              {searchLoading ? (
+                <p className="cp-muted">Loading events…</p>
+              ) : (
+                <>
+                  <p className="cp-search-label">{searchTerm ? "Events" : "Coming up"}</p>
+                  {eventMatches.length > 0 ? (
+                    eventMatches.map((item) => (
+                      <Link key={item.id} href={`/e/${item.slug}`} className="cp-search-row" onClick={() => { setSearchOpen(false); setQuery(""); }}>
+                        <span className="cp-search-icon"><Calendar className="h-4 w-4" /></span>
+                        <span className="min-w-0">
+                          <strong>{item.title}</strong>
+                          <small>{item.dateLabel} · {item.venue}</small>
+                        </span>
+                      </Link>
+                    ))
+                  ) : (
+                    <p className="cp-muted">{searchTerm ? `No events match “${query.trim()}”.` : "No upcoming events yet."}</p>
+                  )}
+
+                  {organizerMatchesSlice.length > 0 && (
+                    <>
+                      <p className="cp-search-label" style={{ marginTop: 18 }}>Organisers</p>
+                      {organizerMatchesSlice.map((org) => (
+                        <Link key={org.id} href={`/organizers/${org.id}`} className="cp-search-row" onClick={() => { setSearchOpen(false); setQuery(""); }}>
+                          <span className="cp-search-icon"><Users className="h-4 w-4" /></span>
+                          <span className="min-w-0">
+                            <strong>{org.name}</strong>
+                            <small>Organiser</small>
+                          </span>
+                        </Link>
+                      ))}
+                    </>
+                  )}
+
+                  <Link
+                    href={searchTerm ? `/events?q=${encodeURIComponent(query.trim())}` : "/events"}
+                    className="cp-btn cp-btn-secondary cp-btn-sm cp-btn-full"
+                    style={{ marginTop: 16 }}
+                    onClick={() => { setSearchOpen(false); setQuery(""); }}
+                  >
+                    {searchTerm ? "See all results" : "Browse all events"}
+                  </Link>
+                </>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+
       {mobileOpen && (
         <div className="cp-mm" role="dialog" aria-modal="true" aria-label="Menu">
           <div className="cp-mm-top">
@@ -341,11 +477,26 @@ export function Navbar() {
             <input
               value={query}
               onChange={(event) => setQuery(event.target.value)}
-              placeholder="Search events"
-              aria-label="Search events"
+              placeholder="Search events, organisers..."
+              aria-label="Search events and organisers"
               className="h-12 flex-1 border-0 bg-transparent text-base text-[var(--cp-ink)] outline-none placeholder:text-[var(--cp-mu)]"
             />
           </form>
+
+          {searchEvents.length > 0 && (
+            <div className="cp-mm-suggest">
+              <p className="cp-search-label">{query.trim() ? "Events" : "Coming up"}</p>
+              {(query.trim() ? eventMatches : eventMatches.slice(0, 3)).map((item) => (
+                <Link key={item.id} href={`/e/${item.slug}`} className="cp-search-row" onClick={() => { setMobileOpen(false); setQuery(""); }}>
+                  <span className="cp-search-icon"><Calendar className="h-4 w-4" /></span>
+                  <span className="min-w-0">
+                    <strong>{item.title}</strong>
+                    <small>{item.dateLabel} · {item.venue}</small>
+                  </span>
+                </Link>
+              ))}
+            </div>
+          )}
 
           <nav aria-label="Phone navigation">
             <Link href="/events" className={`cp-mm-link ${isActive("/events") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>

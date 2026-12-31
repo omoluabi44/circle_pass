@@ -1,197 +1,162 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Mail } from "lucide-react";
-import Image from "next/image";
-import { InstagramIcon } from "@/components/ui/InstagramIcon";
 import { SOCIAL_LINKS, SUPPORT_EMAIL, WHATSAPP_URL } from "@/lib/constants";
 
 export const metadata: Metadata = {
-  title: "About Us",
-  description: "CirclePass brings event discovery, ticketing, PassControl check-in and community experiences into one place.",
+  title: "About us",
+  description: "CirclePass brings people closer to the experience. One platform for every kind of event.",
 };
+
+const WHAT_WE_DO = [
+  {
+    title: "Sell tickets",
+    text: "Free & paid tickets, promoters and discount codes, with every sale tracked.",
+    icon: <><path d="M4 7h16v3.500a1.800 1.800 0 0 0 0 3.500V17H4v-3a1.800 1.800 0 0 0 0-3.500zM14 7v10" /></>,
+  },
+  {
+    title: "Run voting",
+    text: "Awards, pageants, polls & nominations, with a page and a link for every contestant.",
+    icon: <><path d="M4 13v6a1.500 1.500 0 0 0 1.500 1.500h13A1.500 1.500 0 0 0 20 19v-6M8.500 9l3 3 5.500-6.500" /><path d="M4 13h16" /></>,
+  },
+  {
+    title: "Run conferences",
+    text: "Programme, speakers, live questions, badges & a screen for the hall.",
+    icon: <><rect x="3.500" y="5" width="17" height="15.500" rx="3" /><path d="M3.500 10h17M8 3v4M16 3v4" /></>,
+  },
+  {
+    title: "Manage the door",
+    text: "Quick QR check-in that works even without internet.",
+    icon: <><path d="M4 8V5.500A1.500 1.500 0 0 1 5.500 4H8M16 4h2.500A1.500 1.500 0 0 1 20 5.500V8M20 16v2.500a1.500 1.500 0 0 1-1.500 1.500H16M8 20H5.500A1.500 1.500 0 0 1 4 18.500V16M4 12h16" /></>,
+  },
+  {
+    title: "Get paid",
+    text: "Withdraw your earnings when you want. No 24-hour wait.",
+    icon: <><rect x="3" y="6" width="18" height="14" rx="3" /><path d="M3 10.500h18M16 15.500h1.500" /></>,
+  },
+  {
+    title: "Understand your audience",
+    text: "See who comes, what works, and what to do next.",
+    icon: <><circle cx="9" cy="9" r="3.500" /><path d="M3 19c.6-3.500 3-5 6-5s5.400 1.500 6 5M15.500 5.800a3.500 3.500 0 0 1 0 6.400M17.500 14.500c2 .6 3.200 2 3.500 4.500" /></>,
+  },
+  {
+    title: "Build your brand",
+    text: "Your own organiser page, with your name, logo & events.",
+    icon: <><path d="M12 4l2.500 5 5.500.8-4 3.900 1 5.500-5-2.600-5 2.600 1-5.500-4-3.900 5.500-.8z" /></>,
+  },
+];
+
+const BELIEVE = [
+  { img: "/media/desk.jpg", title: "Simple by design", text: "If it needs a manual, we have not finished it." },
+  { img: "/media/red.jpg", title: "Built for everyone", text: "Organisers, attendees, contestants & voters all make an event what it is." },
+  { img: "/media/wrist.jpg", title: "Your money is yours", text: "You sold it. You can withdraw it, any time." },
+  { img: "/media/djback.jpg", title: "The door must never stop", text: "Bad network is normal. Our scanner works without it." },
+];
 
 export default function AboutUsPage() {
   return (
-    <main className="min-h-screen bg-background text-foreground pb-20">
+    <div className="cp-public">
+      <main tabIndex={-1} className="pgin">
+        <section className="w c" style={{ paddingTop: "clamp(48px,7vw,96px)" }}>
+          <h1 style={{ maxWidth: "15ch", marginInline: "auto", fontSize: "clamp(42px,6.4vw,92px)", letterSpacing: "-.052em", lineHeight: ".96" }}>
+            We bring people closer to the experience.
+          </h1>
+        </section>
 
-      {/* Header */}
-      <header className="pt-24 pb-8 text-center px-4">
-        <h1 className="inline-block px-8 py-2 border border-border rounded-full text-sm font-bold tracking-widest text-muted-foreground uppercase">
-          About Us
-        </h1>
-      </header>
+        <section className="w mt48">
+          <div className="vid">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img style={{ width: "100%", height: "100%", objectFit: "cover" }} src="/media/crowd.jpg" alt="A crowd at an event" loading="eager" />
+          </div>
+        </section>
 
-      {/* Hero Section */}
-      <section className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-12 items-center py-16">
-        <div className="space-y-6">
-          <h2 className="text-5xl lg:text-6xl font-extrabold leading-[1.1] tracking-tight">
-            The ticket is only<br />
-            the beginning.
-          </h2>
-          <p className="text-xl text-muted-foreground max-w-lg">
-            Events are more than a ticket. They're the people, the places, the energy, and the moments that stay with you.
-          </p>
-        </div>
-
-        {/* Mockup / Graphic side */}
-        <div className="relative w-full aspect-[4/3] md:aspect-square md:h-[500px] rounded-3xl overflow-hidden border border-border shadow-2xl">
-          <Image
-            src="/image-folders/about us page/mock_up.jpg"
-            alt="CirclePass Mockup"
-            fill
-            className="object-cover"
-          />
-        </div>
-      </section>
-
-      {/* Why CirclePass */}
-      <section className="w-full py-24 bg-cover bg-center bg-no-repeat" style={{ backgroundImage: "url('/background_A.jpg')" }}><div className="max-w-7xl mx-auto px-4 grid grid-cols-1 md:grid-cols-2 gap-12 items-center">
-        <div className="bg-white/10 border-white/20 rounded-3xl aspect-[4/3] flex items-center justify-center border border-white/20 shadow-2xl overflow-hidden relative">
-          <Image
-            src="/image-folders/why circlepass.PNG"
-            alt="Event crowd"
-            fill
-            className="object-cover opacity-80"
-          />
-          <div className="absolute inset-0 bg-black/20" />
-        </div>
-
-        <div className="space-y-8 pl-0 md:pl-8">
-          <h3 className="text-4xl font-extrabold tracking-tight text-white">Why CirclePass?</h3>
-          <div className="space-y-4 text-lg text-white/80 leading-relaxed">
-            <p className="font-semibold text-white text-xl">Because getting to an experience shouldn't be complicated.</p>
-            <p>
-              Organisers have a lot to manage - tickets, attendees, payments, communication, and check-in.
+        <section className="w sec">
+          <div className="nar" style={{ maxWidth: 820 }}>
+            <h2>Running an event should not take five different apps.</h2>
+            <p className="lead mt24">
+              A party needs one app, a conference needs another, and voting needs one more. Organisers jump between all of them, and still have to chase their money.
             </p>
-            <p>
-              Attendees have their own journey - finding something worth going to, securing a ticket, keeping track of their pass, and getting through the door.
-            </p>
-            <p>
-              We believe these pieces should work better together.
-            </p>
-            <p className="font-bold text-white mt-6 text-xl">
-              So we're bringing more of the event journey into one place.
+            <p className="lead mt16" style={{ color: "var(--ink)" }}>
+              CirclePass is one platform for every kind of event. Organisers focus on the day, and everyone else enjoys it.
             </p>
           </div>
-        </div>
-      </div></section>
+        </section>
 
-      {/* What we believe */}
-      <section className="max-w-7xl mx-auto px-4 py-24 border-t border-border/50 text-center">
-        <h3 className="text-3xl font-extrabold tracking-tight mb-16">What We Believe</h3>
+        <section className="w" style={{ paddingBottom: "clamp(56px,7vw,110px)" }}>
+          <div className="hd rv vi" style={{ transition: "none" }}>
+            <h2>What we do</h2>
+          </div>
+          <div className="g3 st6 ab13">
+            {WHAT_WE_DO.map((item) => (
+              <div key={item.title} className="rv vi" style={{ transition: "none" }}>
+                <span className="av" style={{ borderRadius: 16, width: 54, height: 54 }}>
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true">{item.icon}</svg>
+                </span>
+                <h3 className="mt16">{item.title}</h3>
+                <p className="mu mt8">{item.text}</p>
+              </div>
+            ))}
+          </div>
+        </section>
 
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <div className="bg-background border border-border hover:border-primary/50 transition-colors rounded-2xl flex flex-col text-left group shadow-sm overflow-hidden">
-            <div className="relative w-full h-40 sm:h-48">
-              <Image src="/image-folders/about us page/experience_first.JPG" alt="Experience First" fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div className="p-6 flex-1 flex flex-col">
-              <h4 className="font-bold text-xl mb-3 group-hover:text-primary transition-colors">Experience First</h4>
-              <p className="text-muted-foreground text-sm leading-relaxed">The ticket is part of the journey, not the whole journey. Everything we build starts with the experience.</p>
+        <section className="w">
+          <div className="hd rv vi" style={{ transition: "none" }}>
+            <h2>What we believe</h2>
+          </div>
+          <div className="g2 st">
+            {BELIEVE.map((item) => (
+              <div key={item.title} style={{ position: "relative", borderRadius: 28, overflow: "hidden", aspectRatio: "16 / 11" }}>
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img style={{ width: "100%", height: "100%", objectFit: "cover" }} src={item.img} alt="" loading="lazy" />
+                <div style={{ position: "absolute", inset: 0, background: "linear-gradient(#100e2400 30%,#100e24e8)", color: "#fff", padding: "clamp(18px,2.4vw,32px)", display: "flex", flexDirection: "column", justifyContent: "end" }}>
+                  <h3 style={{ fontSize: "clamp(24px,2.3vw,32px)" }}>{item.title}</h3>
+                  <p className="mt8">{item.text}</p>
+                </div>
+              </div>
+            ))}
+          </div>
+        </section>
+
+        <section className="w sec">
+          <div className="fin rv vi" style={{ transition: "none" }}>
+            <svg className="rings" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" strokeWidth="54" opacity="0.1" aria-hidden="true">
+              <circle cx="600" cy="300" r="170" />
+              <circle cx="600" cy="300" r="300" />
+              <circle cx="600" cy="300" r="430" />
+              <circle cx="600" cy="300" r="560" />
+              <circle cx="600" cy="300" r="690" />
+            </svg>
+            <h2>Your next event starts here.</h2>
+            <div className="row wrap mt32" style={{ justifyContent: "center" }}>
+              <Link className="bt wh lg" href="/events">Find events</Link>
+              <Link className="bt gl lg" href="/organizer/events/create">Create an event</Link>
             </div>
           </div>
-          <div className="bg-background border border-border hover:border-primary/50 transition-colors rounded-2xl flex flex-col text-left group shadow-sm overflow-hidden">
-            <div className="relative w-full h-40 sm:h-48">
-              <Image src="/image-folders/about us page/simple_by_design.PNG" alt="Simple by Design" fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div className="p-6 flex-1 flex flex-col">
-              <h4 className="font-bold text-xl mb-3 group-hover:text-primary transition-colors">Simple by Design</h4>
-              <p className="text-muted-foreground text-sm leading-relaxed">The important things shouldn't feel complicated. From creating an event to getting through the door, we keep the journey clear.</p>
+        </section>
+
+        <section id="contact" className="w" style={{ paddingBottom: 90 }}>
+          <div className="bx tin" style={{ borderRadius: 28, padding: "clamp(22px,3vw,36px)" }}>
+            <div className="row sb wrap">
+              <div>
+                <h3>Contact us</h3>
+                <p className="mu mt4">We will reply as soon as possible.</p>
+              </div>
+              <div className="row wrap">
+                <a className="bt s" href={`mailto:${SUPPORT_EMAIL}`}>
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3" /><path d="M4 7l8 6 8-6" /></svg>
+                  {SUPPORT_EMAIL}
+                </a>
+                <a className="bt s" href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 5.500h16v11H10L5.500 20v-3.500H4z" /></svg>
+                  Chat on WhatsApp
+                </a>
+                <a className="ib o" href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram">
+                  <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="4" width="16" height="16" rx="5" /><circle cx="12" cy="12" r="3.500" /><circle cx="17" cy="7" r="1" /></svg>
+                </a>
+              </div>
             </div>
           </div>
-          <div className="bg-background border border-border hover:border-primary/50 transition-colors rounded-2xl flex flex-col text-left group shadow-sm overflow-hidden">
-            <div className="relative w-full h-40 sm:h-48">
-              <Image src="/image-folders/about us page/built_for_both_side.PNG" alt="Built for Both Sides" fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div className="p-6 flex-1 flex flex-col">
-              <h4 className="font-bold text-xl mb-3 group-hover:text-primary transition-colors">Built for Both Sides</h4>
-              <p className="text-muted-foreground text-sm leading-relaxed">Great events need great organisers and great experiences for attendees. We build with both in mind.</p>
-            </div>
-          </div>
-          <div className="bg-background border border-border hover:border-primary/50 transition-colors rounded-2xl flex flex-col text-left group shadow-sm overflow-hidden">
-            <div className="relative w-full h-40 sm:h-48">
-              <Image src="/image-folders/about us page/always_evolving.PNG" alt="Always Evolving" fill className="object-cover group-hover:scale-105 transition-transform duration-500" />
-            </div>
-            <div className="p-6 flex-1 flex flex-col">
-              <h4 className="font-bold text-xl mb-3 group-hover:text-primary transition-colors">Always Evolving</h4>
-              <p className="text-muted-foreground text-sm leading-relaxed">We listen, learn, improve, and keep building around what people actually need.</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      {/* Call to Action */}
-      <section className="w-full bg-cover bg-center bg-no-repeat relative py-24 px-4" style={{ backgroundImage: "url(\'/your_next_experience_section_in_about_us.PNG\')" }}>
-        <div className="max-w-4xl mx-auto text-center space-y-8 relative z-10">
-        <h3 className="text-4xl md:text-5xl font-extrabold tracking-tight text-white">Your Next Experience Is Waiting.</h3>
-        <p className="text-xl text-white max-w-2xl mx-auto">
-            Whether you're creating something worth showing up for or looking for what's next, CirclePass brings you closer to the experience.
-        </p>
-        <p className="font-bold text-2xl text-white">Find it. Create it. Be part of it.</p>
-
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-4 pt-8">
-          <Link
-            href="/events"
-            className="w-full sm:w-auto px-10 py-4 bg-primary text-primary-foreground font-bold rounded-xl hover:bg-primary/90 transition-colors text-lg"
-          >
-            Explore Events
-          </Link>
-          <Link
-            href="/organizer/events/create"
-            className="w-full sm:w-auto px-10 py-4 bg-background text-foreground border-2 border-border font-bold rounded-xl hover:bg-secondary hover:border-foreground transition-colors text-lg"
-          >
-            Create Event
-          </Link>
-        </div>
-        </div>
-      </section>
-
-      {/* Footer / Contact */}
-      <section id="contact" className="max-w-5xl mx-auto px-4 py-16 border-t border-border/50">
-        <div className="text-center space-y-2 mb-12">
-          <h4 className="font-bold text-2xl">Contact Us</h4>
-        </div>
-
-        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 md:gap-6">
-          <a href={`mailto:${SUPPORT_EMAIL}`} className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-primary transition-all hover:-translate-y-1 hover:shadow-md group">
-            <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-primary group-hover:text-primary-foreground transition-colors">
-              <Mail className="w-5 h-5" />
-            </div>
-            <span className="font-bold text-sm">Email Us</span>
-          </a>
-
-          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#25D366] transition-all hover:-translate-y-1 hover:shadow-md group">
-            <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-[#25D366] group-hover:text-white transition-colors">
-              {/* WhatsApp Icon SVG */}
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51a12.8 12.8 0 0 0-.57-.01c-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.82 9.82 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z" /></svg>
-            </div>
-            <span className="font-bold text-sm">WhatsApp</span>
-          </a>
-
-          <a href={SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
-            <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" /></svg>
-            </div>
-            <span className="font-bold text-sm">X</span>
-          </a>
-
-          <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-[#E1306C] transition-all hover:-translate-y-1 hover:shadow-md group">
-            <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-[#E1306C] group-hover:text-white transition-colors">
-              <InstagramIcon className="w-5 h-5" />
-            </div>
-            <span className="font-bold text-sm">Instagram</span>
-          </a>
-
-          <a href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" className="bg-background border border-border rounded-2xl py-10 flex flex-col items-center justify-center gap-4 hover:border-foreground transition-all hover:-translate-y-1 hover:shadow-md group">
-            <div className="w-12 h-12 rounded-full border border-border flex items-center justify-center group-hover:bg-foreground group-hover:text-background transition-colors">
-              {/* TikTok Icon SVG */}
-              <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24"><path d="M12.525.02c1.31-.02 2.61-.01 3.91-.04.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 2.78-1.15 5.54-3.33 7.32-1.95 1.61-4.74 2.34-7.28 1.93-2.71-.43-5.22-2.12-6.52-4.57-1.1-2.1-1.22-4.67-.47-6.87.69-2.02 2.3-3.66 4.31-4.48 1.95-.79 4.22-.88 6.22-.32v4.13c-1.32-.42-2.88-.41-4.08.31-1.26.75-1.92 2.21-1.74 3.65.17 1.34 1.08 2.5 2.31 3.03 1.33.56 2.95.42 4.13-.39 1.18-.81 1.91-2.22 1.94-3.67.04-3.13.01-6.27.02-9.4.01-4.25.01-8.5.01-12.75l.02-.02Z" /></svg>
-            </div>
-            <span className="font-bold text-sm">TikTok</span>
-          </a>
-        </div>
-      </section>
-
-    </main>
+        </section>
+      </main>
+    </div>
   );
 }
