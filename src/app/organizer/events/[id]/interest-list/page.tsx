@@ -237,12 +237,12 @@ export default function InterestListPage() {
   }
 
   return (
-    <div className="p-4 md:p-8 space-y-6 max-w-6xl mx-auto">
-      <div className="flex flex-wrap items-start justify-between gap-4">
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
         <div>
-          <h1 className="text-2xl font-bold text-foreground">Interest list</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {event?.title} &middot; {event?.interest_list_enabled ? "Accepting sign-ups" : "Closed"}
+          <h1>Interest list</h1>
+          <p className="mu mt4">
+            {event?.title} · {event?.interest_list_enabled ? "Accepting sign-ups" : "Closed"}
             {event?.pre_sale_discount_code ? ` · Discount code ${event.pre_sale_discount_code}` : ""}
           </p>
         </div>

@@ -325,22 +325,25 @@ export default function SettingsPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Event Settings</h1>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 22 }}>
+        <div>
+          <h1>Event settings</h1>
+          <p className="mu mt4">Rules, preferences and features for this event.</p>
+        </div>
         <button
           onClick={handleSave}
           disabled={saving}
-          className="bg-primary text-primary-foreground px-5 py-2 rounded-xl flex items-center text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+          className="bt"
         >
-          {saving ? <Loader2 className="w-4 h-4 mr-2 animate-spin" /> : <Save className="w-4 h-4 mr-2" />}
-          {saving ? "Saving..." : "Save Changes"}
+          {saving ? <Loader2 className="h-4 w-4 animate-spin" /> : <Save className="h-4 w-4" />}
+          {saving ? "Saving…" : "Save changes"}
         </button>
       </div>
 
-      <div className="space-y-6">
+      <div className="col g16">
         {/* General Settings */}
-        <div className="bg-card border border-border rounded-2xl p-6 shadow-sm">
+        <div className="bx">
           <h2 className="text-lg font-semibold text-foreground mb-4">General Information</h2>
           <div className="space-y-4">
             <div>

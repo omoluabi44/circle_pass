@@ -190,3 +190,7 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? QR flyer, Gallery, Private Access & Announcements headers
 - Updated per-event QR flyer, Event gallery, Private Access and Event announcements pages to design headers/back links/cards. Existing working logic for QR placement/download, gallery uploads/moderation, private access controls and announcement composer/recipients preserved.
+
+
+### Step 5 follow-up ? Settings, Interest list & Sold out list headers
+- Updated per-event Settings, Interest list and Sold out list pages to design headers/cards/status tags and buttons; existing working form, save, pre-sale list and waitlist logic preserved.

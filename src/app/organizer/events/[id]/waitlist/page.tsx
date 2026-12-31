@@ -249,19 +249,15 @@ export default function OrganizerWaitlistPage() {
       )}
 
       {/* Page Header */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 bg-card border border-border p-6 rounded-2xl shadow-sm">
-        <div>
-          <div className="flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-foreground">Sold Out List</h1>
-            <span className={`px-3 py-1 rounded-full text-xs font-bold border ${
-              event?.waitlist_enabled 
-                ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/20" 
-                : "bg-muted text-muted-foreground border-border"
-            }`}>
-              {event?.waitlist_enabled ? "Sold out list Active" : "Sold out list Paused"}
+      <div className="bx row sb wrap" style={{ gap: 16 }}>
+        <div className="gr" style={{ minWidth: 240 }}>
+          <div className="row wrap g8">
+            <h1>Sold out list</h1>
+            <span className={`tag ${event?.waitlist_enabled ? "ok" : "grey"}`}>
+              {event?.waitlist_enabled ? "Active" : "Paused"}
             </span>
           </div>
-          <p className="text-sm text-muted-foreground mt-1">
+          <p className="mu mt8">
             Review attendee requests for sold-out tickets. You can manually accept requests whenever inventory becomes available.
           </p>
         </div>
