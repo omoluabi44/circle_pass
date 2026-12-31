@@ -155,3 +155,7 @@ Still to do in Step 5:
 - Rebuilt `/organizer/inbox` in the design: real organizer inbox messages, unread highlight, type tags, timestamps, loading/empty states.
 - Rebuilt `/organizer/support` in the design: WhatsApp support, working Help link (removed the old dead Browse Articles link), and working Report an issue form wired to `/api/support-tickets/`.
 - Rebuilt `/organizer/team` header in the design and kept the existing working TeamManagement component.
+
+
+### Step 5 follow-up ? Marketing email-only cleanup
+- Updated the Marketing page copy and campaign/template channel selectors to Email only, matching the design rule that marketing goes by email. Removed WhatsApp/SMS channel options and relabelled the contact consent checkbox to updates.
