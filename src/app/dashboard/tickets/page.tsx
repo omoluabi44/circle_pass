@@ -1,16 +1,19 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { formatLagosDate, formatLagosTime } from "@/lib/time";
-import { Ticket, MapPin, Calendar, Clock, ArrowRight, Loader2, Image as ImageIcon, Mail } from "lucide-react";
-import Image from "next/image";
+import { useEffect, useState } from "react";
 import Link from "next/link";
+import { QRCodeSVG } from "qrcode.react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
+import { formatLagosDate, formatLagosTime } from "@/lib/time";
 import { formatTicketTypeLabel } from "@/lib/tickets";
 
+function compactDate(date: Date) {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
+}
+
 export default function MyTicketsPage() {
-  const { data: session } = useSession();
+  const { data: session, status } = useSession();
   const [activeTab, setActiveTab] = useState<"upcoming" | "past">("upcoming");
   const [tickets, setTickets] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
@@ -18,24 +21,18 @@ export default function MyTicketsPage() {
   const [resendInfo, setResendInfo] = useState<Record<string, { ok: boolean; text: string }>>({});
 
   useEffect(() => {
+    if (status === "loading") return;
+    if (status === "unauthenticated") { window.location.href = "/login?callbackUrl=/dashboard/tickets"; return; }
+    const token = (session as any)?.accessToken;
+    if (!token) { setLoading(false); return; }
     const fetchTickets = async () => {
-      const token = (session as any)?.accessToken;
-      if (!token) {
-        setLoading(false);
-        return;
-      }
-
       try {
-        const res = await fetch(`${API_URL}/tickets/`, {
-          headers: { 'Authorization': `Bearer ${token}` }
-        });
+        const res = await fetch(`${API_URL}/tickets/`, { headers: { Authorization: `Bearer ${token}` } });
         if (res.ok) {
           const data = await res.json();
           const results = data.results || data;
-          
-          // Map to match frontend format and determine past vs upcoming
           const now = new Date();
-          const mapped = results.map((t: any) => {
+          setTickets((Array.isArray(results) ? results : []).map((t: any) => {
             const startDate = new Date(t.event_start_time);
             const endDate = t.event_end_time ? new Date(t.event_end_time) : startDate;
             const isLive = startDate <= now && now < endDate;
@@ -53,19 +50,21 @@ export default function MyTicketsPage() {
               isPast: endDate < now,
               isLive,
               eventStart: t.event_start_time,
-              qr_token: t.qr_token
+              eventEnd: t.event_end_time || null,
+              qr_token: t.qr_token,
+              checkedInAt: t.checked_in_at || null,
+              isOnline: Boolean(t.event_is_online),
             };
-          });
-          setTickets(mapped);
+          }));
         }
-      } catch (error) {
-        console.error("Failed to fetch tickets", error);
+      } catch {
+        // leave empty state
       } finally {
         setLoading(false);
       }
     };
-    if (session) fetchTickets();
-  }, [session]);
+    fetchTickets();
+  }, [session, status]);
 
   const handleResendOrder = async (orderId: string) => {
     const token = (session as any)?.accessToken;
@@ -78,188 +77,130 @@ export default function MyTicketsPage() {
         body: JSON.stringify({ order_id: orderId }),
       });
       const data = await res.json().catch(() => ({}));
-      if (!res.ok) {
-        setResendInfo(prev => ({ ...prev, [orderId]: { ok: false, text: data.detail || "Could not resend the ticket. Try again in a minute." } }));
-      } else {
-        setResendInfo(prev => ({ ...prev, [orderId]: { ok: true, text: data.detail || "Ticket email resent." } }));
-      }
+      if (!res.ok) setResendInfo((prev) => ({ ...prev, [orderId]: { ok: false, text: data.detail || "Could not resend the ticket. Try again in a minute." } }));
+      else setResendInfo((prev) => ({ ...prev, [orderId]: { ok: true, text: data.detail || "Ticket email resent." } }));
     } catch {
-      setResendInfo(prev => ({ ...prev, [orderId]: { ok: false, text: "Can't reach CirclePass right now. Check your connection." } }));
+      setResendInfo((prev) => ({ ...prev, [orderId]: { ok: false, text: "Can't reach CirclePass right now. Check your connection." } }));
     } finally {
       setResendingOrder(null);
     }
   };
 
-  const displayedTickets = tickets
-    .filter(t => activeTab === "upcoming" ? !t.isPast : t.isPast)
-    .sort((a: any, b: any) => {
-      if (activeTab === "past") return 0;
+  const shown = tickets
+    .filter((ticket) => (activeTab === "upcoming" ? !ticket.isPast : ticket.isPast))
+    .sort((a, b) => {
+      if (activeTab === "past") return new Date(b.eventStart || 0).getTime() - new Date(a.eventStart || 0).getTime();
       if (Boolean(a.isLive) !== Boolean(b.isLive)) return a.isLive ? -1 : 1;
       return new Date(a.eventStart || 0).getTime() - new Date(b.eventStart || 0).getTime();
     });
 
-  // Group tickets from the same order so a group purchase shows as one card.
-  const groupedOrders: Array<{ key: string; tickets: any[] }> = [];
-  const orderIndex = new Map<string, number>();
-  for (const ticket of displayedTickets) {
-    const key = String(ticket.orderId);
-    if (!orderIndex.has(key)) {
-      orderIndex.set(key, groupedOrders.length);
-      groupedOrders.push({ key, tickets: [] });
-    }
-    groupedOrders[orderIndex.get(key)!].tickets.push(ticket);
-  }
-
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-8">
-      <header>
-        <h1 className="text-3xl font-extrabold text-foreground tracking-tight pt-4 md:pt-0">My Tickets</h1>
-        <p className="text-muted-foreground mt-2 font-medium">Access your purchased passes.</p>
-      </header>
+    <>
+      <div className="hh25 c">
+        <h1 className="c">Your tickets</h1>
+        <p className="mu in25">Show the QR code at the entrance. It opens without internet.</p>
+      </div>
 
-      {/* Tabs */}
-      <div className="flex items-center gap-4 border-b border-border">
-        <button
-          onClick={() => setActiveTab("upcoming")}
-          className={`pb-3 text-sm font-bold border-b-2 transition-colors ${
-            activeTab === "upcoming" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Upcoming Events
-        </button>
-        <button
-          onClick={() => setActiveTab("past")}
-          className={`pb-3 text-sm font-bold border-b-2 transition-colors ${
-            activeTab === "past" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
-          }`}
-        >
-          Past Events
-        </button>
+      <div className="c mt24">
+        <div className="sg">
+          <button type="button" className={activeTab === "upcoming" ? "on" : ""} aria-pressed={activeTab === "upcoming"} onClick={() => setActiveTab("upcoming")}>Upcoming</button>
+          <button type="button" className={activeTab === "past" ? "on" : ""} aria-pressed={activeTab === "past"} onClick={() => setActiveTab("past")}>Past</button>
+        </div>
       </div>
 
       {loading ? (
-        <div className="flex justify-center items-center py-20">
-          <Loader2 className="w-8 h-8 animate-spin text-primary" />
-        </div>
-      ) : displayedTickets.length === 0 ? (
-        <div className="bg-background border border-border rounded-3xl p-12 text-center flex flex-col items-center">
-          <div className="w-20 h-20 bg-primary/10 rounded-full flex items-center justify-center text-primary mb-6">
-            <Ticket className="w-10 h-10" />
-          </div>
-          <h2 className="text-2xl font-bold text-foreground mb-2">
-            No {activeTab === "upcoming" ? "upcoming" : "past"} tickets
-          </h2>
-          <p className="text-muted-foreground mb-8">
-            You don't have any tickets for {activeTab === "upcoming" ? "upcoming" : "past"} events right now.
+        <p className="mu c" style={{ padding: 50 }}>Loading tickets…</p>
+      ) : shown.length === 0 ? (
+        <div className="bx tin c mt32" style={{ padding: 44 }}>
+          <h3>{activeTab === "upcoming" ? "No tickets yet" : "No past tickets yet"}</h3>
+          <p className="mu mt8">
+            {activeTab === "upcoming" ? "When you get a ticket, it shows here with its QR code." : "Events you attended will show here after the day."}
           </p>
-          <Link href="/events" className="bg-primary text-primary-foreground font-bold px-6 py-3 rounded-full hover:bg-primary/90 transition-colors">
-            Explore Events
-          </Link>
+          <Link className="bt mt16" href="/events">Find events</Link>
         </div>
       ) : (
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-          {groupedOrders.map(({ key, tickets: orderTickets }) => {
-            const first = orderTickets[0];
-            const qty = orderTickets.length;
+        <div className="mt32">
+          {shown.map((ticket) => {
+            const isCheckedIn = ticket.status === "USED" || Boolean(ticket.checkedInAt);
+            const start = ticket.eventStart ? new Date(ticket.eventStart) : null;
+            const end = ticket.eventEnd ? new Date(ticket.eventEnd) : (start ? new Date(start.getTime() + 2 * 60 * 60 * 1000) : null);
+            const googleCal = start && end
+              ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ticket.title)}&dates=${compactDate(start)}/${compactDate(end)}&location=${encodeURIComponent(ticket.venue)}`
+              : "";
+            const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(ticket.venue)}`;
+            const resend = resendInfo[String(ticket.orderId)];
             return (
-              <div key={key} className="bg-background border border-border rounded-2xl overflow-hidden shadow-sm flex flex-col hover:border-border/80 transition-colors">
-                <div className="h-32 w-full relative bg-secondary/50 flex items-center justify-center">
-                  {first.image ? (
-                    <Image src={first.image} alt={first.title} fill className="object-cover" />
-                  ) : (
-                    <ImageIcon className="w-10 h-10 text-muted-foreground/30" />
-                  )}
-                  <div className="absolute top-3 left-3 bg-background/90 backdrop-blur-sm px-3 py-1.5 rounded-lg border border-border/50 text-xs font-bold text-foreground">
-                    {first.date}
+              <div key={ticket.id} className="mb48" style={{ marginBottom: 44 }}>
+                <div className="pass p13 tilt">
+                  <div className="t13">
+                    <span className="row" style={{ gap: 6 }}>
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src="/logo-white.svg" alt="" style={{ width: 24, height: 24 }} />
+                      <span className="lw">CirclePass</span>
+                    </span>
+                    <b>{isCheckedIn ? "Checked in" : ticket.type}</b>
                   </div>
-                  {first.isLive && (
-                    <div className="absolute top-3 right-3 bg-success text-white text-[10px] font-bold px-2.5 py-1 rounded-full flex items-center gap-1.5 tracking-wide">
-                      <span className="h-1.5 w-1.5 rounded-full bg-white animate-pulse" />
-                      HAPPENING NOW
-                    </div>
-                  )}
-                </div>
-                <div className="p-5 flex-1 flex flex-col">
-                  <div className="flex justify-between items-start gap-2 mb-2">
-                    <h3 className="font-bold text-foreground text-lg line-clamp-1 flex-1">
-                      {first.title}
-                      <span className="text-primary"> · {qty} {qty === 1 ? "ticket" : "tickets"}</span>
-                    </h3>
-                  </div>
-
-                  <div className="space-y-2 mb-4">
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                      <Clock className="w-4 h-4 shrink-0" />
-                      <span>{first.time}</span>
-                    </div>
-                    <div className="flex items-center gap-2 text-sm text-muted-foreground font-medium">
-                      <MapPin className="w-4 h-4 shrink-0" />
-                      <span className="line-clamp-1">{first.venue}</span>
-                    </div>
-                  </div>
-
-                  <div className="space-y-2 mb-5 flex-1">
-                    {orderTickets.map((ticket) => (
-                      <div key={ticket.id} className="flex items-center justify-between gap-3 rounded-xl border border-border bg-secondary/30 px-3 py-2.5">
-                        <div className="flex items-center gap-2 min-w-0">
-                          <div className="w-4 h-4 rounded bg-secondary flex items-center justify-center shrink-0">
-                            <Ticket className="w-2.5 h-2.5" />
-                          </div>
-                          <div className="min-w-0">
-                            <p className="font-bold text-foreground text-sm truncate">{ticket.type}</p>
-                            {ticket.attendeeName && (
-                              <p className="text-xs text-muted-foreground truncate">{ticket.attendeeName}</p>
-                            )}
-                          </div>
-                        </div>
-                        <span className={`text-[11px] font-bold px-2 py-1 rounded-full whitespace-nowrap ${
-                          ticket.status === 'ACTIVE' || ticket.status === 'ISSUED'
-                          ? 'bg-success/10 text-success'
-                          : ticket.status === 'USED'
-                          ? 'bg-secondary text-muted-foreground'
-                          : 'bg-primary/10 text-primary'
-                        }`}>
-                          {ticket.status === "ACTIVE" ? "VALID" : ticket.status}
-                        </span>
+                  <h3>{ticket.title}</h3>
+                  <div className="q q13">
+                    {isCheckedIn ? (
+                      <div className="c" style={{ width: "100%" }}>
+                        <svg viewBox="0 0 120 120" aria-label="Checked in" style={{ width: 140, maxWidth: "65%", margin: "0 auto" }}>
+                          <circle cx="60" cy="60" r="56" fill="none" stroke="var(--t2)" strokeWidth="8" />
+                          <circle cx="60" cy="60" r="43" fill="var(--in)" />
+                          <path d="M41 61.5 54 74.5 80 47" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+                        </svg>
+                        <b style={{ display: "block", marginTop: 8 }}>Checked in</b>
+                        {ticket.checkedInAt && <span className="mu sm">{formatLagosDate(ticket.checkedInAt)} · {formatLagosTime(ticket.checkedInAt)}</span>}
                       </div>
-                    ))}
-                  </div>
-
-                  <div className="space-y-2">
-                    {orderTickets.map((ticket) => (
-                      <Link
-                        key={ticket.id}
-                        href={`/dashboard/tickets/${ticket.qr_token || ticket.id}`}
-                        className="w-full flex items-center justify-between bg-secondary hover:bg-secondary/80 text-foreground px-4 py-3 rounded-xl font-bold transition-colors"
-                      >
-                        <span className="truncate">View Pass · {ticket.type}</span>
-                        <ArrowRight className="w-4 h-4 shrink-0" />
-                      </Link>
-                    ))}
-                    <button
-                      type="button"
-                      onClick={() => handleResendOrder(key)}
-                      disabled={resendingOrder === key}
-                      className="w-full flex items-center justify-center gap-2 border border-border bg-background hover:bg-secondary text-foreground px-4 py-2.5 rounded-xl font-bold text-sm transition-colors disabled:opacity-60"
-                    >
-                      {resendingOrder === key ? (
-                        <><Loader2 className="w-4 h-4 animate-spin" /> Sending...</>
-                      ) : (
-                        <><Mail className="w-4 h-4" /> Resend ticket</>
-                      )}
-                    </button>
-                    {resendInfo[key] && (
-                      <p className={`text-xs px-1 ${resendInfo[key].ok ? "text-muted-foreground" : "text-destructive"}`}>
-                        {resendInfo[key].text}
-                      </p>
+                    ) : (
+                      <div className="c">
+                        <div style={{ display: "inline-block", padding: 10, borderRadius: 16, background: "#fff" }}>
+                          <QRCodeSVG value={ticket.qr_token || String(ticket.id)} size={190} level="H" style={{ width: "100%", maxWidth: 190, height: "auto" }} />
+                        </div>
+                        <p className="mu sm mt8">Tap Open pass for the full screen version.</p>
+                      </div>
                     )}
                   </div>
+                  <p className="b c" style={{ fontSize: 19 }}>{ticket.attendeeName || "Guest"}</p>
+                  <span className="lt18 c" style={{ marginInline: "auto" }}>{ticket.type}</span>
+                  {ticket.isLive && <span className="tag ok c" style={{ margin: "8px auto 0", display: "table" }}>Happening now</span>}
+                  <div className="v13">
+                    <div>
+                      <p className="mu sm">Date</p>
+                      <p className="b">{ticket.date}, {ticket.time}</p>
+                    </div>
+                    <div>
+                      <p className="mu sm">Venue</p>
+                      <p className="b">{ticket.venue}</p>
+                    </div>
+                  </div>
                 </div>
+
+                <div className="row wrap mt16" style={{ justifyContent: "center" }}>
+                  <Link className="bt s" href={`/t/${ticket.qr_token || ticket.id}`}>Open pass</Link>
+                  {!ticket.isOnline && ticket.venue && (
+                    <a className="bt w2 s" href={mapsUrl} target="_blank" rel="noopener noreferrer">Directions</a>
+                  )}
+                  {googleCal && activeTab === "upcoming" && (
+                    <a className="bt w2 s" href={googleCal} target="_blank" rel="noopener noreferrer">Add to calendar</a>
+                  )}
+                  <button
+                    type="button"
+                    className="bt w2 s"
+                    onClick={() => handleResendOrder(String(ticket.orderId))}
+                    disabled={resendingOrder === String(ticket.orderId)}
+                  >
+                    {resendingOrder === String(ticket.orderId) ? "Sending…" : "Resend ticket"}
+                  </button>
+                </div>
+                {resend && (
+                  <p className="c sm mt8" role="status" style={{ color: resend.ok ? "var(--ok)" : "var(--no)" }}>{resend.text}</p>
+                )}
               </div>
             );
           })}
         </div>
       )}
-    </div>
+    </>
   );
 }

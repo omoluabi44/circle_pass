@@ -2,23 +2,22 @@
 
 import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
-import Image from "next/image";
 import Link from "next/link";
-import { format } from "date-fns";
 import { QRCodeSVG } from "qrcode.react";
-import { MapPin, Calendar, Ticket, Share2, Check, Lock } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { formatTicketTypeLabel } from "@/lib/tickets";
-import { getTicketDesign } from "@/lib/ticketDesign";
 import DownloadTicketButton from "@/components/tickets/DownloadTicketButton";
-import { EventImage } from "@/components/ui/EventImage";
 
 function lagos(d?: string | null, opts?: Intl.DateTimeFormatOptions) {
   if (!d) return "";
   const dt = new Date(d);
   if (Number.isNaN(dt.getTime())) return "";
   return dt.toLocaleString("en-NG", { timeZone: "Africa/Lagos", hour12: true, ...opts });
+}
+
+function compactDate(date: Date) {
+  return date.toISOString().replace(/[-:]/g, "").replace(/\.\d{3}/, "");
 }
 
 type AccessState = "checking" | "granted" | "signed-out" | "denied" | "missing";
@@ -30,21 +29,15 @@ export default function PublicTicketView() {
   const [state, setState] = useState<AccessState>("checking");
   const [message, setMessage] = useState("");
   const [shareLabel, setShareLabel] = useState("Share");
+  const [calOpen, setCalOpen] = useState(false);
 
   const qrToken = Array.isArray(params?.qr_token) ? params.qr_token[0] : params?.qr_token;
   const accessToken = session?.accessToken;
 
   useEffect(() => {
     if (status === "loading") return;
-    if (!qrToken) {
-      setState("missing");
-      return;
-    }
-
-    if (!accessToken) {
-      setState("signed-out");
-      return;
-    }
+    if (!qrToken) { setState("missing"); return; }
+    if (!accessToken) { setState("signed-out"); return; }
 
     let cancelled = false;
     const fetchTicket = async () => {
@@ -53,67 +46,41 @@ export default function PublicTicketView() {
           headers: { Authorization: `Bearer ${accessToken}` },
           cache: "no-store",
         });
-
-        if (res.status === 401) {
-          if (!cancelled) setState("signed-out");
-          return;
-        }
+        if (res.status === 401) { if (!cancelled) setState("signed-out"); return; }
         if (res.status === 403) {
-          if (!cancelled) {
-            setMessage("This pass belongs to someone else. Sign in with the email address used to buy it.");
-            setState("denied");
-          }
+          if (!cancelled) { setMessage("This pass belongs to someone else. Sign in with the email address used to buy it."); setState("denied"); }
           return;
         }
-        if (res.status === 404) {
-          if (!cancelled) setState("missing");
-          return;
-        }
+        if (res.status === 404) { if (!cancelled) setState("missing"); return; }
         if (!res.ok) throw new Error("Ticket not found or invalid.");
-
         const data = await res.json();
-        if (!cancelled) {
-          setTicket(data);
-          setState("granted");
-        }
+        if (!cancelled) { setTicket(data); setState("granted"); }
       } catch (err: any) {
-        if (!cancelled) {
-          setMessage(err.message || "");
-          setState("missing");
-        }
+        if (!cancelled) { setMessage(err.message || ""); setState("missing"); }
       }
     };
-
     fetchTicket();
-    // Live pass: keep polling so the pass turns green as soon as an usher scans it.
     const interval = setInterval(fetchTicket, 5000);
-    return () => {
-      cancelled = true;
-      clearInterval(interval);
-    };
+    return () => { cancelled = true; clearInterval(interval); };
   }, [qrToken, accessToken, status]);
 
   const handleShare = async () => {
     const url = typeof window !== "undefined" ? window.location.href : "";
     try {
-      if (navigator.share) {
-        await navigator.share({ title: ticket?.event_title || "CirclePass ticket", url });
-      } else if (navigator.clipboard) {
-        await navigator.clipboard.writeText(url);
-      } else {
-        window.prompt("Copy this ticket link", url);
-      }
+      if (navigator.share) await navigator.share({ title: ticket?.event_title || "CirclePass ticket", url });
+      else if (navigator.clipboard) await navigator.clipboard.writeText(url);
+      else window.prompt("Copy this ticket link", url);
       setShareLabel("Link copied");
       setTimeout(() => setShareLabel("Share"), 2000);
-    } catch {
-      // User dismissed the share sheet - nothing to do.
-    }
+    } catch {}
   };
 
   if (state === "checking") {
     return (
-      <div className="min-h-screen flex items-center justify-center bg-secondary/30">
-        <div className="animate-spin rounded-full h-12 w-12 border-t-2 border-b-2 border-primary"></div>
+      <div className="cp-public">
+        <main className="w pgin c" style={{ paddingBlock: 80, maxWidth: 560 }}>
+          <p className="mu">Opening your ticket…</p>
+        </main>
       </div>
     );
   }
@@ -121,193 +88,203 @@ export default function PublicTicketView() {
   if (state === "signed-out") {
     const redirectParam = encodeURIComponent(`/t/${qrToken}`);
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-secondary/30 px-4 text-center">
-        <div className="bg-card border border-border rounded-2xl shadow-sm p-8 max-w-md">
-          <div className="w-14 h-14 rounded-full bg-primary/10 flex items-center justify-center mx-auto mb-4">
-            <Lock className="w-7 h-7 text-primary" />
+      <div className="cp-public">
+        <main className="w pgin c" style={{ paddingBlock: "8vh 80px", maxWidth: 560 }}>
+          <span className="av" style={{ width: 76, height: 76, margin: "auto", background: "var(--t2)", color: "var(--in)" }}>
+            <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="10.500" width="14" height="10" rx="3" /><path d="M8 10.500V8a4 4 0 0 1 8 0v2.500" /></svg>
+          </span>
+          <h1 className="mt16" style={{ fontSize: "clamp(30px,4vw,42px)" }}>Sign in to view this ticket</h1>
+          <p className="lead mt12">For your security, passes are only visible to the attendee who bought them, the event organiser and CirclePass admins.</p>
+          <div className="col g8 mt24">
+            <Link className="bt lg fw" href={`/login?redirect=${redirectParam}`}>Sign in to continue</Link>
+            <Link className="bt w2 lg fw" href="/find-ticket">Find my ticket with my email</Link>
           </div>
-          <h1 className="text-2xl font-bold text-foreground mb-3">Sign in to view this ticket</h1>
-          <p className="text-muted-foreground mb-8">
-            For your security, passes are only visible to the attendee who bought them, the event
-            organizer and CirclePass admins.
-          </p>
-          <Link
-            href={`/login?redirect=${redirectParam}`}
-            className="inline-block w-full px-6 py-3 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition"
-          >
-            Sign in to continue
-          </Link>
-          <Link href="/find-ticket" className="inline-block mt-4 text-sm text-muted-foreground hover:text-foreground transition">
-            Find my ticket with my email
-          </Link>
-        </div>
+        </main>
       </div>
     );
   }
 
   if (state === "denied" || state === "missing" || !ticket) {
     return (
-      <div className="min-h-screen flex flex-col items-center justify-center bg-secondary/30 px-4 text-center">
-        <div className="bg-card border border-border rounded-2xl shadow-sm p-8 max-w-md">
-          <h1 className="text-2xl font-bold text-foreground mb-3">
-            {state === "denied" ? "You don't have access to this ticket" : "Ticket Not Found"}
+      <div className="cp-public">
+        <main className="w pgin c" style={{ paddingBlock: "8vh 80px", maxWidth: 560 }}>
+          <span className="av" style={{ width: 76, height: 76, margin: "auto", background: "var(--nob)", color: "var(--no)" }}>
+            <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+          </span>
+          <h1 className="mt16" style={{ fontSize: "clamp(30px,4vw,42px)" }}>
+            {state === "denied" ? "You don't have access to this ticket" : "Ticket not found"}
           </h1>
-          <p className="text-muted-foreground mb-8">
-            {state === "denied"
-              ? message
-              : "This ticket link is invalid or has expired."}
-          </p>
-          <div className="flex flex-col gap-3">
-            <Link
-              href={`/login?redirect=${encodeURIComponent(`/t/${qrToken}`)}`}
-              className="px-6 py-2.5 bg-primary text-primary-foreground rounded-lg font-medium hover:bg-primary/90 transition"
-            >
-              Sign in with another account
-            </Link>
-            <Link href="/" className="px-6 py-2.5 border border-border rounded-lg font-medium text-foreground hover:bg-secondary transition">
-              Go Home
-            </Link>
+          <p className="lead mt12">{state === "denied" ? message : "This ticket link is invalid or has expired."}</p>
+          <div className="col g8 mt24">
+            <Link className="bt lg fw" href={`/login?redirect=${encodeURIComponent(`/t/${qrToken}`)}`}>Sign in with another account</Link>
+            <Link className="bt w2 lg fw" href="/">Go home</Link>
           </div>
-        </div>
+        </main>
       </div>
     );
   }
 
   const startDate = ticket.event_start_time ? new Date(ticket.event_start_time) : null;
   const hasValidStart = startDate !== null && !Number.isNaN(startDate.getTime());
+  const endDate = hasValidStart ? new Date((startDate as Date).getTime() + 2 * 60 * 60 * 1000) : null;
   const tierLabel = formatTicketTypeLabel(ticket.ticket_type_tier, ticket.ticket_type_name);
-  const design = getTicketDesign(ticket.ticket_type_design);
   const isCheckedIn = ticket.status === "USED" || Boolean(ticket.checked_in_at);
   const checkedInTime = lagos(ticket.checked_in_at, { hour: "numeric", minute: "2-digit" });
+  const checkedInDate = lagos(ticket.checked_in_at, { day: "numeric", month: "short" });
   const dateText = hasValidStart ? lagos(ticket.event_start_time, { weekday: "long", month: "long", day: "numeric", year: "numeric" }) : "Date to be announced";
   const timeText = hasValidStart ? lagos(ticket.event_start_time, { hour: "numeric", minute: "2-digit" }) : "";
-
-  const statusStyles: Record<string, string> = {
-    ACTIVE: "bg-green-100 text-green-700",
-    ISSUED: "bg-green-100 text-green-700",
-    USED: "bg-orange-100 text-orange-700",
-    EXPIRED: "bg-gray-200 text-gray-700",
-    INVALIDATED: "bg-red-100 text-red-700",
+  const venueText = ticket.event_is_online ? "Online event" : (ticket.event_venue || "Venue to be announced");
+  const mapsUrl = `https://www.google.com/maps/dir/?api=1&destination=${encodeURIComponent(venueText)}`;
+  const googleCalUrl = hasValidStart
+    ? `https://calendar.google.com/calendar/render?action=TEMPLATE&text=${encodeURIComponent(ticket.event_title || "Event")}&dates=${compactDate(startDate as Date)}/${compactDate(endDate as Date)}&location=${encodeURIComponent(venueText)}`
+    : "";
+  const outlookCalUrl = hasValidStart
+    ? `https://outlook.live.com/calendar/0/deeplink/compose?path=/calendar/action/compose&rru=addevent&subject=${encodeURIComponent(ticket.event_title || "Event")}&startdt=${encodeURIComponent((startDate as Date).toISOString())}&enddt=${encodeURIComponent((endDate as Date).toISOString())}&location=${encodeURIComponent(venueText)}`
+    : "";
+  const downloadIcs = () => {
+    if (!hasValidStart || !endDate) return;
+    const esc = (v: string) => v.replace(/\\/g, "\\\\").replace(/\n/g, "\\n").replace(/,/g, "\\,").replace(/;/g, "\\;");
+    const ics = [
+      "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//CirclePass//Ticket//EN", "CALSCALE:GREGORIAN", "METHOD:PUBLISH",
+      "BEGIN:VEVENT",
+      `UID:circlepass-${ticket.qr_token || compactDate(startDate as Date)}@thecirclepass.com`,
+      `DTSTAMP:${compactDate(new Date())}`,
+      `DTSTART:${compactDate(startDate as Date)}`,
+      `DTEND:${compactDate(endDate)}`,
+      `SUMMARY:${esc(ticket.event_title || "Event")}`,
+      `LOCATION:${esc(venueText)}`,
+      "END:VEVENT", "END:VCALENDAR",
+    ].join("\r\n");
+    const blob = new Blob([ics], { type: "text/calendar;charset=utf-8" });
+    const href = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = href;
+    a.download = `${(ticket.event_title || "event").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.ics`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(href);
+    setCalOpen(false);
   };
-  const statusClass = statusStyles[ticket.status] || "bg-gray-200 text-gray-700";
 
   return (
-    <div className="min-h-screen bg-background py-12 px-4 sm:px-6">
-      <div className="max-w-2xl mx-auto">
-        <div className="text-center mb-8">
-          <Link href="/">
-            <Image src="/logo.png" alt="CirclePass Logo" width={120} height={40} className="mx-auto mb-4" />
-          </Link>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Your Ticket</h1>
-        </div>
+    <div className="cp-public">
+      <main tabIndex={-1} className="pgin">
+        <div className="w" style={{ paddingBlock: "30px 100px", maxWidth: 560 }}>
+          <h1 className="c">{isCheckedIn ? "You are in" : "Your ticket"}</h1>
+          <p className="lead c mt8">
+            {isCheckedIn ? "This ticket has been used, so nobody else can enter with it." : "Show the QR code at the entrance."}
+          </p>
 
-        <div className={`bg-card rounded-2xl shadow-xl border-2 ${design.borderClass} overflow-hidden`}>
-          <div className="relative h-48 sm:h-64 w-full bg-muted overflow-hidden">
-            {ticket.event_image ? (
-              <EventImage
-                src={ticket.event_image}
-                alt={ticket.event_title}
-                sizes="(max-width: 640px) 100vw, 672px"
-                preload
-              />
-            ) : (
-              <div className="w-full h-full bg-secondary flex items-center justify-center">
-                <Ticket className="w-16 h-16 text-muted-foreground/30" />
+          <div className="mt24">
+            <div className="pass p13 tilt">
+              <div className="t13">
+                <span className="row" style={{ gap: 6 }}>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src="/logo-white.svg" alt="" style={{ width: 24, height: 24 }} />
+                  <span className="lw">CirclePass</span>
+                </span>
+                <b>{isCheckedIn ? "Checked in" : tierLabel}</b>
               </div>
-            )}
-            <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent"></div>
-            <div className="absolute top-0 left-0 right-0 h-1.5" style={{ backgroundColor: design.accentHex }} />
-            <div className="absolute bottom-0 left-0 p-6 w-full">
-              <span className={`inline-block px-3 py-1 ${design.badgeClass} text-xs font-bold rounded-full mb-2 uppercase`}>
-                {design.ribbon} · {tierLabel}
-              </span>
-              <h2 className="text-2xl sm:text-3xl font-bold text-white line-clamp-2">
-                {ticket.event_title}
-              </h2>
-            </div>
-          </div>
-
-          <div className="p-6 sm:p-8">
-            <div className="flex flex-col sm:flex-row gap-8 items-center sm:items-start justify-between border-b border-border pb-8">
-              <div className="space-y-4 flex-1">
-                <div className="flex items-start gap-3 text-muted-foreground">
-                  <Calendar className="w-5 h-5 mt-0.5 shrink-0 text-primary" />
-                  <div>
-                    <p className="font-semibold text-foreground">{dateText}</p>
-                    {hasValidStart && <p>{timeText} WAT</p>}
-                  </div>
-                </div>
-
-                <div className="flex items-start gap-3 text-muted-foreground">
-                  <MapPin className="w-5 h-5 mt-0.5 shrink-0 text-primary" />
-                  <div>
-                    <p className="font-semibold text-foreground">{ticket.event_is_online ? "Online Event" : ticket.event_venue}</p>
-
-                  </div>
-                </div>
-
-                <div className="mt-6">
-                  <p className="text-sm text-muted-foreground">Attendee</p>
-                  <p className="font-semibold text-foreground text-lg">{ticket.attendee_name || "Guest"}</p>
-                </div>
-              </div>
-
-              <div className={`flex flex-col items-center p-6 rounded-2xl w-full sm:w-auto ${isCheckedIn ? "bg-green-50 border border-green-200" : "bg-secondary/30"}`}>
+              <h3>{ticket.event_title || "Your event"}</h3>
+              <div className="q q13">
                 {isCheckedIn ? (
-                  <div className="w-[232px] h-[232px] rounded-xl bg-green-600 text-white flex flex-col items-center justify-center text-center p-4 mb-4">
-                    <Check className="w-12 h-12 mb-2" />
-                    <p className="font-bold text-lg">Checked in</p>
-                    {checkedInTime && <p className="text-2xl font-extrabold">{checkedInTime}</p>}
-                    <p className="text-xs opacity-90 mt-1">Live pass verified</p>
+                  <div className="c" style={{ width: "100%" }}>
+                    <svg viewBox="0 0 120 120" aria-label="Checked in" style={{ width: 150, maxWidth: "70%", margin: "0 auto" }}>
+                      <circle cx="60" cy="60" r="56" fill="none" stroke="var(--t2)" strokeWidth="8" />
+                      <circle cx="60" cy="60" r="43" fill="var(--in)" />
+                      <path d="M41 61.5 54 74.5 80 47" fill="none" stroke="#fff" strokeWidth="9" strokeLinecap="round" strokeLinejoin="round" />
+                    </svg>
+                    <b style={{ display: "block", marginTop: 10 }}>Checked in</b>
+                    {(checkedInDate || checkedInTime) && (
+                      <span className="mu sm">{[checkedInDate, checkedInTime].filter(Boolean).join(", ")}</span>
+                    )}
                   </div>
                 ) : (
-                  <>
-                    <div className="bg-white p-3 rounded-xl shadow-sm mb-3">
-                      <QRCodeSVG value={ticket.qr_token} size={216} level="H" className="w-[216px] h-[216px] max-w-full" />
+                  <div className="c">
+                    <div style={{ display: "inline-block", padding: 12, borderRadius: 18, background: "#fff" }}>
+                      <QRCodeSVG value={ticket.qr_token} size={220} level="H" style={{ width: "100%", maxWidth: 220, height: "auto" }} />
                     </div>
-                    <p className="text-[11px] text-muted-foreground text-center mb-3 max-w-[220px]">
-                      Turn your screen brightness up for faster scanning.
-                    </p>
-                  </>
+                    <p className="mu sm mt8">Turn your screen brightness up for faster scanning.</p>
+                  </div>
                 )}
-                <span className={`px-4 py-1.5 font-bold rounded-full text-sm ${isCheckedIn ? "bg-green-100 text-green-700" : statusClass}`}>
-                  {isCheckedIn ? (checkedInTime ? `Checked in • ${checkedInTime}` : "Checked in") : ticket.status}
-                </span>
+              </div>
+              <p className="b c" style={{ fontSize: 20 }}>{ticket.attendee_name || "Guest"}</p>
+              <span className="lt18 c" style={{ marginInline: "auto" }}>{tierLabel}</span>
+              <p className="mu sm c mt4">{ticket.qr_token}</p>
+              <div className="v13">
+                <div>
+                  <p className="mu sm">Date</p>
+                  <p className="b">{dateText}{timeText ? `, ${timeText}` : ""}</p>
+                </div>
+                <div>
+                  <p className="mu sm">Venue</p>
+                  <p className="b">{venueText}</p>
+                </div>
               </div>
             </div>
+          </div>
 
-            <div className="pt-8 flex flex-col sm:flex-row items-center justify-center gap-3">
-              <button
-                onClick={handleShare}
-                className="inline-flex items-center gap-2 px-6 py-2.5 border border-border rounded-lg font-medium text-foreground hover:bg-secondary transition"
-              >
-                {shareLabel === "Share" ? <Share2 className="w-4 h-4" /> : <Check className="w-4 h-4 text-green-600" />}
-                {shareLabel}
+          <div className="row wrap mt24" style={{ justifyContent: "center" }}>
+            {!ticket.event_is_online && venueText && (
+              <a className="bt s" href={mapsUrl} target="_blank" rel="noopener noreferrer">
+                <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21s7-6.500 7-11.500a7 7 0 0 0-14 0C5 14.500 12 21 12 21z" /><circle cx="12" cy="9.500" r="2.500" /></svg>
+                Directions
+              </a>
+            )}
+            {hasValidStart && (
+              <button type="button" className="bt w2 s" onClick={() => setCalOpen(true)}>
+                <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><rect x="3.500" y="5" width="17" height="15.500" rx="3" /><path d="M3.500 10h17M8 3v4M16 3v4" /></svg>
+                Add to calendar
               </button>
-              <DownloadTicketButton
-                qrToken={ticket.qr_token || ""}
-                eventTitle={ticket.event_title || "Event"}
-                tierLabel={tierLabel}
-                designCategory={ticket.ticket_type_design}
-                attendeeName={ticket.attendee_name || "Guest"}
-                dateText={hasValidStart ? `${dateText} • ${timeText} WAT` : "Date to be announced"}
-                venueText={ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}
-                filename={`circlepass-${(ticket.event_title || "ticket").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
-              />
-              <Link
-                href="/dashboard/tickets"
-                className="inline-block bg-primary text-primary-foreground font-medium px-6 py-2.5 rounded-lg hover:bg-primary/90 transition"
-              >
-                Manage my tickets
-              </Link>
-            </div>
+            )}
+            <button type="button" className="bt w2 s" onClick={handleShare}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 7.500L12 3.500l4 4M5 12v7a1.500 1.500 0 0 0 1.500 1.500h11A1.500 1.500 0 0 0 19 19v-7" /></svg>
+              {shareLabel}
+            </button>
+          </div>
 
-            <p className="pt-6 text-center text-xs text-muted-foreground">
-              Anyone you share this link with must sign in as you, the organizer, or an admin to open it.
-            </p>
+          <div className="mt16 c">
+            <DownloadTicketButton
+              qrToken={ticket.qr_token || ""}
+              eventTitle={ticket.event_title || "Event"}
+              tierLabel={tierLabel}
+              designCategory={ticket.ticket_type_design}
+              attendeeName={ticket.attendee_name || "Guest"}
+              dateText={hasValidStart ? `${dateText} • ${timeText} WAT` : "Date to be announced"}
+              venueText={ticket.event_is_online ? "Online Event" : (ticket.event_venue || "Venue to be announced")}
+              filename={`circlepass-${(ticket.event_title || "ticket").toLowerCase().replace(/[^a-z0-9]+/g, "-")}.png`}
+            />
+          </div>
+
+          <div className="bx tin mt32">
+            <h3>Keep all your tickets in one place</h3>
+            <p className="mu sm mt8">Sign in with this email, and this ticket is already inside My Tickets.</p>
+            <div className="row wrap mt16">
+              <Link className="bt s" href="/dashboard/tickets">Open My Tickets</Link>
+              <Link className="bt w2 s" href="/events">Discover events</Link>
+            </div>
+          </div>
+
+          <p className="mu c sm mt24">
+            Anyone you share this link with must sign in as you, the organiser, or an admin to open it.
+          </p>
+        </div>
+      </main>
+
+      {calOpen && (
+        <div className="ov" role="dialog" aria-modal="true" aria-label="Add to calendar" onClick={() => setCalOpen(false)}>
+          <div className="sh1" onClick={(event) => event.stopPropagation()}>
+            <button type="button" className="ib o x" aria-label="Close" onClick={() => setCalOpen(false)}>
+              <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6L6 18" /></svg>
+            </button>
+            <h2>Add to calendar</h2>
+            <div className="col g8 mt16">
+              {googleCalUrl && <a className="bt w2 s fw" href={googleCalUrl} target="_blank" rel="noopener noreferrer" onClick={() => setCalOpen(false)}>Google Calendar</a>}
+              {outlookCalUrl && <a className="bt w2 s fw" href={outlookCalUrl} target="_blank" rel="noopener noreferrer" onClick={() => setCalOpen(false)}>Outlook</a>}
+              <button type="button" className="bt w2 s fw" onClick={downloadIcs}>Apple Calendar (.ics)</button>
+            </div>
           </div>
         </div>
-      </div>
+      )}
     </div>
   );
 }

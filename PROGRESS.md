@@ -86,3 +86,25 @@ Not done in Step 3 (next steps or missing backend fields):
 - Event hide-full-address and sponsor levels have no fields in the current public event API, so those two design rules cannot be shown yet; no fake data was added.
 - Sign-in/create account, forgot password, checkout, tickets, My Circle, Profile, dashboard/organiser/admin pages and email templates are untouched (Steps 4+).
 - Full manual review on a real phone is still needed for the Step 3 sign-off.
+
+
+## Step 4 ? Checkout, the new ticket, My Circle, Profile & the emails (in progress / partial)
+Done in code:
+- Replaced the old dashboard sidebar shell for personal areas with the new design public header/footer (from the shared layout) plus My Circle / Tickets / Profile tabs and the phone bottom bar (Discover, Tickets, My Circle, Profile). Saved, Following, Staff and Promoter links remain reachable from My Circle and keep their existing routes.
+- **My Circle** (`/dashboard`): new design welcome, next-event indigo card (opens the ticket), real Saved events from `/saved-events/` with remove heart, real counts for tickets/following/saved, sold-out list entries with Complete purchase link, suggested events, and links to Saved / Following / Staff / Promoter / Help. Empty/loading/error states included. Removed the forced WhatsApp-number popup (WhatsApp fields remain editable in Profile).
+- **My Tickets** (`/dashboard/tickets`): new design pass cards with real QR codes, checked-in tick state, Upcoming/Past switch, live badge, Open pass, Directions, Add to calendar, and working Resend ticket through `/tickets/resend-order/`. Empty/loading states included.
+- **Profile** (`/dashboard/profile`): new design avatar/name header and list rows. Working sheets for Your details (PATCH `/attendee/profile/`), Messages (saved notification preferences), Password & account (change password via `/auth/users/set_password/`, close account via `/users/delete_account/`), Help link and Log out. Organiser/admin accounts also get their dashboard link.
+- **Public ticket link** (`/t/[qr_token]`): new design pass card with real QR, holder name, tier, code, date, venue, checked-in tick state with time, Directions, Add to calendar sheet (Google, Outlook, .ics), Share, existing Download pass button, and My Tickets link. Sign-in/denied/not-found states restyled. Existing authentication/pass access rules are unchanged.
+- **Checkout** (`/events/[slug]/checkout`): wrapped in the new public look and tokens; all existing flow logic, Paystack/free-ticket handling, waitlist, private access, discount/promoter code, attendee fields, custom questions, order completion and resend remain untouched. The checkout layout is still the existing single-card layout, not the new two-column design yet.
+- **Emails**: copied the design email images to `public/email/` and updated the shared email HTML shell in `backend/api/tasks.py` (`get_html_email`) to the new CirclePass indigo/rounded look with the current logo and hero image. Every email using the shared sender now gets the new outer look. The 49 individual email templates from the design folder are not all converted one by one yet.
+
+Tested:
+- `npx tsc --noEmit` passed, `npm run build` passed, and `backend/api/tasks.py` compiles with `python -m py_compile`.
+- Local browser check of `/t/demo-token` signed-out state: renders in the new design with header/footer, no horizontal overflow. The other changed logged-in pages compiled in the build but could not be signed-in tested locally because the local backend is not running.
+
+Not done in Step 4 (still needed before Step 4 can be signed off):
+- Full new two-column checkout redesign (pages 008?012), payment failed page redesign, and the post-payment success ticket screen (page 013).
+- Send one ticket to a friend (needs a new server endpoint and ticket re-issuing rules) ? hidden rather than left as a dead button.
+- Order & receipt page (page 058), People page (page 021, tied to Circle Match), Circle Score (page 015), Add to wallet (needs Apple/Google issuer credentials), and the remaining individual email templates (ticket 08, receipt 09, and the rest).
+- Checked-in email / auto-updating ticket after PassControl and undo remain to be connected.
+- A real paid/free purchase, email delivery, open, friend share and check-in still need to be run by a person for sign-off.

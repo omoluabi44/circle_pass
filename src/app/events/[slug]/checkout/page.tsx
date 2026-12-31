@@ -853,7 +853,7 @@ export default function CheckoutPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background py-12 px-4 sm:px-6">
+    <div className="cp-public min-h-screen bg-background py-12 px-4 sm:px-6">
       <div className="max-w-3xl mx-auto">
         <button onClick={() => router.back()} className="flex items-center gap-2 text-muted-foreground hover:text-foreground transition mb-6">
           <ArrowLeft className="w-5 h-5" /> Back to Event

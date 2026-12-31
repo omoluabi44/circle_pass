@@ -4,84 +4,25 @@ from core.models import Order
 from django.conf import settings
 
 def get_html_email(title, content):
-    # content is already formatted HTML paragraphs or we can replace \n with <br>
+    """CirclePass email shell in the new brand look (indigo, soft tint, logo)."""
+    from django.conf import settings
+
     formatted_content = content.replace('\n', '<br>')
-    return f"""
-    <!DOCTYPE html>
-    <html>
-    <head>
-        <meta charset="utf-8">
-        <style>
-            body {{
-                font-family: 'Roboto', 'Helvetica Neue', Helvetica, Arial, sans-serif;
-                background-color: #F9FAFB;
-                margin: 0;
-                padding: 40px 20px;
-                color: #333333;
-            }}
-            .container {{
-                max-width: 600px;
-                margin: 0 auto;
-                background-color: #ffffff;
-                border-radius: 12px;
-                overflow: hidden;
-                box-shadow: 0 4px 6px rgba(0, 0, 0, 0.05);
-            }}
-            .header {{
-                background-color: #6366f1;
-                padding: 30px 20px;
-                text-align: center;
-            }}
-            .header h1 {{
-                color: #ffffff;
-                margin: 0;
-                font-size: 26px;
-                font-weight: 800;
-                letter-spacing: 1px;
-            }}
-            .content {{
-                padding: 40px 30px;
-                line-height: 1.6;
-                font-size: 16px;
-                color: #1f2937;
-            }}
-            .footer {{
-                background-color: #f3f4f6;
-                padding: 20px;
-                text-align: center;
-                font-size: 14px;
-                color: #6b7280;
-                border-top: 1px solid #e5e7eb;
-            }}
-            .button {{
-                display: inline-block;
-                padding: 12px 24px;
-                background-color: #6366f1;
-                color: #ffffff !important;
-                text-decoration: none;
-                border-radius: 8px;
-                font-weight: bold;
-                margin-top: 20px;
-            }}
-        </style>
-    </head>
-    <body>
-        <div class="container">
-            <div class="header">
-                <h1>CirclePass</h1>
-            </div>
-            <div class="content">
-                <h2 style="color: #111827; margin-top: 0; font-size: 22px;">{title}</h2>
-                <div style="margin-top: 20px;">{formatted_content}</div>
-            </div>
-            <div class="footer">
-                <p style="margin: 0;">&copy; 2026 CirclePass. All rights reserved.</p>
-                <p style="margin: 5px 0 0 0;">Your Pass to the Next Experience</p>
-            </div>
-        </div>
-    </body>
-    </html>
-    """
+    site_url = getattr(settings, 'FRONTEND_URL', 'https://www.thecirclepass.com').rstrip('/')
+    logo = f"{site_url}/email/logo-indigo.png"
+    hero = f"{site_url}/email/welcome.png"
+    font = "'Instrument Sans',-apple-system,'Segoe UI',Roboto,Helvetica,Arial,sans-serif"
+    return f"""<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><title>{title}</title></head>
+<body style="margin:0;padding:0;background:#f4f3ff" bgcolor="#f4f3ff">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#f4f3ff"><tr><td align="center" style="padding:22px 10px">
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" style="margin:0 auto 16px"><tr><td><img src="{logo}" width="30" height="30" alt="" style="display:block;border:0"></td><td style="padding-left:9px;font-family:{font};font-size:20px;font-weight:600;letter-spacing:-.4px;color:#5046e5">CirclePass</td></tr></table>
+<table role="presentation" cellpadding="0" cellspacing="0" border="0" width="100%" bgcolor="#ffffff" style="max-width:560px;background:#ffffff;border-radius:28px"><tr><td style="padding:10px 10px 0"><img src="{hero}" width="540" alt="" style="display:block;width:100%;max-width:540px;height:auto;border:0;border-radius:18px;background:#5046e5"></td></tr>
+<tr><td style="padding:26px 24px 6px"><h1 style="margin:0;font-family:{font};font-size:30px;line-height:1.1;letter-spacing:-1.1px;color:#100e24">{title}</h1></td></tr>
+<tr><td style="padding:12px 24px 28px;font-family:{font};font-size:16px;line-height:1.65;color:#100e24">{formatted_content}</td></tr>
+<tr><td style="padding:0 24px 26px"><table role="presentation" cellpadding="0" cellspacing="0" border="0" align="center" style="margin:0 auto"><tr><td bgcolor="#5046e5" align="center" style="border-radius:99px;background:#5046e5"><a href="{site_url}" target="_blank" style="display:inline-block;padding:14px 28px;font-family:{font};font-size:15px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:99px">Open CirclePass</a></td></tr></table></td></tr></table>
+<p style="margin:20px auto 0;max-width:460px;font-family:{font};font-size:13px;line-height:1.6;color:#5d5a72;text-align:center">Need help? <a href="https://wa.me/2349135512889" style="color:#5046e5">Chat with us</a> or write to <a href="mailto:support@thecirclepass.com" style="color:#5046e5">support@thecirclepass.com</a><br>CirclePass, by BIG CIRCLE BG</p>
+</td></tr></table></body></html>"""
 
 def send_html_email(subject, text_content, to_emails, title_for_html=None):
     if title_for_html is None:

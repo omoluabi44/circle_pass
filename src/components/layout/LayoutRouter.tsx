@@ -4,7 +4,7 @@ import { usePathname } from "next/navigation";
 import { Navbar } from "@/components/layout/Navbar";
 import { Footer } from "@/components/layout/Footer";
 
-const DASHBOARD_PREFIXES = ["/dashboard", "/organizer", "/admin"];
+const DASHBOARD_PREFIXES = ["/organizer", "/admin"];
 
 export function LayoutRouter({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();

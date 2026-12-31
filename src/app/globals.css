@@ -964,3 +964,13 @@ button.bg-white.text-primary:focus-visible {
 .cp-mm-suggest { margin: 0 0 12px; max-height: 190px; overflow-y: auto; }
 .cp-mm-suggest .cp-search-row { padding: 6px 4px; }
 .cp-mm-suggest .cp-search-icon { width: 34px; height: 34px; border-radius: 11px; }
+
+/* Dashboard (personal area) spacing around the phone bottom bar */
+.cp-dash-role:empty { display: none; }
+.cp-dash-role { margin-bottom: 12px; }
+.cp-dash-role > * { border: 1px solid var(--cp-ln); border-radius: 16px; padding: 6px; background: var(--cp-surface); }
+.cp-dash-tabs { margin-top: 0; }
+@media (max-width: 1020px) {
+  .cp-dash-tabs { justify-content: space-between; margin-bottom: 24px; }
+  .cp-public:has(.btm) .w { padding-bottom: 120px !important; }
+}
