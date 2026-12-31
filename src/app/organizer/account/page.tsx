@@ -929,18 +929,18 @@ export default function AccountSettingsPage() {
   const [activeTab, setActiveTab] = useState("business");
 
   return (
-    <div className="p-6 md:p-10 max-w-5xl mx-auto space-y-8">
-      <header>
-        <h1 className="text-3xl font-bold text-foreground">Account Settings</h1>
-        <p className="text-muted-foreground mt-2">Manage your organisation profile, verification, and payout details.</p>
+    <div>
+      <header style={{ marginBottom: 20 }}>
+        <h1>Account settings</h1>
+        <p className="mu mt4">Manage your organisation profile, verification, and payout details.</p>
       </header>
 
       {/* Tabs */}
-      <div className="flex overflow-x-auto gap-2 border-b border-border pb-2 scrollbar-hide">
+      <div className="tabs" style={{ marginBottom: 24 }}>
         {[
-          { id: "business", label: "Business Details", icon: Building2 },
+          { id: "business", label: "Business details", icon: Building2 },
           { id: "verification", label: "Verification", icon: ShieldCheck },
-          { id: "payout", label: "Payout Settings", icon: CreditCard },
+          { id: "payout", label: "Payout settings", icon: CreditCard },
           { id: "notifications", label: "Notifications", icon: Bell },
           { id: "security", label: "Security", icon: Lock },
         ].map(tab => {
@@ -948,19 +948,17 @@ export default function AccountSettingsPage() {
           return (
             <button
               key={tab.id}
+              type="button"
               onClick={() => setActiveTab(tab.id)}
-              className={`flex items-center gap-2 px-4 py-2.5 rounded-xl font-bold transition-all whitespace-nowrap ${activeTab === tab.id
-                ? "bg-primary text-primary-foreground shadow-sm"
-                : "bg-secondary text-muted-foreground hover:bg-secondary/80 hover:text-foreground"
-                }`}
+              className={activeTab === tab.id ? "on" : ""}
             >
-              <Icon className="w-4 h-4" /> {tab.label}
+              <Icon className="h-4 w-4" style={{ marginRight: 6 }} /> {tab.label}
             </button>
           );
         })}
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-6 md:p-8 shadow-sm">
+      <div className="bx">
         {activeTab === "business" && <BusinessDetailsForm />}
 
         {activeTab === "verification" && <VerificationTab />}

@@ -199,3 +199,7 @@ Still to do in Step 5:
 ### Step 5 follow-up ? Marketing & Audience headers/tabs
 - Updated Marketing header and tabs to the design: design title/subtitle, design New campaign/New template buttons and design tabs; email-only logic preserved.
 - Updated Audience header and tabs to the design: design title/subtitle, design Export CSV button and design Attendees/Orders/Followers tabs; search, tables and exports preserved.
+
+
+### Step 5 follow-up ? Account settings header/tabs
+- Updated `/organizer/account` to design header, design tabs (Business details, Verification, Payout settings, Notifications, Security) and design content card. All existing forms and logic for business details, verification uploads, payout bank accounts, notifications and security remain working.
