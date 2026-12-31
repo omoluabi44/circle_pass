@@ -1,6 +1,6 @@
 """Admin extra endpoints: orders, platform settings, categories, admins (Part 3 items 36-39)."""
 import re
-from datetime import timedelta
+from datetime import timedelta, timezone as dt_timezone
 
 from django.db.models import Q, Sum
 from django.utils import timezone
@@ -25,7 +25,7 @@ def _lagos_day_start(days_ago=0):
         tz = timezone.get_current_timezone()
     now = timezone.now().astimezone(tz)
     start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=days_ago)
-    return start.astimezone(timezone.utc)
+    return start.astimezone(dt_timezone.utc)
 
 
 def _order_number(order):
@@ -554,8 +554,8 @@ class AdminMoneyReportsView(APIView):
         if (end_date - start_date).days > 1100:
             return Response({'detail': 'Choose a range of three years or less.'}, status=400)
 
-        range_start = datetime.combine(start_date, dt_time.min, tzinfo=lagos).astimezone(timezone.utc)
-        range_end = datetime.combine(end_date + td(days=1), dt_time.min, tzinfo=lagos).astimezone(timezone.utc)
+        range_start = datetime.combine(start_date, dt_time.min, tzinfo=lagos).astimezone(dt_timezone.utc)
+        range_end = datetime.combine(end_date + td(days=1), dt_time.min, tzinfo=lagos).astimezone(dt_timezone.utc)
 
         def bucket_key(value):
             local = value.astimezone(lagos)

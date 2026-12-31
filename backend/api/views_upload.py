@@ -1,3 +1,4 @@
+import mimetypes
 import os
 import uuid
 import boto3
@@ -11,15 +12,42 @@ from django.conf import settings
 from django.core.files.storage import default_storage
 from django.core.files.base import ContentFile
 
+UPLOAD_MIME_BY_EXTENSION = {
+    'jpg': 'image/jpeg',
+    'jpeg': 'image/jpeg',
+    'png': 'image/png',
+    'webp': 'image/webp',
+    'gif': 'image/gif',
+    'avif': 'image/avif',
+    'heic': 'image/heic',
+    'heif': 'image/heif',
+    'svg': 'image/svg+xml',
+    'mp4': 'video/mp4',
+    'mov': 'video/quicktime',
+    'webm': 'video/webm',
+}
+
+
 class PresignedUrlView(APIView):
     permission_classes = [IsAuthenticated]
 
     def post(self, request):
-        filename = request.data.get('filename')
-        file_type = request.data.get('file_type')
+        filename = str(request.data.get('filename') or '').strip()
+        file_type = str(request.data.get('file_type') or '').strip().lower()
 
-        if not filename or not file_type:
+        if not filename:
             return Response({'error': 'filename and file_type are required'}, status=status.HTTP_400_BAD_REQUEST)
+
+        # Some mobile/Windows browsers leave File.type empty (e.g. HEIC/AVIF
+        # files without a registered MIME type). Infer it from the filename so
+        # the presigned PUT and S3 Content-Type still work.
+        if not file_type:
+            ext = filename.rsplit('.', 1)[-1].lower() if '.' in filename else ''
+            file_type = (
+                UPLOAD_MIME_BY_EXTENSION.get(ext)
+                or mimetypes.guess_type(filename)[0]
+                or 'application/octet-stream'
+            )
 
         bucket_name = getattr(settings, 'AWS_STORAGE_BUCKET_NAME', '')
         region = getattr(settings, 'AWS_S3_REGION_NAME', 'us-east-1')

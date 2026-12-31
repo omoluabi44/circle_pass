@@ -2,11 +2,30 @@ import Cookies from 'js-cookie';
 
 import { API_URL } from '@/lib/api/config';
 
+const MIME_BY_EXTENSION: Record<string, string> = {
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  webp: 'image/webp',
+  gif: 'image/gif',
+  avif: 'image/avif',
+  heic: 'image/heic',
+  heif: 'image/heif',
+  svg: 'image/svg+xml',
+};
+
+function getFileType(file: File): string {
+  if (file.type) return file.type.toLowerCase();
+  const ext = file.name.split('.').pop()?.toLowerCase() || '';
+  return MIME_BY_EXTENSION[ext] || 'application/octet-stream';
+}
+
 async function convertImageToWebp(file: File): Promise<File> {
   // Flyers and avatars are stored as WebP so cards and phones get smaller files.
   if (typeof document === 'undefined') return file;
-  if (!file.type.startsWith('image/')) return file;
-  if (file.type === 'image/webp' || file.type === 'image/svg+xml' || file.type === 'image/gif') return file;
+  const fileType = getFileType(file);
+  if (!fileType.startsWith('image/')) return file;
+  if (fileType === 'image/webp' || fileType === 'image/svg+xml' || fileType === 'image/gif') return file;
   try {
     const bitmap = await createImageBitmap(file);
     const maxDim = 2000;
@@ -38,6 +57,7 @@ export async function uploadToS3(file: File, folder: string = 'uploads', token?:
   }
 
   file = await convertImageToWebp(file);
+  const fileType = getFileType(file);
 
   let response;
   try {
@@ -50,7 +70,7 @@ export async function uploadToS3(file: File, folder: string = 'uploads', token?:
       },
       body: JSON.stringify({
         filename: file.name,
-        file_type: file.type,
+        file_type: fileType,
         folder: folder
       })
     });
@@ -74,7 +94,7 @@ export async function uploadToS3(file: File, folder: string = 'uploads', token?:
     uploadResponse = await fetch(uploadUrl, {
       method: 'PUT',
       headers: {
-        'Content-Type': file.type
+        'Content-Type': fileType
       },
       body: file
     });
