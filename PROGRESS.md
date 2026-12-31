@@ -118,3 +118,14 @@ Not done in Step 4 (still needed before Step 4 can be signed off):
 ### Step 4 follow-up 2 ? Order & receipt
 - Added `GET /api/orders/<id>/receipt/` (`MyOrderReceiptView` in `backend/api/views_ticket.py`) for the signed-in buyer or ticket holder. Returns event details, line items, subtotal, discount, service fee, total, payment provider/last4/channel/reference and tickets.
 - Added `/dashboard/orders/[id]` in the new design (Order receipt, page 058) with event summary, line items, fee, total, paid-with, Open my ticket, Save receipt (downloads a text receipt) and Get help. My Tickets cards now link to it with ?See order & receipt?.
+
+
+## Step 5 ? Create & edit event, organiser dashboard, PassControl, Wallet, Marketing, Event Insights, Promoters, Ambassadors (in progress)
+Done in code (start of Step 5):
+- Replaced the old organiser sidebar/dashboard chrome with the new design dashboard shell (`src/app/organizer/OrganizerShell.tsx`) and design tokens: sticky rounded sidebar with logo, Create button, Home / Events / Marketing / Wallet, Tools (PassControl, Event Insights, Audience, Team, Inbox), Account / Support, role switcher, theme toggle and log out; phone top bar, phone bottom navigation and slide-up drawer. Scanner-only accounts keep their restricted PassControl route. Existing organiser routes and all page logic are preserved.
+- Rebuilt the organiser Home dashboard (`/organizer`) in the new design: greeting, Ready to withdraw indigo card with real available balance and Withdraw link, real stats (tickets sold, followers with weekly growth, check-in rate, recent events), Tools grid with real links, Active events list with sales progress and Manage link, Referral codes list, loading/error/empty states.
+- This shell automatically gives the existing Working pages (Events, Create/Edit event, Wallet, PassControl, Marketing, Audience, Team, Inbox, Insights, Account, Support) the new look and dark mode while keeping their working logic.
+
+Still to do in Step 5:
+- Page-by-page new layouts for My events, One event/All tools, Create & edit event (needed fields, line-up, extras, opens-after-sellout), PassControl fast scan/undo/checked-in email, Wallet layout, Marketing layout, Event Insights visits/sources/abandoned checkouts, Promoters dashboard/invite links, Ambassadors pages.
+- Full end-to-end organiser run-through from event creation to payout.
