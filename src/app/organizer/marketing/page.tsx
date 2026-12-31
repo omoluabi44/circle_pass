@@ -424,7 +424,7 @@ export default function OrganizerMarketingPage() {
         <div>
           <h1 className="text-2xl font-bold text-foreground">Marketing</h1>
           <p className="text-sm text-muted-foreground mt-1">
-            Reach buyers, interest lists and followers by email, WhatsApp and SMS.
+            Reach buyers, interest lists and followers by email.
           </p>
         </div>
         {tab === "campaigns" && (
@@ -499,8 +499,6 @@ export default function OrganizerMarketingPage() {
                       <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Channel</label>
                       <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none">
                         <option value="EMAIL">Email</option>
-                        <option value="WHATSAPP">WhatsApp</option>
-                        <option value="SMS">SMS</option>
                       </select>
                       {form.channel !== "EMAIL" && (
                         <p className="text-[11px] text-amber-600 mt-1">
@@ -737,7 +735,7 @@ export default function OrganizerMarketingPage() {
                   </button>
                   <label className="md:col-span-5 flex items-center gap-2 text-xs text-muted-foreground">
                     <input type="checkbox" checked={newContact.whatsapp_opt_in} onChange={(e) => setNewContact({ ...newContact, whatsapp_opt_in: e.target.checked })} />
-                    This contact agreed to receive WhatsApp promotions
+                    This contact agreed to receive updates
                   </label>
                 </form>
               )}
@@ -804,8 +802,6 @@ export default function OrganizerMarketingPage() {
                       <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Channel</label>
                       <select value={templateForm.channel} onChange={(e) => setTemplateForm({ ...templateForm, channel: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none">
                         <option value="EMAIL">Email</option>
-                        <option value="WHATSAPP">WhatsApp</option>
-                        <option value="SMS">SMS</option>
                       </select>
                     </div>
                     <div className="md:col-span-2">
