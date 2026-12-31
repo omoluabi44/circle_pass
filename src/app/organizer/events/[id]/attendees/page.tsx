@@ -155,11 +155,14 @@ export default function AttendeesPage() {
   const totalColumns = BASE_HEADERS.length + customColumns.length;
 
   return (
-    <div className="p-6">
-      <div className="flex flex-col md:flex-row justify-between items-start md:items-center mb-6 gap-4">
-        <h1 className="text-2xl font-bold text-foreground">Attendees</h1>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20, gap: 16 }}>
+        <div>
+          <h1>Attendees</h1>
+          <p className="mu mt4">Everyone who bought a ticket for this event.</p>
+        </div>
 
-        <div className="flex flex-wrap items-center gap-3 w-full md:w-auto">
+        <div className="row wrap" style={{ gap: 8 }}>
           <div className="relative flex-grow md:w-64">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
             <input
@@ -167,14 +170,15 @@ export default function AttendeesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search attendees..."
-              className="w-full pl-9 pr-4 py-2 bg-background border border-border rounded-xl text-sm text-foreground focus:outline-none focus:ring-2 focus:ring-primary/50"
+              className="in"
+              style={{ paddingLeft: 36, minHeight: 44, width: "100%" }}
             />
           </div>
-          <button onClick={exportCSV} className="flex items-center px-4 py-2 bg-secondary text-foreground rounded-xl text-sm font-medium hover:bg-secondary/80 transition-colors">
-            <Download className="w-4 h-4 mr-2" />CSV
+          <button onClick={exportCSV} className="bt w2 s">
+            <Download className="w-4 h-4" /> CSV
           </button>
-          <button onClick={exportPDF} className="flex items-center px-4 py-2 bg-secondary text-foreground rounded-xl text-sm font-medium hover:bg-secondary/80 transition-colors">
-            <Download className="w-4 h-4 mr-2" />PDF
+          <button onClick={exportPDF} className="bt w2 s">
+            <Download className="w-4 h-4" /> PDF
           </button>
         </div>
       </div>

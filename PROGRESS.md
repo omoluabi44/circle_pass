@@ -177,3 +177,8 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Event Promotions hub
 - Rebuilt the per-event Promotions hub (`/organizer/events/[id]/promotions`) in the design: Discounts, Promoters and Referrals cards with real counts, descriptions and working links to create/view discounts, manage promoters/settings and create/view referrals.
+
+
+### Step 5 follow-up ? Event Tickets & Attendees headers
+- Updated per-event Tickets (`/organizer/events/[id]/tickets`) header to the design: Tickets & prices title/subtitle, design Create ticket type button and locked notice; existing ticket table, create/edit/delete modal logic untouched.
+- Updated per-event Attendees (`/organizer/events/[id]/attendees`) header to the design: Attendees title/subtitle, design search input, CSV/PDF buttons; existing attendee table, search, export and custom columns untouched.

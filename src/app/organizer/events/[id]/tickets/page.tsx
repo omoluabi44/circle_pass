@@ -179,23 +179,25 @@ export default function TicketsPage() {
   const isLocked = ["COMPLETED", "CANCELLED", "ARCHIVED"].includes((event?.status || "").toUpperCase());
 
   return (
-    <div className="p-6">
-      <div className="flex justify-between items-center mb-6">
-        <h1 className="text-2xl font-bold text-foreground">Ticket Types</h1>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div>
+          <h1>Tickets &amp; prices</h1>
+          <p className="mu mt4">Add, change or pause tickets for this event.</p>
+        </div>
         {!isLocked && (
           <button
             onClick={() => setShowModal(true)}
-            className="bg-primary text-primary-foreground px-4 py-2 rounded-xl flex items-center"
+            className="bt"
           >
-            <Plus className="w-5 h-5 mr-2" />
-            Create Ticket Type
+            <Plus className="h-[18px] w-[18px]" /> Create ticket type
           </button>
         )}
       </div>
 
       {isLocked && (
-        <div className="mb-6 p-4 rounded-xl bg-secondary border border-border text-sm text-muted-foreground">
-          This event has ended. Ticket sales and ticket type changes are locked.
+        <div className="bx tin" style={{ marginBottom: 20, padding: 16 }}>
+          <p className="sm mu">This event has ended. Ticket sales and ticket type changes are locked.</p>
         </div>
       )}
 
