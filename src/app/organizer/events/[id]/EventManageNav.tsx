@@ -2,24 +2,13 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { 
-  LayoutDashboard, 
-  Ticket, 
-  Users, 
-  BarChart, 
-  ScanLine, 
-  Megaphone, 
-  Percent, 
-  Settings, 
-  Edit,
-  Clock,
-  Image as ImageIcon,
-  Lock
+import {
+  LayoutDashboard, Ticket, Users, BarChart, ScanLine, Megaphone, Percent,
+  Settings, Edit, Clock, Image as ImageIcon, Lock,
 } from "lucide-react";
 
 export default function EventManageNav({ eventId }: { eventId: string }) {
   const pathname = usePathname();
-  
   const navItems = [
     { name: "Overview", href: `/organizer/events/${eventId}/overview`, icon: LayoutDashboard },
     { name: "Edit", href: `/organizer/events/${eventId}/edit`, icon: Edit },
@@ -37,27 +26,17 @@ export default function EventManageNav({ eventId }: { eventId: string }) {
   ];
 
   return (
-    <div className="px-4 md:px-8 border-t border-border/50 pt-2 pb-2">
-      <nav className="flex flex-wrap items-center gap-x-4 gap-y-2">
-        {navItems.map((item) => {
-          const isActive = pathname.startsWith(item.href);
-          const Icon = item.icon;
-          return (
-            <Link
-              key={item.name}
-              href={item.href}
-              className={`flex items-center gap-2 py-2 px-1 border-b-2 transition-colors font-medium text-sm ${
-                isActive 
-                  ? "border-primary text-primary" 
-                  : "border-transparent text-muted-foreground hover:text-foreground hover:border-border"
-              }`}
-            >
-              <Icon className="w-4 h-4" />
-              {item.name}
-            </Link>
-          );
-        })}
-      </nav>
+    <div className="tabs" style={{ borderBottom: 0, paddingInline: "clamp(18px,3.4vw,52px)" }} aria-label="Event management tabs">
+      {navItems.map((item) => {
+        const isActive = pathname.startsWith(item.href);
+        const Icon = item.icon;
+        return (
+          <Link key={item.name} href={item.href} className={isActive ? "on" : ""}>
+            <Icon className="h-4 w-4" style={{ marginRight: 6 }} />
+            {item.name}
+          </Link>
+        );
+      })}
     </div>
   );
 }

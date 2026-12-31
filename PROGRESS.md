@@ -129,3 +129,8 @@ Done in code (start of Step 5):
 Still to do in Step 5:
 - Page-by-page new layouts for My events, One event/All tools, Create & edit event (needed fields, line-up, extras, opens-after-sellout), PassControl fast scan/undo/checked-in email, Wallet layout, Marketing layout, Event Insights visits/sources/abandoned checkouts, Promoters dashboard/invite links, Ambassadors pages.
 - Full end-to-end organiser run-through from event creation to payout.
+
+
+### Step 5 follow-up ? My events & event management tabs
+- Rebuilt `/organizer/events` in the new design: Coming / Drafts / Past tabs with counts, real event flyers, status, date/time/venue, sold/registered progress bars, Manage and Edit links, Duplicate event preserved, loading/empty states and Create event CTA.
+- Replaced the old event management header and tabs with the design back link and horizontal design tabs across the event pages (Overview, Edit, Tickets, Waitlist, Interest list, Attendees, Team, PassControl, Promotions, Private Access, Gallery, Analytics, Settings). All existing routes and page logic preserved.
