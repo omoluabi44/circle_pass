@@ -3,172 +3,81 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { useParams } from "next/navigation";
-import { ArrowRight, Percent, Tag, UserPlus, Users } from "lucide-react";
-import { toast } from "react-hot-toast";
 import { useSession } from "@/context/AuthContext";
 import { getEventDiscounts, getEventReferrals } from "@/lib/api/events";
 
-const plural = (count: number, word: string) =>
-  `${count} ${word}${count === 1 ? "" : "s"}`;
+const plural = (count: number, word: string) => `${count} ${word}${count === 1 ? "" : "s"}`;
 
 export default function PromotionsPage() {
   const params = useParams();
   const id = params?.id as string;
   const { data: session, status } = useSession();
-
   const [discountCount, setDiscountCount] = useState<number | null>(null);
   const [referralCount, setReferralCount] = useState<number | null>(null);
 
   useEffect(() => {
     if (status === "loading" || !session?.accessToken || !id) return;
     const token = session.accessToken as string;
-
     getEventDiscounts(token, id)
       .then((data) => {
         const rows = Array.isArray(data) ? data : [];
-        // Referral-type rows are shown under Referrals, not here.
-        setDiscountCount(
-          rows.filter((d: any) => (d.type || d.discount_type) !== "REFERRAL").length,
-        );
+        setDiscountCount(rows.filter((d: any) => (d.type || d.discount_type) !== "REFERRAL").length);
       })
       .catch(() => setDiscountCount(0));
-
     getEventReferrals(token, id)
       .then((data) => setReferralCount(Array.isArray(data) ? data.length : 0))
-      .catch((err: any) => {
-        setReferralCount(0);
-        toast.error(err.message || "Could not load referrals");
-      });
-  }, [id, session?.accessToken, status]);
+      .catch(() => setReferralCount(0));
+  }, [id, session, status]);
 
   const base = `/organizer/events/${id}/promotions`;
+  const cards = [
+    {
+      title: "Discounts",
+      text: "Create discount codes to offer attendees reduced ticket prices.",
+      badge: discountCount === null ? "Loading…" : `${plural(discountCount, "discount code")} created`,
+      primary: { href: `${base}/discounts/create`, label: "Create discount code" },
+      secondary: { href: `${base}/discounts`, label: "View all discount codes" },
+    },
+    {
+      title: "Promoters",
+      text: "Invite promoters, set commission terms per ticket category, track attributed sales and monitor payouts.",
+      badge: "Invitation-only partnerships",
+      primary: { href: `${base}/promoters`, label: "Manage promoters" },
+      secondary: { href: `${base}/promoters/settings`, label: "Commission settings" },
+    },
+    {
+      title: "Referrals",
+      text: "Create referral codes to track who generates ticket sales for this event.",
+      badge: referralCount === null ? "Loading…" : `${plural(referralCount, "referral code")} created`,
+      primary: { href: `${base}/referrals/create`, label: "Create referral" },
+      secondary: { href: `${base}/referrals`, label: "View all referrals" },
+    },
+  ];
 
   return (
-    <div className="space-y-6">
-      <header className="flex items-start gap-4">
-        <div className="hidden sm:flex shrink-0 w-12 h-12 rounded-2xl bg-primary/15 text-primary items-center justify-center">
-          <Tag className="w-6 h-6" />
-        </div>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Promotions</h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Create and manage discount and referral codes, and run invitation-only promoter programmes.
-          </p>
-        </div>
-      </header>
+    <>
+      <div>
+        <h1>Promotions</h1>
+        <p className="mu mt4">Create and manage discount and referral codes, and run invitation-only promoter programmes.</p>
+      </div>
 
-      {/* DISCOUNTS */}
-      <section className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
-          <div className="flex items-start gap-4 flex-1 min-w-0">
-            <div className="shrink-0 w-14 h-14 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
-              <Percent className="w-7 h-7" />
+      <div className="col g16 mt24">
+        {cards.map((card) => (
+          <div key={card.title} className="bx row sb wrap" style={{ gap: 20 }}>
+            <div className="gr" style={{ minWidth: 240 }}>
+              <div className="row wrap g8">
+                <h2 style={{ fontSize: 24 }}>{card.title}</h2>
+                <span className="tag">{card.badge}</span>
+              </div>
+              <p className="mu sm mt8" style={{ maxWidth: 520 }}>{card.text}</p>
             </div>
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold text-foreground">Discounts</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-md">
-                Create discount codes to offer attendees reduced ticket prices.
-              </p>
-              <span className="inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                {discountCount === null
-                  ? "Loading discount codes..."
-                  : `${plural(discountCount, "discount code")} created`}
-              </span>
+            <div className="row wrap">
+              <Link className="bt s" href={card.primary.href}>{card.primary.label}</Link>
+              <Link className="bt w2 s" href={card.secondary.href}>{card.secondary.label}</Link>
             </div>
           </div>
-
-          <div className="flex flex-col gap-2 w-full lg:w-72 lg:shrink-0 lg:border-l lg:border-border lg:pl-6">
-            <Link
-              href={`${base}/discounts/create`}
-              className="w-full text-center bg-primary text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Create Discount Code
-            </Link>
-            <Link
-              href={`${base}/discounts`}
-              className="w-full flex items-center justify-center gap-2 border border-border text-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-secondary transition-colors"
-            >
-              View All Discount Codes
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* PROMOTERS */}
-      <section className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
-          <div className="flex items-start gap-4 flex-1 min-w-0">
-            <div className="shrink-0 w-14 h-14 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
-              <Users className="w-7 h-7" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold text-foreground">Promoters</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-md">
-                Invite promoters, set commission terms per ticket category, track attributed sales and monitor payouts.
-              </p>
-              <span className="inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                Invitation-only partnerships
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 w-full lg:w-72 lg:shrink-0 lg:border-l lg:border-border lg:pl-6">
-            <Link
-              href={`${base}/promoters`}
-              className="w-full text-center bg-primary text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Manage Promoters
-            </Link>
-            <Link
-              href={`${base}/promoters/settings`}
-              className="w-full flex items-center justify-center gap-2 border border-border text-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-secondary transition-colors"
-            >
-              Commission Settings
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-
-      {/* REFERRALS */}
-      <section className="bg-card border border-border rounded-2xl p-5 sm:p-6 shadow-sm">
-        <div className="flex flex-col lg:flex-row lg:items-center gap-6">
-          <div className="flex items-start gap-4 flex-1 min-w-0">
-            <div className="shrink-0 w-14 h-14 rounded-2xl bg-primary/15 text-primary flex items-center justify-center">
-              <UserPlus className="w-7 h-7" />
-            </div>
-            <div className="min-w-0">
-              <h2 className="text-xl font-bold text-foreground">Referrals</h2>
-              <p className="text-sm text-muted-foreground mt-1 max-w-md">
-                Create referral codes to track who generates ticket sales for
-                this event.
-              </p>
-              <span className="inline-flex items-center mt-3 px-3 py-1 rounded-full text-xs font-medium bg-primary/10 text-primary">
-                {referralCount === null
-                  ? "Loading referral codes..."
-                  : `${plural(referralCount, "referral code")} created`}
-              </span>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-2 w-full lg:w-72 lg:shrink-0 lg:border-l lg:border-border lg:pl-6">
-            <Link
-              href={`${base}/referrals/create`}
-              className="w-full text-center bg-primary text-primary-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-primary/90 transition-colors"
-            >
-              Create Referral
-            </Link>
-            <Link
-              href={`${base}/referrals`}
-              className="w-full flex items-center justify-center gap-2 border border-border text-foreground px-4 py-2.5 rounded-xl text-sm font-semibold hover:bg-secondary transition-colors"
-            >
-              View All Referrals
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-      </section>
-    </div>
+        ))}
+      </div>
+    </>
   );
 }

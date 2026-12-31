@@ -173,3 +173,7 @@ Still to do in Step 5:
 ### Step 5 follow-up ? Event Insights & event PassControl tabs
 - Rebuilt the per-event `/organizer/events/[id]/analytics` page in the design: real revenue, tickets sold, page views, checked-in cards, ticket tier sales bars and check-in progress.
 - Rebuilt the per-event `/organizer/events/[id]/passcontrol` page chrome in the design with tabs for QR scanner, Find ticket and Attendance by QR plus LiveFeed side panel; existing working check-in components preserved.
+
+
+### Step 5 follow-up ? Event Promotions hub
+- Rebuilt the per-event Promotions hub (`/organizer/events/[id]/promotions`) in the design: Discounts, Promoters and Referrals cards with real counts, descriptions and working links to create/view discounts, manage promoters/settings and create/view referrals.
