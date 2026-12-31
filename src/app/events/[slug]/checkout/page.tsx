@@ -50,7 +50,7 @@ export default function CheckoutPage() {
         const sp = new URLSearchParams(window.location.search);
         const accessParam = sp.get("access") || "";
         const inviteParam = sp.get("invite") || "";
-        const url = `${API_URL}/events/?slug=${slug}${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}${inviteParam ? `&invite_token=${encodeURIComponent(inviteParam)}` : ""}`;
+        const url = `${API_URL}/events/?slug=${encodeURIComponent(slug)}&public=true${accessParam ? `&private_code=${encodeURIComponent(accessParam)}` : ""}${inviteParam ? `&invite_token=${encodeURIComponent(inviteParam)}` : ""}`;
         let res = await fetch(url, { cache: 'no-store', headers });
         // A stale or invalid Bearer token must never hide a public event from checkout.
         if (res.status === 401 && headers.Authorization) {
@@ -744,9 +744,13 @@ export default function CheckoutPage() {
         ticket_type_id: Number(id), quantity,
       }));
       const referral_code = referralCode.trim().toUpperCase();
+      const urlParams = new URLSearchParams(window.location.search);
+      const access_code = urlParams.get("access") || "";
+      const invitation_token = urlParams.get("invite") || "";
 
       const response = await checkout({
         event_id: event.id, items: tickets, referral_code, discount_code: appliedDiscount?.code || "", waitlist_token: waitlistToken || "",
+        access_code, invitation_token,
         attendees: buildAttendees(),
         custom_field_responses: {
           ...customFieldValues,
