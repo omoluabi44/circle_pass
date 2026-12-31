@@ -104,7 +104,12 @@ Tested:
 
 Not done in Step 4 (still needed before Step 4 can be signed off):
 - Full new two-column checkout redesign (pages 008?012), payment failed page redesign, and the post-payment success ticket screen (page 013).
-- Send one ticket to a friend (needs a new server endpoint and ticket re-issuing rules) ? hidden rather than left as a dead button.
+- Send one ticket to a friend: done ? `POST /api/tickets/<id>/send-to-friend/` now rotates the QR token, updates the holder name/email and emails the friend the new pass; My Tickets shows the button only when the signed-in person owns two or more unused tickets for that order.
 - Order & receipt page (page 058), People page (page 021, tied to Circle Match), Circle Score (page 015), Add to wallet (needs Apple/Google issuer credentials), and the remaining individual email templates (ticket 08, receipt 09, and the rest).
 - Checked-in email / auto-updating ticket after PassControl and undo remain to be connected.
 - A real paid/free purchase, email delivery, open, friend share and check-in still need to be run by a person for sign-off.
+
+
+### Step 4 follow-up
+- Added **Send one to a friend** on My Tickets and the backend endpoint `POST /api/tickets/<id>/send-to-friend/` in `backend/api/views_ticket.py`. It requires sign-in, checks the ticket is unused and that the requester still owns at least two unused tickets in that order, rejects sending to your own email, rotates the QR token so the old code stops working, saves the friend's name/email, and sends the new pass email to the friend. My Tickets shows the button only for eligible tickets.
+- Verified `npx tsc --noEmit`, `npm run build` and Python compilation pass. Real end-to-end send-to-friend email delivery still needs a person to test with a paid/free ticket.

@@ -123,7 +123,7 @@ admin_router.register(r'organizer-verifications', AdminOrganizerVerificationView
 admin_router.register(r'events', AdminEventViewSet, basename='admin-events')
 admin_router.register(r'payouts', AdminPayoutViewSet, basename='admin-payouts')
 
-from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView
+from .views_ticket import TicketViewSet, PublicTicketView, TicketAccessView, SendTicketToFriendView
 from .views_checkin import (
     CheckInScanView, CheckInManualSearchView, CheckInStatsView, CheckInTicketListView,
     SelfCheckInTokenView, SelfCheckInToggleView, SelfCheckInPublicView,
@@ -163,6 +163,7 @@ urlpatterns = [
     path('tickets/resend/', ResendTicketsView.as_view(), name='resend_tickets'),
     path('tickets/resend-order/', ResendOrderTicketsView.as_view(), name='resend_order_tickets'),
     path('tickets/public/<str:qr_token>/', PublicTicketView.as_view(), name='public_ticket'),
+    path('tickets/<int:pk>/send-to-friend/', SendTicketToFriendView.as_view(), name='send_ticket_to_friend'),
     path('tickets/access/', TicketAccessView.as_view(), name='ticket_access'),
     path('tickets/', TicketViewSet.as_view({'get': 'list'}), name='tickets'),
 

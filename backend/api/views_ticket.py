@@ -1,6 +1,7 @@
-from rest_framework import viewsets, permissions
+from rest_framework import viewsets, permissions, status
 from rest_framework.response import Response
 from rest_framework.views import APIView
+from django.db import transaction
 from django.db.models import Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
@@ -8,6 +9,7 @@ from datetime import timedelta
 
 from api.permissions import user_can_view_ticket
 from core.models import Order, Payment, Ticket
+from core.utils.qr import generate_secure_qr_token
 from .serializers import TicketSerializer
 
 
@@ -176,4 +178,90 @@ class TicketAccessView(APIView):
                 }
                 for t in visible
             ]
+        })
+
+
+class SendTicketToFriendView(APIView):
+    """POST /api/tickets/<pk>/send-to-friend/
+
+    Gives one unused ticket to a friend. The holder must own at least two
+    unused tickets; the ticket gets a brand-new QR token (so the old code
+    stops working) and the friend receives the ticket email.
+    """
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        import re
+        from django.core.exceptions import ValidationError as DjangoValidationError
+        from django.core.validators import validate_email
+
+        name = ' '.join((request.data.get('name') or '').split()).strip()
+        email = (request.data.get('email') or '').strip().lower()
+        if not name:
+            return Response({'detail': 'Enter your friend\u2019s full name.'}, status=status.HTTP_400_BAD_REQUEST)
+        if not email:
+            return Response({'detail': 'Enter your friend\u2019s email address.'}, status=status.HTTP_400_BAD_REQUEST)
+        try:
+            validate_email(email)
+        except DjangoValidationError:
+            return Response({'detail': 'Enter a valid email address.'}, status=status.HTTP_400_BAD_REQUEST)
+
+        user = request.user
+        user_email = (getattr(user, 'email', '') or '').strip().lower()
+        unused_statuses = ('ISSUED', 'ACTIVE')
+
+        with transaction.atomic():
+            ticket = get_object_or_404(
+                Ticket.objects.select_for_update().select_related('order__attendee__user', 'order__event__organizer__user'),
+                pk=pk,
+            )
+            order = ticket.order
+            if order.status != 'COMPLETED':
+                return Response({'detail': 'Only a paid or confirmed ticket can be sent.'}, status=status.HTTP_400_BAD_REQUEST)
+            if ticket.status not in unused_statuses:
+                return Response({'detail': 'Only an unused ticket can be sent to a friend.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            buyer_account_id = order.attendee.user_id if order.attendee_id and order.attendee.user_id else None
+            guest_email = (order.guest_email or '').strip().lower()
+            is_buyer = (buyer_account_id and buyer_account_id == user.id) or (bool(user_email) and guest_email == user_email)
+            if not is_buyer and not (user_email and (ticket.attendee_email or '').strip().lower() == user_email):
+                return Response({'detail': 'You can only send your own ticket.'}, status=status.HTTP_403_FORBIDDEN)
+
+            locked_tickets = list(Ticket.objects.select_for_update().filter(order=order))
+            if is_buyer:
+                owned = [
+                    t for t in locked_tickets
+                    if t.status in unused_statuses and (
+                        not (t.attendee_email or '').strip()
+                        or (t.attendee_email or '').strip().lower() in {user_email, guest_email}
+                    )
+                ]
+            else:
+                owned = [
+                    t for t in locked_tickets
+                    if t.status in unused_statuses and (t.attendee_email or '').strip().lower() == user_email
+                ]
+            owned_ids = {t.id for t in owned}
+            if ticket.id not in owned_ids:
+                return Response({'detail': 'This ticket has already been sent to somebody else.'}, status=status.HTTP_400_BAD_REQUEST)
+            if len(owned_ids) < 2:
+                return Response({'detail': 'You need two or more unused tickets to send one to a friend.'}, status=status.HTTP_400_BAD_REQUEST)
+            if email in {user_email, guest_email}:
+                return Response({'detail': 'Enter your friend\u2019s email, not your own.'}, status=status.HTTP_400_BAD_REQUEST)
+
+            ticket.attendee_name = name
+            ticket.attendee_email = email
+            ticket.qr_token = generate_secure_qr_token()
+            ticket.save(update_fields=['attendee_name', 'attendee_email', 'qr_token'])
+
+        sent_message = 'Ticket sent.'
+        try:
+            from core.utils.notifications import send_purchase_receipt
+            send_purchase_receipt(order, [ticket])
+        except Exception:
+            sent_message = 'Ticket updated, but the email may still be on its way.'
+
+        return Response({
+            'detail': sent_message,
+            'ticket': TicketSerializer(ticket, context={'request': request}).data,
         })
