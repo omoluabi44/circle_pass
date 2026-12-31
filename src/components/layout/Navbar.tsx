@@ -1,378 +1,410 @@
 "use client";
 
-import { AddToHomeScreen } from "@/components/ui/AddToHomeScreen";
-import { useEffect, useRef, useState } from 'react';
-import Link from 'next/link';
-import { Logo } from '@/components/ui/Logo';
+import { useEffect, useRef, useState } from "react";
+import Link from "next/link";
+import { usePathname, useRouter } from "next/navigation";
 import {
-  Menu, X, Plus, Ticket, LogOut, LayoutDashboard, Settings, MessageCircle,
+  Calendar,
   ChevronDown,
-} from 'lucide-react';
+  LayoutDashboard,
+  LogOut,
+  Menu,
+  MessageCircle,
+  Plus,
+  Search,
+  Settings,
+  Sparkles,
+  Ticket,
+  User as UserIcon,
+  Users,
+  Vote,
+} from "lucide-react";
+import { Logo } from "@/components/ui/Logo";
+import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useSession, signOut } from "@/context/AuthContext";
-import { ThemeToggle } from '@/components/ui/ThemeToggle';
-import { WHATSAPP_URL } from '@/lib/constants';
-
-export function ProfileIcon({ size = 36, className = '' }: { size?: number; className?: string }) {
-  return (
-    <svg
-      width={size}
-      height={size}
-      viewBox="0 0 36 36"
-      fill="none"
-      xmlns="http://www.w3.org/2000/svg"
-      className={className}
-      aria-hidden="true"
-    >
-      <circle cx="18" cy="18" r="16.5" stroke="currentColor" strokeWidth="1.5" />
-      <circle cx="18" cy="14" r="5" fill="currentColor" />
-      <path
-        d="M8.5 29.5c1.2-4.4 4.9-7 9.5-7s8.3 2.6 9.5 7"
-        fill="currentColor"
-      />
-    </svg>
-  );
-}
+import { WHATSAPP_URL } from "@/lib/constants";
 
 function initialsFor(name?: string | null, email?: string | null) {
-  const source = (name || email || '').trim();
-  if (!source) return '';
-  if (source.includes('@')) return source.charAt(0).toUpperCase();
+  const source = (name || email || "").trim();
+  if (!source) return "";
+  if (source.includes("@")) return source.charAt(0).toUpperCase();
   const parts = source.split(/\s+/).filter(Boolean);
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0].charAt(0) + parts[parts.length - 1].charAt(0)).toUpperCase();
 }
 
+type NavItem = {
+  href: string;
+  label: string;
+  dropdown?: Array<{ href: string; label: string; sub: string; icon: React.ComponentType<{ className?: string }> }>;
+};
+
 export function Navbar() {
-  const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
-  const [isMobileVotingOpen, setIsMobileVotingOpen] = useState(false);
-  const [isAccountOpen, setIsAccountOpen] = useState(false);
+  const pathname = usePathname();
+  const router = useRouter();
+  const [scrolled, setScrolled] = useState(false);
+  const [openMenu, setOpenMenu] = useState<string | null>(null);
+  const [accountOpen, setAccountOpen] = useState(false);
+  const [mobileOpen, setMobileOpen] = useState(false);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [query, setQuery] = useState("");
   const accountRef = useRef<HTMLDivElement>(null);
+  const searchRef = useRef<HTMLInputElement>(null);
+  const headerRef = useRef<HTMLElement>(null);
   const { data: session, status } = useSession();
   const user: any = session?.user;
-  const isAuthed = status === 'authenticated';
+  const isAuthed = status === "authenticated";
+  const role = user?.role || "ATTENDEE";
+
+  const dashboardHref = role === "ADMIN" ? "/admin" : role === "ORGANIZER" ? "/organizer" : "/dashboard";
+  const settingsHref = role === "ADMIN" ? "/admin/settings" : role === "ORGANIZER" ? "/organizer/account" : "/dashboard/profile";
+  const createEventHref =
+    isAuthed && (role === "ORGANIZER" || role === "ADMIN")
+      ? "/organizer/events/create"
+      : "/register?callbackUrl=/organizer/events/create";
+
+  const navItems: NavItem[] = [
+    { href: "/events", label: "Discover" },
+    {
+      href: "/coming-soon",
+      label: "Voting",
+      dropdown: [
+        { href: "/coming-soon", label: "Vote now", sub: "Awards, pageants & polls", icon: Vote },
+        { href: "/coming-soon", label: "Nominations", sub: "Enter yourself or somebody else", icon: Users },
+        { href: "/coming-soon", label: "Create a vote", sub: "For your own awards or poll", icon: Plus },
+      ],
+    },
+    {
+      href: "/organizer",
+      label: "Organisers",
+      dropdown: [
+        { href: createEventHref, label: "Create event", sub: "Tickets, line-up & check-in", icon: Calendar },
+        { href: "/how-it-works", label: "Features", sub: "For every kind of event", icon: Sparkles },
+        { href: "/organizer", label: "Organiser page", sub: "Your name, logo & events", icon: LayoutDashboard },
+        { href: "/#faq", label: "Help", sub: "Guides & support", icon: MessageCircle },
+      ],
+    },
+    { href: "/pricing", label: "Pricing" },
+  ];
+
+  useEffect(() => {
+    const onScroll = () => setScrolled(window.scrollY > 4);
+    onScroll();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onScroll);
+  }, []);
+
+  useEffect(() => {
+    setMobileOpen(false);
+    setOpenMenu(null);
+    setAccountOpen(false);
+    setSearchOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    if (!mobileOpen) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [mobileOpen]);
+
+  useEffect(() => {
+    if (searchOpen) searchRef.current?.focus();
+  }, [searchOpen]);
 
   useEffect(() => {
     function onDocClick(event: MouseEvent) {
-      if (accountRef.current && !accountRef.current.contains(event.target as Node)) {
-        setIsAccountOpen(false);
+      const target = event.target as Node;
+      if (accountRef.current && !accountRef.current.contains(target)) setAccountOpen(false);
+      if (headerRef.current && !headerRef.current.contains(target)) {
+        setOpenMenu(null);
+        setSearchOpen(false);
       }
     }
     function onKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') {
-        setIsAccountOpen(false);
-        setIsMobileMenuOpen(false);
+      if (event.key === "Escape") {
+        setAccountOpen(false);
+        setMobileOpen(false);
+        setOpenMenu(null);
+        setSearchOpen(false);
       }
     }
-    document.addEventListener('mousedown', onDocClick);
-    document.addEventListener('keydown', onKey);
+    document.addEventListener("mousedown", onDocClick);
+    document.addEventListener("keydown", onKey);
     return () => {
-      document.removeEventListener('mousedown', onDocClick);
-      document.removeEventListener('keydown', onKey);
+      document.removeEventListener("mousedown", onDocClick);
+      document.removeEventListener("keydown", onKey);
     };
   }, []);
 
-  const navLinks = [
-    { href: '/', label: 'Home' },
-    { href: '/events', label: 'Events' },
-    { href: '/#voting', label: 'E-Voting' },
-    { href: '/pricing', label: 'Pricing' },
-    { href: '/about', label: 'About Us' },
-  ];
+  const submitSearch = (event: React.FormEvent) => {
+    event.preventDefault();
+    const q = query.trim();
+    if (!q) {
+      router.push("/events");
+    } else {
+      router.push(`/events?q=${encodeURIComponent(q)}`);
+    }
+    setSearchOpen(false);
+    setMobileOpen(false);
+    setQuery("");
+  };
 
-  const role = user?.role || 'ATTENDEE';
-  const dashboardHref = role === 'ADMIN' ? '/admin' : role === 'ORGANIZER' ? '/organizer' : '/dashboard';
-  const settingsHref = role === 'ADMIN' ? '/admin/settings' : role === 'ORGANIZER' ? '/organizer/account' : '/dashboard/profile';
-  const createEventHref = isAuthed && (role === 'ORGANIZER' || role === 'ADMIN')
-    ? '/organizer/events/create'
-    : '/register?callbackUrl=/organizer/events/create';
-  const avatarSrc = typeof user?.avatar === 'string' && user.avatar ? user.avatar : '';
+  const avatarSrc = typeof user?.avatar === "string" && user.avatar ? user.avatar : "";
   const initials = initialsFor(user?.name || user?.username, user?.email);
+  const isActive = (href: string) => href !== "/" && (pathname === href || pathname.startsWith(`${href}/`));
 
-  const dropdownItems = [
-    { href: dashboardHref, label: 'Dashboard', icon: LayoutDashboard },
-    { href: '/dashboard/tickets', label: 'My Tickets', icon: Ticket },
-    { href: settingsHref, label: 'Settings', icon: Settings },
-    { href: WHATSAPP_URL, label: 'Chat with us on WhatsApp', icon: MessageCircle, external: true },
-  ];
+  const accountMenu = (
+    <div className="cp-account-menu" role="menu">
+      {isAuthed ? (
+        <>
+          <div className="cp-account-head">
+            <strong>{user?.name || user?.username || "Account"}</strong>
+            <span>{user?.email}</span>
+          </div>
+          <Link href={dashboardHref} role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <LayoutDashboard className="h-4 w-4" /> Dashboard
+          </Link>
+          <Link href="/dashboard/tickets" role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <Ticket className="h-4 w-4" /> My tickets
+          </Link>
+          <Link href={settingsHref} role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <Settings className="h-4 w-4" /> Settings
+          </Link>
+          <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" role="menuitem" className="cp-account-item">
+            <MessageCircle className="h-4 w-4" /> Chat with us on WhatsApp
+          </a>
+          <div className="cp-account-sep" />
+          <button
+            type="button"
+            role="menuitem"
+            className="cp-account-item is-danger"
+            onClick={() => {
+              setAccountOpen(false);
+              signOut({ callbackUrl: "/login" });
+            }}
+          >
+            <LogOut className="h-4 w-4" /> Log out
+          </button>
+        </>
+      ) : (
+        <>
+          <Link href="/login" role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <UserIcon className="h-4 w-4" /> Sign in
+          </Link>
+          <Link href="/register" role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <Plus className="h-4 w-4" /> Create account
+          </Link>
+          <div className="cp-account-sep" />
+          <Link href="/find-ticket" role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <Ticket className="h-4 w-4" /> Find my ticket
+          </Link>
+        </>
+      )}
+    </div>
+  );
 
   return (
-    <header className="fixed top-0 z-50 w-full px-3 pt-3">
-      <div className="mx-auto flex items-center justify-between px-5 py-3 max-w-7xl rounded-2xl bg-background/95 backdrop-blur-xl border border-border/70 shadow-sm relative">
+    <>
+      <header ref={headerRef} className={`cp-nav ${scrolled ? "is-scrolled" : ""}`}>
+        <div className="cp-wrap cp-nav-inner">
+          <Logo className="inline-flex min-h-11 items-center gap-2" />
 
-        {/* Logo */}
-        <div className="flex items-center">
-          <Logo />
-        </div>
-
-        {/* Desktop Links (Centered) */}
-        <nav className="hidden md:flex gap-1 absolute left-1/2 -translate-x-1/2">
-          {navLinks.map((link) => (
-            link.label === 'E-Voting' ? (
-              <div key={link.label} className="relative group">
-                <button className="text-sm font-medium px-4 py-2 rounded-lg hover:bg-muted/80 transition-colors text-foreground hover:text-primary flex items-center gap-1">
-                  {link.label}
-                  <ChevronDown className="w-4 h-4" />
-                </button>
-                <div className="absolute top-full left-0 mt-2 w-52 bg-background border border-border rounded-xl shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible transition-all">
-                  <Link href="/coming-soon" className="block px-4 py-3 text-sm text-foreground hover:bg-secondary hover:text-primary rounded-t-xl transition-colors border-b border-border">
-                    Voting Campaigns
-                  </Link>
-                  <Link href="/coming-soon" className="block px-4 py-3 text-sm text-foreground hover:bg-secondary hover:text-primary rounded-b-xl transition-colors">
-                    Nominations
-                  </Link>
-                </div>
-              </div>
-            ) : (
-              <Link
-                key={link.label}
-                href={link.href}
-                className="text-sm font-medium px-4 py-2 rounded-lg hover:bg-muted/80 transition-colors text-foreground hover:text-primary"
-              >
-                {link.label}
-              </Link>
-            )
-          ))}
-        </nav>
-
-        {/* Right controls */}
-        <div className="flex items-center gap-1 sm:gap-2">
-
-          <AddToHomeScreen />
-          <ThemeToggle />
-
-          {/* Account / profile icon */}
-          <div className="relative" ref={accountRef}>
-            <button
-              type="button"
-              onClick={() => setIsAccountOpen((open) => !open)}
-              aria-label="Account"
-              aria-haspopup="menu"
-              aria-expanded={isAccountOpen}
-              className="account-profile-btn w-9 h-9 rounded-full flex items-center justify-center text-[#5B4BC4] dark:text-[#C8BEF0] transition-colors duration-200 hover:bg-[#EEEBFB] dark:hover:bg-[#C8BEF0]/15 focus-visible:bg-[#EEEBFB] dark:focus-visible:bg-[#C8BEF0]/15 focus-visible:outline-none overflow-hidden"
-            >
-              {isAuthed ? (
-                avatarSrc ? (
-                  // eslint-disable-next-line @next/next/no-img-element
-                  <img src={avatarSrc} alt="" className="w-8 h-8 rounded-full object-cover" />
-                ) : (
-                  <span className="w-9 h-9 rounded-full border border-current flex items-center justify-center text-[11px] font-bold leading-none">
-                    {initials || <ProfileIcon size={22} />}
-                  </span>
-                )
-              ) : (
-                <ProfileIcon size={36} />
-              )}
-            </button>
-
-            {isAccountOpen && (
-              <div
-                role="menu"
-                className="absolute right-0 mt-2 w-60 bg-background border border-border rounded-xl shadow-xl overflow-hidden z-50"
-              >
-                {isAuthed ? (
-                  <>
-                    <div className="px-4 py-3 border-b border-border">
-                      <p className="text-sm font-bold text-foreground truncate">{user?.name || user?.username || 'Account'}</p>
-                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                    </div>
-                    {dropdownItems.map((item) => {
-                      const Icon = item.icon;
+          <nav className="cp-nav-links" aria-label="Main navigation">
+            {navItems.map((item) =>
+              item.dropdown ? (
+                <div
+                  key={item.label}
+                  className={`cp-dd ${openMenu === item.label ? "is-open" : ""}`}
+                >
+                  <button
+                    type="button"
+                    aria-expanded={openMenu === item.label}
+                    aria-haspopup="true"
+                    onClick={() => setOpenMenu((current) => (current === item.label ? null : item.label))}
+                  >
+                    {item.label}
+                    <ChevronDown className="cp-caret" aria-hidden="true" />
+                  </button>
+                  <div className="cp-dd-menu" role="menu">
+                    {item.dropdown.map((entry) => {
+                      const Icon = entry.icon;
                       return (
                         <Link
-                          key={item.label}
-                          href={item.href}
+                          key={entry.label}
+                          href={entry.href}
                           role="menuitem"
-                          target={item.external ? '_blank' : undefined}
-                          rel={item.external ? 'noopener noreferrer' : undefined}
-                          onClick={() => setIsAccountOpen(false)}
-                          className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-foreground hover:bg-secondary hover:text-primary transition-colors"
+                          className="cp-dd-item"
+                          onClick={() => setOpenMenu(null)}
                         >
-                          <Icon className="w-4 h-4" />
-                          {item.label}
+                          <span className="cp-dd-icon">
+                            <Icon className="h-5 w-5" />
+                          </span>
+                          <span>
+                            <strong>{entry.label}</strong>
+                            <small>{entry.sub}</small>
+                          </span>
                         </Link>
                       );
                     })}
-                    <button
-                      type="button"
-                      role="menuitem"
-                      onClick={() => {
-                        setIsAccountOpen(false);
-                        signOut({ callbackUrl: '/login' });
-                      }}
-                      className="flex w-full items-center gap-3 px-4 py-2.5 text-sm font-medium text-destructive hover:bg-destructive/10 transition-colors border-t border-border"
-                    >
-                      <LogOut className="w-4 h-4" />
-                      Log Out
-                    </button>
-                  </>
-                ) : (
-                  <>
-                    <Link
-                      href="/login"
-                      role="menuitem"
-                      onClick={() => setIsAccountOpen(false)}
-                      className="block px-4 py-3 text-sm font-semibold text-foreground hover:bg-secondary hover:text-primary transition-colors border-b border-border"
-                    >
-                      Login
-                    </Link>
-                    <Link
-                      href="/register"
-                      role="menuitem"
-                      onClick={() => setIsAccountOpen(false)}
-                      className="block px-4 py-3 text-sm font-semibold text-foreground hover:bg-secondary hover:text-primary transition-colors"
-                    >
-                      Sign Up
-                    </Link>
-                  </>
-                )}
-              </div>
-            )}
-          </div>
-
-          <Link
-            href={createEventHref}
-            className="hidden sm:inline-flex items-center gap-1.5 text-sm font-medium bg-primary text-primary-foreground px-5 py-2.5 rounded-full hover:bg-primary/90 transition-all shadow-md hover:shadow-lg"
-          >
-            <Plus className="w-4 h-4" />
-            Create Event
-          </Link>
-
-          {/* Mobile Menu Button */}
-          <button
-            type="button"
-            className="md:hidden p-2 text-muted-foreground hover:bg-muted rounded-lg transition-colors ml-1"
-            onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
-            aria-label="Toggle menu"
-          >
-            {isMobileMenuOpen ? <X size={24} /> : <Menu size={24} />}
-          </button>
-        </div>
-      </div>
-
-      {/* Mobile Menu Dropdown */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden mx-3 mt-2 p-4 rounded-2xl bg-background shadow-lg border border-border max-h-[80vh] overflow-y-auto">
-          <nav className="flex flex-col space-y-2">
-            {navLinks.map((link) => (
-              link.label === 'E-Voting' ? (
-                <div key={link.label} className="flex flex-col border-b border-border">
-                  <button
-                    type="button"
-                    onClick={() => setIsMobileVotingOpen(!isMobileVotingOpen)}
-                    className="flex items-center justify-between w-full text-base font-medium px-2 py-4 text-foreground hover:text-primary transition-colors"
-                  >
-                    <span>{link.label}</span>
-                    <ChevronDown className={`w-4 h-4 text-primary transition-transform duration-200 ${isMobileVotingOpen ? 'rotate-180' : ''}`} />
-                  </button>
-
-                  {isMobileVotingOpen && (
-                    <div className="flex flex-col bg-secondary/20 rounded-xl mb-3 overflow-hidden">
-                      <Link
-                        href="/coming-soon"
-                        className="text-sm font-medium px-6 py-3.5 border-b border-border/40 text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                      >
-                        Voting Campaigns
-                      </Link>
-                      <Link
-                        href="/coming-soon"
-                        className="text-sm font-medium px-6 py-3.5 text-muted-foreground hover:text-foreground hover:bg-secondary/50 transition-colors"
-                        onClick={() => setIsMobileMenuOpen(false)}
-                      >
-                        Nominations
-                      </Link>
-                    </div>
-                  )}
-                </div>
-              ) : (
-                <Link
-                  key={link.label}
-                  href={link.href}
-                  className="text-base font-medium px-2 py-4 border-b border-border text-foreground hover:text-primary transition-colors block"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  {link.label}
-                </Link>
-              )
-            ))}
-            <div className="h-px bg-muted my-2" />
-
-            <Link
-              href={createEventHref}
-              className="flex items-center justify-center gap-2 w-full text-base font-bold px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors shadow-sm"
-              onClick={() => setIsMobileMenuOpen(false)}
-            >
-              <Plus className="w-5 h-5" />
-              Create Event
-            </Link>
-
-            {isAuthed ? (
-              <div className="space-y-2 pt-1">
-                <div className="flex items-center justify-between p-3 rounded-xl bg-secondary/60 border border-border">
-                  <div className="flex items-center gap-3 min-w-0">
-                    <div className="w-9 h-9 rounded-full bg-primary/10 text-primary flex items-center justify-center font-bold text-sm shrink-0 overflow-hidden">
-                      {avatarSrc ? (
-                        // eslint-disable-next-line @next/next/no-img-element
-                        <img src={avatarSrc} alt="" className="w-9 h-9 object-cover" />
-                      ) : (
-                        initials || 'A'
-                      )}
-                    </div>
-                    <div className="min-w-0">
-                      <p className="text-sm font-bold text-foreground truncate">{user?.name || user?.username || 'Account'}</p>
-                      <p className="text-xs text-muted-foreground truncate">{user?.email}</p>
-                    </div>
                   </div>
                 </div>
-                {dropdownItems.map((item) => {
-                  const Icon = item.icon;
-                  return (
-                    <Link
-                      key={item.label}
-                      href={item.href}
-                      target={item.external ? '_blank' : undefined}
-                      rel={item.external ? 'noopener noreferrer' : undefined}
-                      className="flex items-center gap-2 w-full text-sm font-semibold px-4 py-2.5 rounded-xl border border-border bg-background hover:bg-secondary text-foreground transition-colors"
-                      onClick={() => setIsMobileMenuOpen(false)}
-                    >
-                      <Icon className="w-4 h-4 text-primary" />
-                      {item.label}
-                    </Link>
-                  );
-                })}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setIsMobileMenuOpen(false);
-                    signOut({ callbackUrl: '/login' });
-                  }}
-                  className="flex items-center justify-center gap-2 w-full text-sm font-bold px-4 py-2.5 rounded-xl text-destructive hover:bg-destructive/10 transition-colors"
-                >
-                  <LogOut className="w-4 h-4" />
-                  Log Out
-                </button>
-              </div>
-            ) : (
-              <div className="grid grid-cols-2 gap-2 pt-1">
-                <Link
-                  href="/login"
-                  className="text-center text-sm font-semibold px-4 py-3 rounded-xl border border-border hover:bg-secondary text-foreground transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Login
+              ) : (
+                <Link key={item.label} href={item.href} className={isActive(item.href) ? "is-active" : ""}>
+                  {item.label}
                 </Link>
-                <Link
-                  href="/register"
-                  className="text-center text-sm font-semibold px-4 py-3 rounded-xl bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
-                  onClick={() => setIsMobileMenuOpen(false)}
-                >
-                  Sign Up
+              )
+            )}
+          </nav>
+
+          <div className="cp-nav-actions">
+            {searchOpen ? (
+              <form onSubmit={submitSearch} className="cp-search-form hidden items-center gap-2 rounded-full bg-[var(--cp-t1)] px-4 md:flex">
+                <Search className="h-4 w-4 text-[var(--cp-mu)]" aria-hidden="true" />
+                <input
+                  ref={searchRef}
+                  value={query}
+                  onChange={(event) => setQuery(event.target.value)}
+                  placeholder="Search events"
+                  aria-label="Search events"
+                  className="h-11 w-40 border-0 bg-transparent text-sm text-[var(--cp-ink)] outline-none placeholder:text-[var(--cp-mu)]"
+                />
+              </form>
+            ) : (
+              <button
+                type="button"
+                className="cp-icon-btn cp-search-btn hidden md:inline-grid"
+                aria-label="Search events"
+                onClick={() => setSearchOpen(true)}
+              >
+                <Search className="h-[21px] w-[21px]" aria-hidden="true" />
+              </button>
+            )}
+            <ThemeToggle />
+
+            <div className="cp-account" ref={accountRef}>
+              <button
+                type="button"
+                onClick={() => setAccountOpen((open) => !open)}
+                aria-label="Your account"
+                aria-haspopup="menu"
+                aria-expanded={accountOpen}
+                className="cp-account-btn"
+              >
+                {isAuthed ? (
+                  avatarSrc ? (
+                    // eslint-disable-next-line @next/next/no-img-element
+                    <img src={avatarSrc} alt="" />
+                  ) : (
+                    <span>{initials || <UserIcon className="h-5 w-5" />}</span>
+                  )
+                ) : (
+                  <UserIcon className="h-5 w-5" />
+                )}
+              </button>
+              {accountOpen && accountMenu}
+            </div>
+
+            <Link href={createEventHref} className="cp-btn cp-btn-sm cp-hide-mobile hidden lg:inline-flex">
+              <Plus className="h-4 w-4" aria-hidden="true" />
+              Create event
+            </Link>
+
+            <button
+              type="button"
+              className="cp-icon-btn cp-menu-btn"
+              onClick={() => setMobileOpen(true)}
+              aria-label="Open menu"
+              aria-expanded={mobileOpen}
+            >
+              <Menu className="h-[22px] w-[22px]" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      </header>
+
+      {mobileOpen && (
+        <div className="cp-mm" role="dialog" aria-modal="true" aria-label="Menu">
+          <div className="cp-mm-top">
+            <Logo className="inline-flex min-h-11 items-center gap-2" />
+            <button type="button" className="cp-icon-btn" onClick={() => setMobileOpen(false)} aria-label="Close menu">
+              <svg viewBox="0 0 24 24" className="h-6 w-6" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" aria-hidden="true">
+                <path d="M6 6l12 12M18 6L6 18" />
+              </svg>
+            </button>
+          </div>
+
+          <form onSubmit={submitSearch} className="mb-4 flex items-center gap-2 rounded-full bg-[var(--cp-t1)] px-4">
+            <Search className="h-4 w-4 text-[var(--cp-mu)]" aria-hidden="true" />
+            <input
+              value={query}
+              onChange={(event) => setQuery(event.target.value)}
+              placeholder="Search events"
+              aria-label="Search events"
+              className="h-12 flex-1 border-0 bg-transparent text-base text-[var(--cp-ink)] outline-none placeholder:text-[var(--cp-mu)]"
+            />
+          </form>
+
+          <nav aria-label="Phone navigation">
+            <Link href="/events" className={`cp-mm-link ${isActive("/events") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
+              Discover
+            </Link>
+            <Link href="/coming-soon" className={`cp-mm-link ${isActive("/coming-soon") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
+              Voting <small>Coming soon</small>
+            </Link>
+            <Link href="/organizer" className={`cp-mm-link ${isActive("/organizer") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
+              Organisers
+            </Link>
+            <Link href="/pricing" className={`cp-mm-link ${isActive("/pricing") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
+              Pricing
+            </Link>
+          </nav>
+
+          <div className="cp-mm-foot">
+            <Link href={createEventHref} className="cp-btn cp-btn-full" onClick={() => setMobileOpen(false)}>
+              <Plus className="h-5 w-5" aria-hidden="true" /> Create event
+            </Link>
+            {isAuthed ? (
+              <>
+                <Link href={dashboardHref} className="cp-btn cp-btn-secondary cp-btn-full" onClick={() => setMobileOpen(false)}>
+                  Dashboard
+                </Link>
+                <Link href="/dashboard/tickets" className="cp-btn cp-btn-secondary cp-btn-full" onClick={() => setMobileOpen(false)}>
+                  My tickets
+                </Link>
+              </>
+            ) : (
+              <div className="grid grid-cols-2 gap-2">
+                <Link href="/login" className="cp-btn cp-btn-secondary cp-btn-full" onClick={() => setMobileOpen(false)}>
+                  Sign in
+                </Link>
+                <Link href="/register" className="cp-btn cp-btn-secondary cp-btn-full" onClick={() => setMobileOpen(false)}>
+                  Create account
                 </Link>
               </div>
             )}
-          </nav>
+            <div className="cp-mm-secondary">
+              <Link href="/how-it-works" onClick={() => setMobileOpen(false)}>How it works</Link>
+              <Link href="/find-ticket" onClick={() => setMobileOpen(false)}>Find my ticket</Link>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer">WhatsApp us</a>
+              {isAuthed && (
+                <button
+                  type="button"
+                  className="inline-flex min-h-11 items-center text-sm font-semibold text-[var(--cp-no)]"
+                  onClick={() => {
+                    setMobileOpen(false);
+                    signOut({ callbackUrl: "/login" });
+                  }}
+                >
+                  Log out
+                </button>
+              )}
+            </div>
+          </div>
         </div>
       )}
-    </header>
+    </>
   );
 }

@@ -32,8 +32,8 @@ export default {
         "warning-foreground": "var(--warning-foreground)",
       },
       fontFamily: {
-        sans: ["var(--font-roboto)", "sans-serif"],
-        logo: ["var(--font-fredoka)", "sans-serif"],
+        sans: ["CP", "system-ui", "-apple-system", "Segoe UI", "sans-serif"],
+        logo: ["CPL", "CP", "system-ui", "sans-serif"],
       },
     },
   },

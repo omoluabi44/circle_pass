@@ -1,122 +1,107 @@
-import Link from 'next/link';
-import { Logo } from '@/components/ui/Logo';
-import { MessageCircle } from 'lucide-react';
-import { FooterNewsletter } from '@/components/layout/FooterNewsletter';
-import { SOCIAL_LINKS, SUPPORT_EMAIL, WHATSAPP_URL } from '@/lib/constants';
+import Link from "next/link";
+import { Logo } from "@/components/ui/Logo";
+import { FooterNewsletter } from "@/components/layout/FooterNewsletter";
+import { SOCIAL_LINKS, SUPPORT_EMAIL, WHATSAPP_URL } from "@/lib/constants";
 
-const InstagramIcon = ({ className }: { className?: string }) => (
-  <svg
-    xmlns="http://www.w3.org/2000/svg"
-    viewBox="0 0 24 24"
-    fill="none"
-    stroke="currentColor"
-    strokeWidth="2"
-    strokeLinecap="round"
-    strokeLinejoin="round"
-    className={className}
-  >
-    <rect width="20" height="20" x="2" y="2" rx="5" ry="5" />
-    <path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z" />
-    <line x1="17.5" x2="17.51" y1="6.5" y2="6.5" />
+const XIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z" />
   </svg>
 );
 
-const XIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className}>
-    <path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231 5.45-6.231Zm-1.161 17.52h1.833L7.084 4.126H5.117L17.083 19.77Z" />
+const InstagramIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077" />
   </svg>
 );
 
 const TikTokIcon = ({ className }: { className?: string }) => (
-  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className}>
-    <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.04.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 2.78-1.15 5.54-3.33 7.32-1.95 1.61-4.74 2.34-7.28 1.93-2.71-.43-5.22-2.12-6.52-4.57-1.1-2.1-1.22-4.67-.47-6.87.69-2.02 2.3-3.66 4.31-4.48 1.95-.79 4.22-.88 6.22-.32v4.13c-1.32-.42-2.88-.41-4.08.31-1.26.75-1.92 2.21-1.74 3.65.17 1.34 1.08 2.5 2.31 3.03 1.33.56 2.95.42 4.13-.39 1.18-.81 1.91-2.22 1.94-3.67.04-3.13.01-6.27.02-9.4.01-4.25.01-8.5.01-12.75l.02-.02Z" />
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M12.525.02c1.31-.02 2.61-.01 3.91-.02.08 1.53.63 3.09 1.75 4.17 1.12 1.11 2.7 1.62 4.24 1.79v4.03c-1.44-.05-2.89-.35-4.2-.97-.57-.26-1.1-.59-1.62-.93-.01 2.92.01 5.84-.02 8.75-.08 1.4-.54 2.79-1.35 3.94-1.31 1.92-3.58 3.17-5.91 3.21-1.43.08-2.86-.31-4.08-1.03-2.02-1.19-3.44-3.37-3.65-5.71-.02-.5-.03-1-.01-1.49.18-1.9 1.12-3.72 2.58-4.96 1.66-1.44 3.98-2.13 6.15-1.72.02 1.48-.04 2.96-.04 4.44-.99-.32-2.15-.23-3.02.37-.63.41-1.11 1.04-1.36 1.75-.21.51-.15 1.07-.14 1.61.24 1.64 1.82 3.02 3.5 2.87 1.12-.01 2.19-.66 2.77-1.61.19-.33.4-.67.41-1.06.1-1.79.06-3.57.07-5.36.01-4.03-.01-8.05.02-12.07z" />
+  </svg>
+);
+
+const WhatsAppIcon = ({ className }: { className?: string }) => (
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="currentColor" className={className} aria-hidden="true">
+    <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z" />
   </svg>
 );
 
 export function Footer() {
+  const year = new Date().getFullYear();
+
   return (
-    <footer
-      className="relative border-t pt-12 pb-8 bg-cover bg-center bg-no-repeat"
-      style={{ backgroundImage: "url('/background_C.jpg')" }}
-    >
-      <div className="relative z-10">
-        <div className="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
-          <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10">
+    <footer className="cp-footer">
+      <svg className="cp-footer-rings" viewBox="0 0 1200 600" preserveAspectRatio="xMidYMid slice" fill="none" stroke="#fff" strokeWidth="54" aria-hidden="true">
+        <circle cx="600" cy="300" r="170" />
+        <circle cx="600" cy="300" r="300" />
+        <circle cx="600" cy="300" r="430" />
+        <circle cx="600" cy="300" r="560" />
+        <circle cx="600" cy="300" r="690" />
+      </svg>
+      <div className="cp-wrap cp-footer-inner">
+        <div className="cp-footer-grid">
+          <div className="cp-footer-brand">
+            <Logo white withLink className="inline-flex min-h-11 items-center gap-2" />
+            <p className="mt-3 text-sm leading-relaxed">
+              Your Pass to the Next Experience. Discover events, vote for your favourites, get your ticket &amp; show up for experiences that matter.
+            </p>
+          </div>
 
-            <div className="lg:col-span-6 flex flex-col lg:flex-row gap-6 lg:gap-8">
-              <div className="lg:w-1/2 space-y-3 pr-0 lg:pr-4">
-                <Logo className="flex items-center space-x-2" textClassName="text-xl tracking-tight text-white font-logo whitespace-nowrap" imageSrc="/logo_white.PNG" />
-                <p className="text-white/85 text-sm max-w-xs">
-                  Your Pass to the Next Experience. Discover events, activate E-Voting, get your digital pass and show up for experiences that matter.
-                </p>
-              </div>
-
-              <div className="lg:w-1/2 flex flex-col gap-4">
-                <FooterNewsletter />
-                <div className="flex flex-wrap items-center gap-3">
-                  <Link href={SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
-                    <XIcon className="w-4 h-4" /> X
-                  </Link>
-                  <Link href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
-                    <InstagramIcon className="w-4 h-4" /> Instagram
-                  </Link>
-                  <Link href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on TikTok" className="text-white/85 hover:text-white transition-colors flex items-center gap-1.5 font-medium text-sm">
-                    <TikTokIcon className="w-4 h-4" /> TikTok
-                  </Link>
-                </div>
-                <a
-                  href={WHATSAPP_URL}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 text-sm font-semibold text-white/90 hover:text-white transition-colors"
-                >
-                  <MessageCircle className="w-4 h-4" />
-                  Chat with us on WhatsApp
-                </a>
-              </div>
-            </div>
-
-            <div className="lg:col-span-6 grid grid-cols-2 sm:grid-cols-3 gap-6 sm:gap-8">
-              <div className="space-y-3">
-                <h4 className="font-semibold text-base text-white">Explore</h4>
-                <ul className="space-y-2 text-sm text-white/80">
-                  <li><Link href="/events" className="hover:text-white transition-colors">Browse events</Link></li>
-                  <li><Link href="/coming-soon" className="hover:text-white transition-colors">E-Voting</Link></li>
-                  <li><Link href="/coming-soon" className="hover:text-white transition-colors">Nominations</Link></li>
-                  <li><Link href="/pricing" className="hover:text-white transition-colors">Pricing</Link></li>
-                  <li><Link href="/ambassadors" className="hover:text-white transition-colors">Ambassador programme</Link></li>
-                </ul>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="font-semibold text-base text-white">Organisers</h4>
-                <ul className="space-y-2 text-sm text-white/80">
-                  <li><Link href="/organizer" className="hover:text-white transition-colors">For organisers</Link></li>
-                  <li><Link href="/organizer/events/create" className="hover:text-white transition-colors">Create Event</Link></li>
-                </ul>
-              </div>
-
-              <div className="space-y-3">
-                <h4 className="font-semibold text-base text-white">Company</h4>
-                <ul className="space-y-2 text-sm text-white/80">
-                  <li><Link href="/about" className="hover:text-white transition-colors">About</Link></li>
-                  <li><Link href="/how-it-works" className="hover:text-white transition-colors">How It Works</Link></li>
-                  <li><Link href="/#faq" className="hover:text-white transition-colors">FAQ</Link></li>
-                  <li><Link href="/about#contact" className="hover:text-white transition-colors">Contact Us</Link></li>
-                  <li><a href={`mailto:${SUPPORT_EMAIL}`} className="hover:text-white transition-colors">{SUPPORT_EMAIL}</a></li>
-                </ul>
-              </div>
+          <div>
+            <h4>Stay updated</h4>
+            <p className="text-sm">New events &amp; features, by email.</p>
+            <FooterNewsletter />
+            <div className="cp-footer-socials">
+              <a href={SOCIAL_LINKS.x} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on X">
+                <XIcon className="h-[19px] w-[19px]" />
+              </a>
+              <a href={SOCIAL_LINKS.instagram} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on Instagram">
+                <InstagramIcon className="h-[19px] w-[19px]" />
+              </a>
+              <a href={SOCIAL_LINKS.tiktok} target="_blank" rel="noopener noreferrer" aria-label="CirclePass on TikTok">
+                <TikTokIcon className="h-[19px] w-[19px]" />
+              </a>
+              <a href={WHATSAPP_URL} target="_blank" rel="noopener noreferrer" aria-label="Chat with CirclePass on WhatsApp">
+                <WhatsAppIcon className="h-[19px] w-[19px]" />
+              </a>
             </div>
           </div>
 
-          <div className="mt-10 pt-6 border-t border-white/15 text-sm text-white/75 flex flex-col md:flex-row justify-between items-center gap-4 text-center md:text-left">
-            <p>&copy; {new Date().getFullYear()} CirclePass. All rights reserved.</p>
-            <div className="flex flex-wrap justify-center gap-x-5 gap-y-2">
-              <Link href="/terms" className="hover:text-white transition-colors">Terms of Service</Link>
-              <Link href="/privacy" className="hover:text-white transition-colors">Privacy Policy</Link>
-              <Link href="/ambassador-terms" className="hover:text-white transition-colors">Ambassador Terms</Link>
-              <Link href="/promoter-terms" className="hover:text-white transition-colors">Promoter Terms</Link>
-            </div>
+          <div className="cp-footer-links">
+            <h4>Explore</h4>
+            <Link href="/events">Browse events</Link>
+            <Link href="/coming-soon">Voting</Link>
+            <Link href="/find-ticket">Find my ticket</Link>
+            <Link href="/dashboard/tickets">My tickets</Link>
+            <Link href="/pricing">Pricing</Link>
+            <Link href="/#faq">FAQ</Link>
+          </div>
+
+          <div className="cp-footer-links">
+            <h4>Organisers</h4>
+            <Link href="/organizer/events/create">Create event</Link>
+            <Link href="/organizer">For organisers</Link>
+            <Link href="/ambassadors">Ambassadors</Link>
+            <Link href="/how-it-works">How it works</Link>
+          </div>
+
+          <div className="cp-footer-links">
+            <h4>Company</h4>
+            <Link href="/about">About</Link>
+            <Link href="/about#contact">Contact us</Link>
+            <a href={`mailto:${SUPPORT_EMAIL}`}>{SUPPORT_EMAIL}</a>
+            <Link href="/terms">Terms &amp; privacy</Link>
+          </div>
+        </div>
+
+        <div className="cp-footer-copy flex flex-col items-start justify-between gap-3 md:flex-row md:items-center">
+          <p>© {year} CirclePass. All rights reserved.</p>
+          <div className="flex flex-wrap gap-x-5 gap-y-1">
+            <Link href="/terms" className="!min-h-0 hover:underline">Terms of Service</Link>
+            <Link href="/privacy" className="!min-h-0 hover:underline">Privacy Policy</Link>
+            <Link href="/ambassador-terms" className="!min-h-0 hover:underline">Ambassador Terms</Link>
+            <Link href="/promoter-terms" className="!min-h-0 hover:underline">Promoter Terms</Link>
           </div>
         </div>
       </div>

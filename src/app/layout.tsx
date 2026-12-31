@@ -1,20 +1,6 @@
 import type { Metadata } from "next";
-import { Fredoka, Roboto } from "next/font/google";
 import "./globals.css";
 import StyledComponentsRegistry from "@/lib/registry";
-
-const fredoka = Fredoka({
-  variable: "--font-fredoka",
-  subsets: ["latin"],
-  adjustFontFallback: false,
-});
-
-const roboto = Roboto({
-  weight: ["300", "400", "500", "700"],
-  variable: "--font-roboto",
-  subsets: ["latin"],
-  adjustFontFallback: false,
-});
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL || "https://thecirclepass.com"),
@@ -61,8 +47,8 @@ import { TrackingProvider } from "@/components/providers/TrackingProvider";
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${roboto.variable} ${fredoka.variable} font-sans text-foreground bg-background flex flex-col min-h-screen overflow-x-hidden relative`}>
-      <body className="flex flex-col min-h-screen overflow-x-hidden relative pb-16 md:pb-0">
+    <html lang="en" suppressHydrationWarning className="font-sans text-foreground bg-background flex flex-col min-h-screen overflow-x-hidden relative">
+      <body className="flex flex-col min-h-screen overflow-x-hidden relative">
         <StyledComponentsRegistry>
           <AuthProvider>
             <CartProvider>
@@ -83,5 +69,3 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     </html>
   );
 }
-
-

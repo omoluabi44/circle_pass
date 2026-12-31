@@ -32,3 +32,26 @@ Not done in Step 1 (larger design items, deferred to their steps):
 Needs:
 - A person to review Step 1 on the live site and confirm before Step 2 starts.
 - Original flyer files for the 20 events if available, and the old `TICKET_QR_SECRET` if old QR codes must keep working.
+
+
+## Step 2 ? The shared look (done, awaiting review)
+Done in code:
+- Loaded the design type: Instrument Sans (`CP`) for product text, Fredoka (`CPL`) for the wordmark, with extended and Naira glyphs, from `/public/fonts`.
+- Added the design tokens for light and dark mode in `src/app/globals.css` (indigo `#5046e5`, soft tints, ink, muted, lines, success/error, surfaces, footer, radius, easing) while keeping the old semantic variables and Tailwind utilities working for pages still awaiting their own step.
+- Replaced the old floating header with the design header used once for public pages: sticky header with the CirclePass mark + wordmark, Discover / Voting / Organisers / Pricing menu with icon dropdowns, search, light/dark toggle, account menu and Create event button. On phones the header collapses to the logo, icons and the full-screen phone menu.
+- Aligned the menu with the design guide: top-level Discover, Voting, Organisers, Pricing; About is in the footer. Voting dropdown links to the live `Coming Soon` page; Organisers dropdown links to real Create event, Features (`/how-it-works`), Organiser page (`/organizer`) and Help (`/#faq`). Phone menu shows the same top-level links plus Create event, sign-in/account buttons and secondary links.
+- Replaced the footer with the design indigo footer (`#5046e5`, darker in dark mode) with the ring artwork, brand, newsletter form wired to the existing newsletter endpoint, social links, columns for Explore / Organisers / Company, legal links, FAQ and support email.
+- Updated the shared logo to use the sharp SVG mark from the design package (`public/logo-indigo.svg`, `public/logo-white.svg`) and the wordmark in the logo font, with white variant on indigo surfaces.
+- Added shared design primitives ready for later steps: `Button` (`src/components/ui/Button.tsx`), `Input`/`Textarea`/`Select` (`src/components/ui/Input.tsx`) and `Card`/`Badge` (`src/components/ui/Card.tsx`).
+- `ThemeToggle` now uses the shared icon-button styling and works with the existing `next-themes` class strategy; dark mode switches the tokens, header, cards, inputs and footer.
+- Public pages keep the header and footer through `LayoutRouter`; dashboard, organiser and admin areas are unchanged for their own steps. Removed the old fixed-header top padding and body bottom padding so public pages no longer have phantom gaps.
+
+Tested:
+- `npx tsc --noEmit` passed.
+- `npm run build` passed.
+- Browser smoke test on `localhost:3000`: header/logo/menu render, dropdown opens, pricing page renders with active state, footer and newsletter form render, light/dark switch works, no horizontal overflow at the tested viewport. Backend was not running locally, so live event data was not loaded in the local browser test.
+
+Not done in Step 2 (next steps):
+- Page content redesign (Home, Discover, event page, organiser page, Pricing, About, Features, Help, Terms) belongs to Step 5; this step only puts the shared header, footer, buttons, inputs, cards, dark mode and logo in place.
+- Sign-in/create account screens, dashboard/organiser/admin shells and phone bottom bar for personal areas belong to later steps.
+- Cookie notice styling is unchanged in this step.
