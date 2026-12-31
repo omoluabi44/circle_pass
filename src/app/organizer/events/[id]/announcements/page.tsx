@@ -422,11 +422,14 @@ export default function AnnouncementsPage() {
   }
 
   return (
-    <div className="p-6 max-w-4xl mx-auto">
-      <h1 className="text-2xl font-bold text-foreground mb-6">Event Announcements</h1>
+    <div>
+      <div style={{ marginBottom: 20 }}>
+        <h1>Event announcements</h1>
+        <p className="mu mt4">Send updates to everyone who has a ticket for this event.</p>
+      </div>
 
       {/* ── Compose Card ── */}
-      <div className="bg-card border border-border rounded-2xl p-6 shadow-sm mb-8">
+      <div className="bx" style={{ marginBottom: 28 }}>
         <h2 className="text-lg font-semibold text-foreground mb-5">Send New Announcement</h2>
 
         <form onSubmit={handleOpenPreview} className="space-y-5">

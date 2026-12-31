@@ -186,3 +186,7 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Promotions sub-pages headers
 - Updated the Discount codes, Referrals and Promoter programme pages to design headers, back buttons, design primary buttons and design programme status card. Existing loading/create/manage logic and links preserved.
+
+
+### Step 5 follow-up ? QR flyer, Gallery, Private Access & Announcements headers
+- Updated per-event QR flyer, Event gallery, Private Access and Event announcements pages to design headers/back links/cards. Existing working logic for QR placement/download, gallery uploads/moderation, private access controls and announcement composer/recipients preserved.

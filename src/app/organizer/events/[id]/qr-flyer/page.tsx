@@ -183,15 +183,14 @@ export default function QrOnFlyerPage() {
   const eventUrl = `${typeof window !== "undefined" ? window.location.origin : "https://thecirclepass.com"}/e/${overview.slug || ""}?src=flyer-qr`;
 
   return (
-    <div className="p-4 md:p-8 max-w-5xl mx-auto space-y-6">
-      <Link href={`/organizer/events/${id}/overview`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="w-4 h-4" /> Back to Overview
+    <div>
+      <Link href={`/organizer/events/${id}/overview`} className="back mb-4">
+        <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Overview
       </Link>
       <header>
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground flex items-center gap-2">
-          <QrCode className="w-7 h-7 text-primary" /> Place QR code on flyer
-        </h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1>Place QR code on flyer</h1>
+        <p className="mu mt8">
           Drag the QR code to move it, resize it, crop the flyer, then download the finished flyer ready to post.
         </p>
       </header>

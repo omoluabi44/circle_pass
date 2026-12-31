@@ -173,18 +173,14 @@ export default function EventPrivateAccessPage() {
 
   const ev = data.event;
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/organizer/events/${id}/overview`}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to event"
-        >
-          <ArrowLeft className="w-5 h-5" />
+    <div>
+      <div className="row" style={{ alignItems: "flex-start", marginBottom: 20, gap: 12 }}>
+        <Link href={`/organizer/events/${id}/overview`} className="ib o" title="Back to event" aria-label="Back to event">
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         </Link>
         <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Private Access</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1>Private access</h1>
+          <p className="mu mt4">
             Control who can discover {ev.title} and unlock private ticket categories.
           </p>
         </div>

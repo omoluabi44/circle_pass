@@ -208,13 +208,14 @@ export default function OrganizerEventGalleryPage() {
   const items = tab === "ALL" ? allItems : allItems.filter((i) => i.status === tab);
 
   return (
-    <div className="p-4 md:p-8 max-w-6xl mx-auto space-y-6">
-      <Link href={`/organizer/events/${eventId}/overview`} className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="w-4 h-4" /> Back to Overview
+    <div>
+      <Link href={`/organizer/events/${eventId}/overview`} className="back mb-4">
+        <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
+        Overview
       </Link>
       <header>
-        <h1 className="text-2xl md:text-3xl font-bold text-foreground">Event Gallery</h1>
-        <p className="text-sm text-muted-foreground mt-1">
+        <h1>Event gallery</h1>
+        <p className="mu mt8">
           Approve photos and short videos from attendees. Uploads only appear on the event page after you approve them.
         </p>
       </header>
