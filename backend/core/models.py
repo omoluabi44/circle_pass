@@ -1823,3 +1823,29 @@ class EventGalleryLink(models.Model):
 
     def __str__(self):
         return f'{self.title} - {self.event.title}'
+
+
+class AmbassadorApplication(models.Model):
+    """Public ambassador programme application and approval state."""
+    STATUS_CHOICES = (
+        ('PENDING', 'Waiting'),
+        ('APPROVED', 'Approved'),
+        ('DECLINED', 'Declined'),
+    )
+    full_name = models.CharField(max_length=180)
+    email = models.EmailField(unique=True)
+    phone = models.CharField(max_length=40)
+    school_or_work = models.CharField(max_length=200, blank=True, default='')
+    state = models.CharField(max_length=80, blank=True, default='')
+    code = models.CharField(max_length=32, unique=True, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_ambassador_applications')
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.full_name} <{self.email}> ({self.status})'

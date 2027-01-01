@@ -958,7 +958,7 @@ export default function AccountSettingsPage() {
         })}
       </div>
 
-      <div className="bx">
+      <div className="bx acct-form">
         {activeTab === "business" && <BusinessDetailsForm />}
 
         {activeTab === "verification" && <VerificationTab />}

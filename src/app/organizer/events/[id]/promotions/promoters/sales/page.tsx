@@ -50,13 +50,13 @@ export default function PromoterSalesPage() {
   }, [data, statusFilter, search]);
 
   if (loading && !data) {
-    return <p className="text-sm text-muted-foreground">Loading promoter sales...</p>;
+    return <p className="mu sm">Loading promoter sales...</p>;
   }
   if (!data) return null;
 
   return (
-    <div className="space-y-6">
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+    <div className="col g16">
+      <div className="g3">
         {[
           ["Tickets sold", data.totals?.tickets_sold || 0],
           ["Sales value", formatNaira(data.totals?.sales_value_kobo)],
@@ -64,14 +64,14 @@ export default function PromoterSalesPage() {
           ["Available", formatNaira(data.totals?.available_kobo)],
           ["Paid", formatNaira(data.totals?.paid_kobo)],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-card border border-border rounded-xl p-4">
+          <div key={String(label)} className="bx">
             <p className="text-xs text-muted-foreground font-medium">{label}</p>
             <p className="text-lg font-bold mt-1">{value}</p>
           </div>
         ))}
       </div>
 
-      <section className="bg-card border border-border rounded-2xl p-5">
+      <section className="bx">
         <div className="flex flex-wrap items-center justify-between gap-3 mb-4">
           <h2 className="text-lg font-bold">Sales & commissions</h2>
           <div className="flex flex-wrap gap-2">
@@ -79,12 +79,12 @@ export default function PromoterSalesPage() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search promoter, order or tier"
-              className="px-3 py-2 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             />
             <select
               value={statusFilter}
               onChange={(e) => setStatusFilter(e.target.value)}
-              className="px-3 py-2 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             >
               {STATUSES.map((s) => (
                 <option key={s} value={s}>{s === "ALL" ? "All statuses" : s}</option>
@@ -93,7 +93,7 @@ export default function PromoterSalesPage() {
           </div>
         </div>
         {rows.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No promoter commissions match this filter.</p>
+          <p className="mu sm">No promoter commissions match this filter.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -114,7 +114,7 @@ export default function PromoterSalesPage() {
                   <tr key={c.id} className="border-b border-border/60 last:border-0 align-top">
                     <td className="py-3 pr-4">
                       <div className="font-semibold">{c.promoter_name}</div>
-                      <div className="text-xs text-muted-foreground">{c.promoter_email}</div>
+                      <div className="mu sm">{c.promoter_email}</div>
                     </td>
                     <td className="py-3 pr-4">#{c.order_id}</td>
                     <td className="py-3 pr-4">{c.tier || "-"}</td>
@@ -123,7 +123,7 @@ export default function PromoterSalesPage() {
                     <td className="py-3 pr-4">
                       {c.status}
                       {c.payout_reference && (
-                        <div className="text-xs text-muted-foreground">Payout {c.payout_reference}</div>
+                        <div className="mu sm">Payout {c.payout_reference}</div>
                       )}
                     </td>
                     <td className="py-3 pr-4 font-mono text-xs">{c.payment_reference || "-"}</td>

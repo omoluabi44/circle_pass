@@ -981,7 +981,7 @@ if (!formData.title || !formData.start_time || !formData.end_time || !formData.o
   };
 
   return (
-    <div className="max-w-4xl mx-auto" style={{ paddingBottom: 60 }}>
+    <div className="ev-form max-w-4xl mx-auto" style={{ paddingBottom: 60 }}>
       <Link href="/organizer/events" className="back mb-4">
         <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12H5M11 6l-6 6 6 6" /></svg>
         My events

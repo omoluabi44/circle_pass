@@ -19,40 +19,40 @@ export default function PromotersLayout({ children }: { children: React.ReactNod
   ];
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-wrap items-center gap-3">
-        <Link
-          href={`/organizer/events/${id}/promotions`}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to Promotions"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl sm:text-3xl font-bold text-foreground">Promoters</h1>
-          <p className="text-sm text-muted-foreground">
-            Invitation-only promoter partnerships, commissions and payouts.
-          </p>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link
+            href={`/organizer/events/${id}/promotions`}
+            className="ib o"
+            title="Back to Promotions"
+            aria-label="Back to Promotions"
+          >
+            <ArrowLeft className="h-[20px] w-[20px]" />
+          </Link>
+          <div>
+            <h1>Promoters</h1>
+            <p className="mu mt4">
+              Invitation-only promoter partnerships, commissions and payouts.
+            </p>
+          </div>
         </div>
       </div>
-      <nav className="flex flex-wrap gap-2 border-b border-border pb-2">
+      <div className="tabs" style={{ marginBottom: 20 }}>
         {tabs.map((tab) => {
           const active = tab.href === base ? pathname === base : pathname.startsWith(tab.href);
           return (
             <Link
               key={tab.name}
               href={tab.href}
-              className={`px-3 py-2 rounded-lg text-sm font-semibold transition-colors ${
-                active
-                  ? "bg-primary text-primary-foreground"
-                  : "text-muted-foreground hover:bg-secondary hover:text-foreground"
-              }`}
+              className={active ? "on" : ""}
+              aria-current={active ? "page" : undefined}
             >
               {tab.name}
             </Link>
           );
         })}
-      </nav>
+      </div>
       {children}
     </div>
   );

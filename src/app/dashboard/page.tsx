@@ -6,6 +6,7 @@ import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
 import { EventImage } from "@/components/ui/EventImage";
 import { toggleSaveEvent } from "@/lib/api/engagement";
+import AmbassadorLink from "./AmbassadorLink";
 import toast from "react-hot-toast";
 
 function mediaUrl(raw?: string | null) {
@@ -193,6 +194,7 @@ export default function AttendeeDashboard() {
             <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
           </Link>
         )}
+        <AmbassadorLink />
         <Link href="/help">
           <span className="gr">
             <h4>Help</h4>

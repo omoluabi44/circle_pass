@@ -212,3 +212,14 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Promotion create/edit/detail sub-pages
 - Restyled per-event discount create, edit and detail pages, plus referral create and detail pages, to design headers/back links/cards/forms/buttons; all existing discount and referral logic/API calls preserved.
+
+
+### Step 5 completion ? Promoters sub-pages, Marketing/Account inner forms, Event form re-skin, Ambassadors backend + admin
+- Promoter layout and sub-pages (Overview, Invitations, Payouts, Sales, Settings) restyled to design tabs/headers/cards/forms/buttons; all promoter/commission/payout API logic preserved.
+- Marketing campaign/template forms and Audience/contacts tables restyled to design cards/inputs/buttons; email-only behaviour preserved.
+- Account settings tab inner forms (business, verification, payout, notifications, security) restyled through design-scoped input/card/tab styles; all existing save/upload/delete logic preserved.
+- Event create/edit form (`EventForm`) given an `ev-form` wrapper and design-scoped control/heading styling while preserving all existing fields, validation, uploads, copy-from-event, autosave and ticket logic.
+- Added compatibility styles for `.ip`, `.lbl`, `.tabs a` and inner form overrides in `globals.css`; fixed referral detail CSS tokens.
+- Added AmbassadorApplication model + migration `0076_ambassador_application`, public apply endpoint, authenticated ambassador dashboard endpoint, admin list/action endpoints, and audit logging.
+- Public `/ambassadors` form now submits to the backend (no longer mailto); new `/ambassador` page shows waiting/declined/approved states with link, copy, share, QR and honest empty organisers/history/withdrawals state; attendee dashboard shows an ambassador link when the account has a status.
+- Added `/admin/ambassadors` review page (Waiting/Approved/Declined tabs, approve/decline actions) and Admin sidebar links.

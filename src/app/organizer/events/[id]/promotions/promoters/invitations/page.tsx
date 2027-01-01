@@ -105,7 +105,7 @@ export default function PromoterInvitationsPage() {
   };
 
   if (loading && !data) {
-    return <p className="text-sm text-muted-foreground">Loading invitations...</p>;
+    return <p className="mu sm">Loading invitations...</p>;
   }
   if (!data) return null;
 
@@ -114,21 +114,21 @@ export default function PromoterInvitationsPage() {
   const promoters = data.promoters || [];
 
   return (
-    <div className="space-y-6">
+    <div className="col g16">
       {!programme.enabled && (
-        <div className="bg-amber-50 border border-amber-200 text-amber-900 rounded-2xl p-4 flex flex-wrap items-center justify-between gap-3">
+        <div className="bx row sb wrap g12" style={{ background: "var(--t1)", borderColor: "var(--in)" }}>
           <p className="text-sm">Enable the promoter programme before sending invitations.</p>
           <button
             onClick={enableProgramme}
             disabled={busy}
-            className="px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-semibold disabled:opacity-60"
+            className="bt s"
           >
             Enable promoter programme
           </button>
         </div>
       )}
 
-      <section className="bg-card border border-border rounded-2xl p-5">
+      <section className="bx">
         <h2 className="text-lg font-bold flex items-center gap-2 mb-4">
           <MailPlus className="w-5 h-5 text-primary" /> Invite a promoter
         </h2>
@@ -138,7 +138,7 @@ export default function PromoterInvitationsPage() {
             onChange={(e) => setName(e.target.value)}
             placeholder="Promoter full name"
             required
-            className="px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+            className="ip"
           />
           <input
             type="email"
@@ -146,12 +146,12 @@ export default function PromoterInvitationsPage() {
             onChange={(e) => setEmail(e.target.value)}
             placeholder="Promoter email address"
             required
-            className="px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+            className="ip"
           />
           <button
             type="submit"
             disabled={busy || !programme.enabled}
-            className="px-4 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60"
+            className="bt s"
           >
             Send invitation
           </button>
@@ -165,10 +165,10 @@ export default function PromoterInvitationsPage() {
         </p>
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-5">
+      <section className="bx">
         <h2 className="text-lg font-bold mb-4">Invitations</h2>
         {invitations.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No invitations sent yet.</p>
+          <p className="mu sm">No invitations sent yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -221,10 +221,10 @@ export default function PromoterInvitationsPage() {
         )}
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-5">
+      <section className="bx">
         <h2 className="text-lg font-bold mb-4">Accepted promoters</h2>
         {promoters.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No accepted promoters yet.</p>
+          <p className="mu sm">No accepted promoters yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -244,7 +244,7 @@ export default function PromoterInvitationsPage() {
                   <tr key={p.id} className="border-b border-border/60 last:border-0 align-top">
                     <td className="py-3 pr-4">
                       <div className="font-semibold">{p.promoter_name}</div>
-                      <div className="text-xs text-muted-foreground">{p.promoter_email}</div>
+                      <div className="mu sm">{p.promoter_email}</div>
                       {p.terms_pending && (
                         <span className="inline-block mt-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">
                           Terms update pending
@@ -263,7 +263,7 @@ export default function PromoterInvitationsPage() {
                     </td>
                     <td className="py-3 pr-4">
                       {p.tickets_sold} tickets · {formatNaira(p.sales_value_kobo)}
-                      <div className="text-xs text-muted-foreground">{p.clicks} clicks</div>
+                      <div className="mu sm">{p.clicks} clicks</div>
                     </td>
                     <td className="py-3 pr-4">{formatNaira(p.pending_kobo)}</td>
                     <td className="py-3 pr-4">{formatNaira(p.available_kobo)}</td>

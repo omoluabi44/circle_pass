@@ -419,7 +419,7 @@ export default function OrganizerMarketingPage() {
   ];
 
   return (
-    <div>
+    <div className="mk-form">
       <div className="row sb wrap" style={{ marginBottom: 20 }}>
         <div>
           <h1>Marketing</h1>
@@ -459,37 +459,37 @@ export default function OrganizerMarketingPage() {
       </div>
 
       {loading ? (
-        <div className="flex items-center gap-2 text-muted-foreground py-10">
+        <div className="mu row g8" style={{ paddingBlock: 40 }}>
           <Loader2 className="w-5 h-5 animate-spin" /> Loading marketing...
         </div>
       ) : (
         <>
           {/* ── Campaigns ─────────────────────────────────────────────── */}
           {tab === "campaigns" && (
-            <div className="space-y-4">
+            <div className="col g16">
               {composerOpen && (
-                <div className="rounded-2xl border border-border bg-card p-5 space-y-4">
+                <div className="bx col g16">
                   <div className="flex items-center justify-between">
                     <h2 className="font-bold text-foreground">{editingId ? "Edit campaign" : "New campaign"}</h2>
                     <button type="button" onClick={() => setComposerOpen(false)} className="text-muted-foreground hover:text-foreground">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="g2">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Campaign name</label>
-                      <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Early bird push" className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                      <label className="lbl">Campaign name</label>
+                      <input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} placeholder="e.g. Early bird push" className="ip" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Event (optional)</label>
-                      <select value={form.event} onChange={(e) => setForm({ ...form, event: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none">
+                      <label className="lbl">Event (optional)</label>
+                      <select value={form.event} onChange={(e) => setForm({ ...form, event: e.target.value })} className="ip">
                         <option value="">No specific event</option>
                         {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
                       </select>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Channel</label>
-                      <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none">
+                      <label className="lbl">Channel</label>
+                      <select value={form.channel} onChange={(e) => setForm({ ...form, channel: e.target.value })} className="ip">
                         <option value="EMAIL">Email</option>
                       </select>
                       {form.channel !== "EMAIL" && (
@@ -499,7 +499,7 @@ export default function OrganizerMarketingPage() {
                       )}
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Audience (saved segment)</label>
+                      <label className="lbl">Audience (saved segment)</label>
                       <select
                         value={form.segment}
                         onChange={async (e) => {
@@ -507,7 +507,7 @@ export default function OrganizerMarketingPage() {
                           setForm({ ...form, segment: next });
                           await loadSegments(activeEventForSegments || undefined, form.segment_tier || undefined);
                         }}
-                        className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none"
+                        className="ip"
                       >
                         {segments.map((s) => (
                           <option key={s.key} value={s.key}>{s.label}: {s.count.toLocaleString()}</option>
@@ -516,14 +516,14 @@ export default function OrganizerMarketingPage() {
                     </div>
                     {["EVENT_ATTENDEES", "EVENT_TIER", "EVENT_INTEREST"].includes(form.segment) && (
                       <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Segment event</label>
+                        <label className="lbl">Segment event</label>
                         <select
                           value={form.segment_event}
                           onChange={async (e) => {
                             setForm({ ...form, segment_event: e.target.value, segment_tier: "" });
                             await loadSegments(e.target.value || undefined);
                           }}
-                          className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none"
+                          className="ip"
                         >
                           <option value="">Choose event</option>
                           {events.map((ev) => <option key={ev.id} value={ev.id}>{ev.title}</option>)}
@@ -532,14 +532,14 @@ export default function OrganizerMarketingPage() {
                     )}
                     {form.segment === "EVENT_TIER" && (
                       <div>
-                        <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Ticket tier</label>
+                        <label className="lbl">Ticket tier</label>
                         <select
                           value={form.segment_tier}
                           onChange={async (e) => {
                             setForm({ ...form, segment_tier: e.target.value });
                             await loadSegments(activeEventForSegments || undefined, e.target.value || undefined);
                           }}
-                          className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none"
+                          className="ip"
                         >
                           <option value="">Choose tier</option>
                           {eventTiers.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
@@ -547,47 +547,47 @@ export default function OrganizerMarketingPage() {
                       </div>
                     )}
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Use a template</label>
-                      <select defaultValue="" onChange={(e) => { applyTemplate(e.target.value); e.currentTarget.value = ""; }} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none">
+                      <label className="lbl">Use a template</label>
+                      <select defaultValue="" onChange={(e) => { applyTemplate(e.target.value); e.currentTarget.value = ""; }} className="ip">
                         <option value="">Choose a template</option>
                         {templates.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                       </select>
                     </div>
                     {form.channel === "EMAIL" && (
                       <div className="md:col-span-2">
-                        <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Subject</label>
-                        <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Tickets are live for {{event}}" className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                        <label className="lbl">Subject</label>
+                        <input value={form.subject} onChange={(e) => setForm({ ...form, subject: e.target.value })} placeholder="Tickets are live for {{event}}" className="ip" />
                       </div>
                     )}
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Message</label>
-                      <textarea rows={6} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Hello {{first_name}}, ..." className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                      <label className="lbl">Message</label>
+                      <textarea rows={6} value={form.body} onChange={(e) => setForm({ ...form, body: e.target.value })} placeholder="Hello {{first_name}}, ..." className="ip" />
                       <p className="text-[11px] text-muted-foreground mt-1">
                         Placeholders: {"{{first_name}}"}, {"{{event}}"}, {"{{organizer}}"}. An unsubscribe link is added automatically.
                       </p>
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Schedule (optional)</label>
-                      <input type="datetime-local" value={form.scheduled_for} onChange={(e) => setForm({ ...form, scheduled_for: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                      <label className="lbl">Schedule (optional)</label>
+                      <input type="datetime-local" value={form.scheduled_for} onChange={(e) => setForm({ ...form, scheduled_for: e.target.value })} className="ip" />
                     </div>
                     <div className="flex items-end">
-                      <p className="text-sm text-muted-foreground">
+                      <p className="mu sm">
                         Live audience: <span className="font-bold text-foreground">{selectedSegmentCount.toLocaleString()}</span> contacts
                       </p>
                     </div>
                   </div>
-                  <div className="flex flex-wrap items-center gap-2 pt-2 border-t border-border">
-                    <button type="button" disabled={busy} onClick={() => submitCampaign(false)} className="px-4 py-2.5 rounded-lg border border-border text-sm font-bold hover:bg-secondary disabled:opacity-60">
+                  <div className="row wrap g8" style={{ paddingTop: 16, borderTop: "1px solid var(--ln)" }}>
+                    <button type="button" disabled={busy} onClick={() => submitCampaign(false)} className="bt w2 s">
                       {form.scheduled_for ? "Schedule campaign" : "Save draft"}
                     </button>
-                    <button type="button" disabled={busy || form.channel !== "EMAIL"} onClick={() => submitCampaign(true)} className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 disabled:opacity-60 flex items-center gap-2">
+                    <button type="button" disabled={busy || form.channel !== "EMAIL"} onClick={() => submitCampaign(true)} className="bt s">
                       <Send className="w-4 h-4" /> Send now
                     </button>
                     {editingId && (
                       <>
                         <div className="flex items-center gap-2 ml-auto">
-                          <input value={testEmail} onChange={(e) => setTestEmail(e.target.value)} placeholder="test@email.com" className="border border-border rounded-lg p-2 text-sm bg-background outline-none w-44" />
-                          <button type="button" disabled={busy} onClick={sendTest} className="px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary disabled:opacity-60 flex items-center gap-1.5">
+                          <input value={testEmail} onChange={(e) => setTestEmail(e.target.value)} placeholder="test@email.com" className="ip" style={{ maxWidth: 210 }} />
+                          <button type="button" disabled={busy} onClick={sendTest} className="bt w2 s">
                             <Eye className="w-4 h-4" /> Send test
                           </button>
                         </div>
@@ -597,10 +597,10 @@ export default function OrganizerMarketingPage() {
                 </div>
               )}
 
-              <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="bx" style={{ padding: 0, overflow: "hidden" }}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <thead className="mu sm" style={{ textAlign: "left", background: "var(--t1)" }}>
                       <tr>
                         <th className="px-4 py-3">Campaign</th>
                         <th className="px-4 py-3">Audience</th>
@@ -676,8 +676,8 @@ export default function OrganizerMarketingPage() {
 
           {/* ── Contacts ──────────────────────────────────────────────── */}
           {tab === "contacts" && (
-            <div className="space-y-4">
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+            <div className="col g16">
+              <div className="g3">
                 {[
                   { key: "all", label: "All contacts" },
                   { key: "buyer", label: "Buyers" },
@@ -685,7 +685,7 @@ export default function OrganizerMarketingPage() {
                   { key: "follower", label: "Followers" },
                   { key: "contact", label: "Added/Imported" },
                 ].map((item) => (
-                  <div key={item.key} className="rounded-xl border border-border bg-card p-4">
+                  <div key={item.key} className="bx">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{item.label}</p>
                     <p className="text-2xl font-black text-foreground mt-1">{(contactCounts[item.key] || 0).toLocaleString()}</p>
                   </div>
@@ -704,14 +704,14 @@ export default function OrganizerMarketingPage() {
                   <option value="follower">Followers</option>
                   <option value="contact">Added / Imported</option>
                 </select>
-                <button type="button" onClick={() => setAddContactOpen((v) => !v)} className="px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary flex items-center gap-1.5">
+                <button type="button" onClick={() => setAddContactOpen((v) => !v)} className="bt w2 s">
                   <Plus className="w-4 h-4" /> Add
                 </button>
-                <button type="button" onClick={() => importRef.current?.click()} disabled={busy} className="px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary flex items-center gap-1.5">
+                <button type="button" onClick={() => importRef.current?.click()} disabled={busy} className="bt w2 s">
                   <Upload className="w-4 h-4" /> Import CSV
                 </button>
                 <input ref={importRef} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => { const f = e.target.files?.[0]; if (f) importContacts(f); }} />
-                <button type="button" onClick={exportContacts} className="px-3 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90 flex items-center gap-1.5">
+                <button type="button" onClick={exportContacts} className="bt s">
                   <Download className="w-4 h-4" /> Export CSV
                 </button>
               </div>
@@ -722,7 +722,7 @@ export default function OrganizerMarketingPage() {
                   <input type="text" placeholder="Name" value={newContact.name} onChange={(e) => setNewContact({ ...newContact, name: e.target.value })} className="border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
                   <input type="tel" placeholder="Phone" value={newContact.phone} onChange={(e) => setNewContact({ ...newContact, phone: e.target.value })} className="border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
                   <input type="text" placeholder="City" value={newContact.city} onChange={(e) => setNewContact({ ...newContact, city: e.target.value })} className="border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
-                  <button type="submit" disabled={busy} className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-60">
+                  <button type="submit" disabled={busy} className="bt s">
                     {busy ? "Saving..." : "Save contact"}
                   </button>
                   <label className="md:col-span-5 flex items-center gap-2 text-xs text-muted-foreground">
@@ -732,10 +732,10 @@ export default function OrganizerMarketingPage() {
                 </form>
               )}
 
-              <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="bx" style={{ padding: 0, overflow: "hidden" }}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <thead className="mu sm" style={{ textAlign: "left", background: "var(--t1)" }}>
                       <tr>
                         <th className="px-4 py-3">Name</th>
                         <th className="px-4 py-3">Email</th>
@@ -776,47 +776,47 @@ export default function OrganizerMarketingPage() {
 
           {/* ── Templates ─────────────────────────────────────────────── */}
           {tab === "templates" && (
-            <div className="space-y-4">
+            <div className="col g16">
               {templateOpen && (
-                <form onSubmit={saveTemplate} className="rounded-2xl border border-border bg-card p-5 space-y-3">
+                <form onSubmit={saveTemplate} className="bx col g12">
                   <div className="flex items-center justify-between">
                     <h2 className="font-bold text-foreground">{editingTemplateId ? "Edit template" : "New template"}</h2>
                     <button type="button" onClick={() => { setTemplateOpen(false); setEditingTemplateId(null); }} className="text-muted-foreground hover:text-foreground">
                       <X className="w-5 h-5" />
                     </button>
                   </div>
-                  <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+                  <div className="g2">
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Template name</label>
-                      <input required value={templateForm.name} onChange={(e) => setTemplateForm({ ...templateForm, name: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                      <label className="lbl">Template name</label>
+                      <input required value={templateForm.name} onChange={(e) => setTemplateForm({ ...templateForm, name: e.target.value })} className="ip" />
                     </div>
                     <div>
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Channel</label>
-                      <select value={templateForm.channel} onChange={(e) => setTemplateForm({ ...templateForm, channel: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none">
+                      <label className="lbl">Channel</label>
+                      <select value={templateForm.channel} onChange={(e) => setTemplateForm({ ...templateForm, channel: e.target.value })} className="ip">
                         <option value="EMAIL">Email</option>
                       </select>
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Subject</label>
-                      <input value={templateForm.subject} onChange={(e) => setTemplateForm({ ...templateForm, subject: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                      <label className="lbl">Subject</label>
+                      <input value={templateForm.subject} onChange={(e) => setTemplateForm({ ...templateForm, subject: e.target.value })} className="ip" />
                     </div>
                     <div className="md:col-span-2">
-                      <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Message</label>
-                      <textarea required rows={5} value={templateForm.body} onChange={(e) => setTemplateForm({ ...templateForm, body: e.target.value })} className="w-full border border-border rounded-lg p-2.5 text-sm bg-background outline-none" />
+                      <label className="lbl">Message</label>
+                      <textarea required rows={5} value={templateForm.body} onChange={(e) => setTemplateForm({ ...templateForm, body: e.target.value })} className="ip" />
                     </div>
                   </div>
-                  <button type="submit" disabled={busy} className="px-4 py-2.5 rounded-lg bg-primary text-primary-foreground text-sm font-bold disabled:opacity-60">
+                  <button type="submit" disabled={busy} className="bt s">
                     {busy ? "Saving..." : "Save template"}
                   </button>
                 </form>
               )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {templates.map((t) => (
-                  <div key={t.id} className="rounded-xl border border-border bg-card p-4 space-y-2">
+                  <div key={t.id} className="bx">
                     <div className="flex items-start justify-between gap-3">
                       <div>
                         <p className="font-bold text-foreground">{t.name}</p>
-                        <p className="text-xs text-muted-foreground">{t.channel} &middot; updated {fmtDate(t.updated_at)}</p>
+                        <p className="mu sm">{t.channel} &middot; updated {fmtDate(t.updated_at)}</p>
                       </div>
                       <div className="flex items-center gap-1">
                         <button type="button" onClick={() => { setEditingTemplateId(t.id); setTemplateForm({ name: t.name, channel: t.channel, subject: t.subject, body: t.body }); setTemplateOpen(true); }} className="p-1.5 rounded-lg hover:bg-secondary text-muted-foreground" title="Edit">
@@ -837,13 +837,13 @@ export default function OrganizerMarketingPage() {
 
           {/* ── Reports ───────────────────────────────────────────────── */}
           {tab === "reports" && report && (
-            <div className="space-y-4">
+            <div className="col g16">
               <div className="flex justify-end">
-                <button type="button" onClick={loadReport} className="px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary flex items-center gap-1.5">
+                <button type="button" onClick={loadReport} className="bt w2 s">
                   <RefreshCw className="w-4 h-4" /> Refresh
                 </button>
               </div>
-              <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+              <div className="g3">
                 {[
                   { label: "Campaigns", value: report.totals.campaigns },
                   { label: "Sent", value: report.totals.sent_campaigns },
@@ -851,15 +851,15 @@ export default function OrganizerMarketingPage() {
                   { label: "Delivered", value: report.totals.delivered },
                   { label: "Visits", value: report.totals.visits },
                 ].map((item) => (
-                  <div key={item.label} className="rounded-xl border border-border bg-card p-4">
+                  <div key={item.label} className="bx">
                     <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">{item.label}</p>
                     <p className="text-2xl font-black text-foreground mt-1">{(item.value || 0).toLocaleString()}</p>
                   </div>
                 ))}
               </div>
-              <div className="rounded-xl border border-border bg-card p-4">
+              <div className="bx">
                 <p className="font-bold text-foreground mb-3">Contact sources</p>
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-sm">
+                <div className="g3">
                   {Object.entries(report.source_counts || {}).map(([key, value]) => (
                     <div key={key} className="flex items-center justify-between rounded-lg bg-secondary/50 px-3 py-2">
                       <span className="capitalize text-muted-foreground">{key}</span>
@@ -868,10 +868,10 @@ export default function OrganizerMarketingPage() {
                   ))}
                 </div>
               </div>
-              <div className="rounded-xl border border-border bg-card overflow-hidden">
+              <div className="bx" style={{ padding: 0, overflow: "hidden" }}>
                 <div className="overflow-x-auto">
                   <table className="w-full text-sm">
-                    <thead className="bg-secondary/50 text-left text-xs uppercase tracking-wider text-muted-foreground">
+                    <thead className="mu sm" style={{ textAlign: "left", background: "var(--t1)" }}>
                       <tr>
                         <th className="px-4 py-3">Campaign</th>
                         <th className="px-4 py-3">Channel</th>

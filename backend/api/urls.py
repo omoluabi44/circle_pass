@@ -74,6 +74,9 @@ from .views_private_access import (
     PrivateTicketAccessCheckView,
 )
 from .views_announcement import EventAnnouncementListCreateView
+from .views_ambassador import (
+    AmbassadorApplyView, AmbassadorMeView, AdminAmbassadorListView, AdminAmbassadorActionView,
+)
 from .views_marketing import (
     OrganizerMarketingContactsView,
     OrganizerMarketingContactDetailView,
@@ -297,6 +300,10 @@ urlpatterns = [
     path('promoter/payouts/', PromoterHubPayoutsView.as_view(), name='promoter_hub_payouts'),
     path('promoter/terms/accept/', PromoterHubTermsAcceptView.as_view(), name='promoter_hub_terms_accept'),
     path('admin/promoters/', AdminPromotersView.as_view(), name='admin_promoters'),
+    path('ambassadors/apply/', AmbassadorApplyView.as_view(), name='ambassador_apply'),
+    path('ambassadors/me/', AmbassadorMeView.as_view(), name='ambassador_me'),
+    path('admin/ambassadors/', AdminAmbassadorListView.as_view(), name='admin_ambassadors'),
+    path('admin/ambassadors/<int:application_id>/', AdminAmbassadorActionView.as_view(), name='admin_ambassador_action'),
     path('admin/promoters/payouts/<int:payout_id>/', AdminPromoterPayoutActionView.as_view(), name='admin_promoter_payout_action'),
     path('admin/promoters/<int:profile_id>/', AdminPromoterProfileActionView.as_view(), name='admin_promoter_profile_action'),
 

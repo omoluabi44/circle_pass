@@ -31,21 +31,21 @@ export default function PromoterPayoutsPage() {
   }, [load, status]);
 
   if (loading && !data) {
-    return <p className="text-sm text-muted-foreground">Loading promoter payouts...</p>;
+    return <p className="mu sm">Loading promoter payouts...</p>;
   }
   if (!data) return null;
 
   const payouts = data.payouts || [];
 
   return (
-    <div className="space-y-6">
-      <section className="bg-card border border-border rounded-2xl p-5">
+    <div className="col g16">
+      <section className="bx">
         <h2 className="text-lg font-bold">Commission liability</h2>
         <p className="text-sm text-muted-foreground mt-1">
           Promoter commissions are reserved from event proceeds as sales are confirmed.
           CirclePass centrally processes verified promoter payouts.
         </p>
-        <div className="grid grid-cols-2 lg:grid-cols-5 gap-4 mt-4">
+        <div className="g3 mt16">
           {[
             ["Pending", data.totals?.pending_kobo],
             ["Available", data.totals?.available_kobo],
@@ -61,10 +61,10 @@ export default function PromoterPayoutsPage() {
         </div>
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-5">
+      <section className="bx">
         <h2 className="text-lg font-bold mb-4">Payouts & transactions</h2>
         {payouts.length === 0 ? (
-          <p className="text-sm text-muted-foreground">No promoter payouts have been requested for this event yet.</p>
+          <p className="mu sm">No promoter payouts have been requested for this event yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">

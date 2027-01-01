@@ -53,10 +53,10 @@ export default function PromotersOverviewPage() {
   };
 
   if (loading && !data) {
-    return <p className="text-sm text-muted-foreground">Loading promoter overview...</p>;
+    return <p className="mu sm">Loading promoter overview...</p>;
   }
   if (!data) {
-    return <p className="text-sm text-muted-foreground">No promoter data available.</p>;
+    return <p className="mu sm">No promoter data available.</p>;
   }
 
   const t = data.totals || {};
@@ -105,11 +105,11 @@ export default function PromotersOverviewPage() {
         </button>
       </section>
 
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <div className="g4">
         {cards.map((c) => {
           const Icon = c.icon;
           return (
-            <div key={c.label} className="bg-card border border-border rounded-2xl p-5">
+            <div key={c.label} className="bx">
               <div className="flex items-center gap-2 text-muted-foreground text-xs font-semibold uppercase tracking-wide">
                 <Icon className="w-4 h-4" /> {c.label}
               </div>
@@ -119,7 +119,7 @@ export default function PromotersOverviewPage() {
         })}
       </div>
 
-      <div className="grid grid-cols-2 lg:grid-cols-5 gap-4">
+      <div className="g3">
         {[
           ["Active promoters", activePromoters],
           ["Tickets sold", t.tickets_sold || 0],
@@ -127,15 +127,15 @@ export default function PromotersOverviewPage() {
           ["Link clicks", t.clicks || 0],
           ["Reversed", formatNaira(t.reversed_kobo)],
         ].map(([label, value]) => (
-          <div key={String(label)} className="bg-card border border-border rounded-xl p-4">
+          <div key={String(label)} className="bx">
             <p className="text-xs text-muted-foreground font-medium">{label}</p>
             <p className="text-lg font-bold text-foreground mt-1">{value}</p>
           </div>
         ))}
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-card border border-border rounded-2xl p-5">
+      <div className="g3">
+        <div className="bx">
           <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Invitations</p>
           <p className="text-2xl font-bold mt-1">{invitations.length}</p>
           <p className="text-sm text-muted-foreground mt-1">
@@ -145,14 +145,14 @@ export default function PromotersOverviewPage() {
             Manage invitations
           </Link>
         </div>
-        <div className="bg-card border border-border rounded-2xl p-5">
+        <div className="bx">
           <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Pending terms changes</p>
           <p className="text-2xl font-bold mt-1">{pendingTerms}</p>
           <p className="text-sm text-muted-foreground mt-1">
             Promoters keep old terms until they accept updates in their Promoter Hub.
           </p>
         </div>
-        <div className="bg-card border border-border rounded-2xl p-5">
+        <div className="bx">
           <p className="text-xs uppercase tracking-wide text-muted-foreground font-semibold">Commission settings</p>
           <p className="text-sm text-muted-foreground mt-1">
             Set percentage or fixed rates per ticket category, campaign dates and a maximum budget.
@@ -163,7 +163,7 @@ export default function PromotersOverviewPage() {
         </div>
       </div>
 
-      <section className="bg-card border border-border rounded-2xl p-5">
+      <section className="bx">
         <div className="flex items-center justify-between mb-4">
           <h2 className="text-lg font-bold flex items-center gap-2">
             <Users className="w-5 h-5 text-primary" /> Promoters
@@ -173,7 +173,7 @@ export default function PromotersOverviewPage() {
           </Link>
         </div>
         {(data.promoters || []).length === 0 ? (
-          <p className="text-sm text-muted-foreground">No promoters have accepted an invitation yet.</p>
+          <p className="mu sm">No promoters have accepted an invitation yet.</p>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-sm text-left">
@@ -193,7 +193,7 @@ export default function PromotersOverviewPage() {
                   <tr key={p.id} className="border-b border-border/60 last:border-0">
                     <td className="py-3 pr-4">
                       <div className="font-semibold text-foreground">{p.promoter_name}</div>
-                      <div className="text-xs text-muted-foreground">{p.promoter_email}</div>
+                      <div className="mu sm">{p.promoter_email}</div>
                     </td>
                     <td className="py-3 pr-4 font-mono text-xs">{p.code}</td>
                     <td className="py-3 pr-4">{p.status}</td>

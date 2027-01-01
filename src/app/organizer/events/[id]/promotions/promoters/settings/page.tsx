@@ -122,16 +122,16 @@ export default function PromoterCommissionSettingsPage() {
   };
 
   if (loading) {
-    return <p className="text-sm text-muted-foreground">Loading commission settings...</p>;
+    return <p className="mu sm">Loading commission settings...</p>;
   }
 
   return (
-    <form onSubmit={save} className="space-y-6">
-      <section className="bg-card border border-border rounded-2xl p-5 space-y-4">
+    <form onSubmit={save} className="col g16">
+      <section className="bx col g16">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-lg font-bold">Programme status</h2>
-            <p className="text-sm text-muted-foreground">
+            <p className="mu sm">
               Turn the promoter programme on or pause new commission activity.
             </p>
           </div>
@@ -142,15 +142,15 @@ export default function PromoterCommissionSettingsPage() {
         </div>
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <section className="bx col g16">
         <h2 className="text-lg font-bold">Default commission</h2>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <div className="g2">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">Commission type</label>
             <select
               value={defaultType}
               onChange={(e) => setDefaultType(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             >
               <option value="PERCENTAGE">Percentage of ticket price</option>
               <option value="FIXED">Fixed amount per ticket</option>
@@ -167,7 +167,7 @@ export default function PromoterCommissionSettingsPage() {
               step="1"
               value={defaultValue}
               onChange={(e) => setDefaultValue(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             />
           </div>
         </div>
@@ -179,14 +179,14 @@ export default function PromoterCommissionSettingsPage() {
           />
           Allow commission on complimentary (₦0) tickets
         </label>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div className="g3">
           <div>
             <label className="block text-xs font-semibold text-muted-foreground mb-1">Campaign start</label>
             <input
               type="datetime-local"
               value={campaignStart}
               onChange={(e) => setCampaignStart(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             />
           </div>
           <div>
@@ -195,7 +195,7 @@ export default function PromoterCommissionSettingsPage() {
               type="datetime-local"
               value={campaignEnd}
               onChange={(e) => setCampaignEnd(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             />
           </div>
           <div>
@@ -208,7 +208,7 @@ export default function PromoterCommissionSettingsPage() {
               step="1"
               value={maxBudget}
               onChange={(e) => setMaxBudget(e.target.value)}
-              className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+              className="ip"
             />
           </div>
         </div>
@@ -221,27 +221,27 @@ export default function PromoterCommissionSettingsPage() {
             value={termsText}
             onChange={(e) => setTermsText(e.target.value)}
             placeholder="Describe how commission is earned, when it becomes available and any exclusions."
-            className="w-full px-3 py-2.5 rounded-xl border border-border bg-background text-sm"
+            className="ip"
           />
         </div>
       </section>
 
-      <section className="bg-card border border-border rounded-2xl p-5 space-y-4">
+      <section className="bx col g16">
         <div>
           <h2 className="text-lg font-bold">Per ticket category</h2>
-          <p className="text-sm text-muted-foreground">
+          <p className="mu sm">
             Override the default rate or exclude specific ticket categories.
           </p>
         </div>
         {tiers.length === 0 ? (
-          <p className="text-sm text-muted-foreground">Add ticket types to this event first.</p>
+          <p className="mu sm">Add ticket types to this event first.</p>
         ) : (
           <div className="space-y-3">
             {tiers.map((tier) => (
-              <div key={tier.id} className="border border-border rounded-xl p-4 grid grid-cols-1 md:grid-cols-4 gap-3 items-end">
+              <div key={tier.id} className="bx row wrap g12" style={{ alignItems: "flex-end" }}>
                 <div>
                   <div className="font-semibold text-sm">{tier.name}</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="mu sm">
                     ₦{Math.round((tier.price || 0) / 100).toLocaleString("en-NG")}
                   </div>
                 </div>
@@ -256,7 +256,7 @@ export default function PromoterCommissionSettingsPage() {
                 <select
                   value={tier.type}
                   onChange={(e) => updateTier(tier.id, { type: e.target.value })}
-                  className="px-3 py-2 rounded-xl border border-border bg-background text-sm"
+                  className="ip"
                 >
                   <option value="PERCENTAGE">Percentage</option>
                   <option value="FIXED">Fixed amount</option>
@@ -269,7 +269,7 @@ export default function PromoterCommissionSettingsPage() {
                   value={tier.value}
                   onChange={(e) => updateTier(tier.id, { value: e.target.value })}
                   placeholder={tier.type === "PERCENTAGE" ? "Percent" : "Naira"}
-                  className="px-3 py-2 rounded-xl border border-border bg-background text-sm"
+                  className="ip"
                 />
               </div>
             ))}
@@ -277,11 +277,11 @@ export default function PromoterCommissionSettingsPage() {
         )}
       </section>
 
-      <div className="flex justify-end">
+      <div className="row" style={{ justifyContent: "flex-end" }}>
         <button
           type="submit"
           disabled={saving}
-          className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-primary text-primary-foreground text-sm font-semibold hover:bg-primary/90 disabled:opacity-60"
+          className="bt"
         >
           <Save className="w-4 h-4" /> {saving ? "Saving..." : "Save commission settings"}
         </button>

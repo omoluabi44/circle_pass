@@ -130,13 +130,13 @@ export default function ReferralDetailPage() {
         </div>
 
         <div className="g2 mt16" style={{ maxWidth: 360 }}>
-          <div className="bx" style={{ background: "var(--bg2)" }}>
+          <div className="bx" style={{ background: "var(--t1)" }}>
             <p className="mu sm">Successful sales</p>
             <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em" }}>
               {referral.sales_count ?? 0}
             </p>
           </div>
-          <div className="bx" style={{ background: "var(--bg2)" }}>
+          <div className="bx" style={{ background: "var(--t1)" }}>
             <p className="mu sm">Tickets sold</p>
             <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em" }}>
               {referral.ticket_count ?? 0}
@@ -144,7 +144,7 @@ export default function ReferralDetailPage() {
           </div>
         </div>
 
-        <div className="mt24" style={{ paddingTop: 20, borderTop: "1px solid var(--line)" }}>
+        <div className="mt24" style={{ paddingTop: 20, borderTop: "1px solid var(--ln)" }}>
           <button
             type="button"
             onClick={remove}

@@ -1002,3 +1002,46 @@ button.bg-white.text-primary:focus-visible {
   .cp-public .btm.b6 a, .cp-public .btm.b6 button { display: grid; place-items: center; gap: 2px; font-size: 11px; font-weight: 600; color: var(--cp-mu); min-height: 52px; border-radius: 19px; align-content: center; text-align: center; }
   .cp-public .btm.b6 a.on { background: #efeefe; color: #2e26ab; }
 }
+
+
+/* Compatibility helpers for organiser inner forms using design classes */
+.cp-public .ip { width: 100%; min-height: 46px; border-radius: 14px; border: 1.5px solid var(--ln); background: #fff; padding: 0 14px; font-size: 15px; color: var(--ink); transition: border-color .15s, box-shadow .15s; }
+.cp-public textarea.ip { padding: 12px 14px; min-height: 96px; resize: vertical; }
+.cp-public .ip:focus { outline: 0; border-color: var(--in); box-shadow: 0 0 0 4px var(--t2); }
+.cp-public .lbl { display: block; font-weight: 600; font-size: 14px; color: var(--ink); margin-bottom: 6px; }
+.cp-public .vi { color: var(--ink); }
+.dark .cp-public .ip { background: #171430; border-color: #38345a; color: #fff; }
+
+/* Event create/edit form inner controls restyled to the design */
+.cp-public .ev-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { width: 100%; min-height: 46px; border-radius: 14px; border: 1.5px solid var(--ln); background: #fff; padding: 11px 13px; font-size: 15px; color: var(--ink); box-shadow: none; }
+.cp-public .ev-form textarea { min-height: 110px; resize: vertical; }
+.cp-public .ev-form :is(input, select, textarea):focus { outline: 0; border-color: var(--in); box-shadow: 0 0 0 4px var(--t2); }
+.cp-public .ev-form :is(input, select, textarea)::placeholder { color: #8b889d; }
+.cp-public .ev-form .bg-background.border-border, .cp-public .ev-form .border-border.rounded-lg { border-color: var(--ln); }
+.cp-public .ev-form h2 { font-size: 22px; letter-spacing: -.02em; }
+.cp-public .ev-form h3 { font-size: 17px; letter-spacing: -.01em; }
+.cp-public .ev-form label { color: var(--mu); }
+.dark .cp-public .ev-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { background: #171430; border-color: #38345a; color: #fff; }
+
+
+/* Organiser tabs rendered as links share the design tab look */
+.cp-public .tabs a { min-height: 48px; display: inline-flex; align-items: center; font-weight: 600; color: var(--mu); white-space: nowrap; border-bottom: 2.5px solid transparent; margin-bottom: -1px; }
+.cp-public .tabs a:hover { color: var(--ink); }
+.cp-public .tabs a.on { color: var(--ink); border-color: var(--in); }
+
+/* Account tab inner forms and Marketing inner forms */
+.cp-public .acct-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+.cp-public .mk-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) {
+  width: 100%; min-height: 46px; border-radius: 14px; border: 1.5px solid var(--ln); background: #fff; padding: 11px 13px; font-size: 15px; color: var(--ink); box-shadow: none;
+}
+.cp-public .acct-form textarea, .cp-public .mk-form textarea { min-height: 110px; resize: vertical; }
+.cp-public .acct-form :is(input, select, textarea):focus, .cp-public .mk-form :is(input, select, textarea):focus { outline: 0; border-color: var(--in); box-shadow: 0 0 0 4px var(--t2); }
+.cp-public .acct-form :is(label, .text-sm.font-bold), .cp-public .mk-form label { color: var(--mu); font-weight: 600; }
+.cp-public .acct-form h2 { font-size: 22px; letter-spacing: -.02em; margin-bottom: 16px; padding-bottom: 14px; border-bottom: 1px solid var(--ln); }
+.cp-public .acct-form h3 { font-size: 17px; letter-spacing: -.01em; }
+.cp-public .acct-form :is(.bg-secondary, .bg-background.border, .bg-background\/50) { border-radius: 16px; border-color: var(--ln); }
+.cp-public .acct-form button[type="submit"], .cp-public .mk-form button[type="submit"] { border-radius: 99px; }
+.cp-public .mk-form .bx { border-radius: 20px; }
+.dark .cp-public .acct-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea),
+.dark .cp-public .mk-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), select, textarea) { background: #171430; border-color: #38345a; color: #fff; }
+.dark .cp-public .acct-form :is(.bg-secondary, .bg-background.border, .bg-background\/50) { background-color: #171430; border-color: #38345a; }
