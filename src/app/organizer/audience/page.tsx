@@ -313,7 +313,7 @@ export default function AttendeesDashboard() {
         <button type="button" onClick={() => setActiveTab("followers")} className={activeTab === "followers" ? "on" : ""}>Followers</button>
       </div>
 
-      <div className="bg-background border border-border rounded-xl shadow-sm flex flex-col flex-1 mb-8 overflow-hidden">
+      <div className="bx flex flex-col flex-1 mb-8" style={{ padding: 0, overflow: "hidden" }}>
         <div className="p-4 border-b border-border flex flex-col md:flex-row gap-4">
           <div className="relative flex-1 max-w-md">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />

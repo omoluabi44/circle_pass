@@ -373,46 +373,29 @@ export default function WalletPage() {
 
       {/* Balance Cards */}
       {wallet && (
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-8">
-          {/* All-Time Earnings */}
-          <div className="bg-background border border-border rounded-xl p-5 shadow-sm relative overflow-hidden">
-            <div className="absolute top-3 right-3 opacity-5">
-              <TrendingUp className="w-16 h-16 text-primary" />
-            </div>
-            <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide mb-2">All-Time Earnings</p>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(wallet.total_earnings)}</p>
-            <div className="flex items-center gap-1 mt-1 text-xs text-green-500 font-medium">
-              <ArrowUpRight className="w-3 h-3" /><span>Total net earnings</span>
-            </div>
+        <div className="g3" style={{ marginBottom: 32 }}>
+          <div className="bx">
+            <p className="mu sm">All-time earnings</p>
+            <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em", marginTop: 6 }}>{formatCurrency(wallet.total_earnings)}</p>
+            <p className="mu sm mt8">Total net earnings</p>
           </div>
-
-          {/* Available Balance */}
-          <div className="bg-primary/5 border border-primary/20 rounded-xl p-5 shadow-sm relative overflow-hidden">
-            <div className="absolute top-3 right-3 opacity-10">
-              <Wallet className="w-16 h-16 text-primary" />
-            </div>
-            <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide mb-2">Available Balance</p>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(wallet.available_balance)}</p>
-            <div className="flex items-center gap-1 mt-1 text-xs text-green-500 font-medium">
-              <Check className="w-3 h-3" /><span>Ready for withdrawal</span>
-            </div>
+          <div className="bx ind">
+            <p className="mu sm">Available balance</p>
+            <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em", marginTop: 6 }}>{formatCurrency(wallet.available_balance)}</p>
+            <p className="mu sm mt8">Ready for withdrawal</p>
           </div>
-
-          {/* Pending Payout */}
-          <div className="bg-background border border-border rounded-xl p-5 shadow-sm">
-            <p className="text-muted-foreground text-xs font-semibold uppercase tracking-wide mb-2">Pending Payout</p>
-            <p className="text-2xl font-bold text-foreground">{formatCurrency(wallet.pending_payout)}</p>
-            <div className="flex items-center gap-1 mt-1 text-xs text-blue-500 font-medium">
-              <Clock className="w-3 h-3" /><span>Awaiting transfer</span>
-            </div>
+          <div className="bx">
+            <p className="mu sm">Pending payout</p>
+            <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em", marginTop: 6 }}>{formatCurrency(wallet.pending_payout)}</p>
+            <p className="mu sm mt8">Awaiting transfer</p>
           </div>
         </div>
       )}
 
       {/* Recent Transactions */}
-      <section className="mb-8">
-        <h2 className="text-lg font-bold text-foreground mb-3">Recent Transactions</h2>
-        <div className="bg-background border border-border rounded-xl shadow-sm overflow-hidden">
+      <section style={{ marginBottom: 32 }}>
+        <h2 style={{ fontSize: 24, marginBottom: 12 }}>Recent transactions</h2>
+        <div className="bx" style={{ padding: 0, overflow: "hidden" }}>
           {transactions.length === 0 ? (
             <div className="p-8 text-center text-muted-foreground text-sm">No transactions yet.</div>
           ) : (
@@ -445,8 +428,8 @@ export default function WalletPage() {
 
       {/* Payout History */}
       <section>
-        <h2 className="text-lg font-bold text-foreground mb-3">Payout History</h2>
-        <div className="bg-background border border-border rounded-xl shadow-sm overflow-hidden">
+        <h2 style={{ fontSize: 24, marginBottom: 12 }}>Payout history</h2>
+        <div className="bx" style={{ padding: 0, overflow: "hidden" }}>
           {history.length === 0 ? (
             <div className="p-8 text-center text-muted-foreground text-sm">No payouts yet.</div>
           ) : (

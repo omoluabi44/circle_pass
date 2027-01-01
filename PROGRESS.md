@@ -203,3 +203,8 @@ Still to do in Step 5:
 
 ### Step 5 follow-up ? Account settings header/tabs
 - Updated `/organizer/account` to design header, design tabs (Business details, Verification, Payout settings, Notifications, Security) and design content card. All existing forms and logic for business details, verification uploads, payout bank accounts, notifications and security remain working.
+
+
+### Step 5 follow-up ? Wallet balance cards & Audience table card
+- Reworked Wallet balance cards to design cards (All-time earnings, Available balance, Pending payout) and section headings/tables to design cards; all wallet/payout data and actions preserved.
+- Reworked Audience table container to design card; existing tabs, search, export logic preserved.
