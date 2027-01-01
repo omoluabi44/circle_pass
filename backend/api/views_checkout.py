@@ -259,9 +259,10 @@ class CheckoutView(APIView):
                         ticket_type=tt,
                         order__status='COMPLETED'
                     ).aggregate(total=Sum('quantity'))['total']
-                    if completed_sold is not None and tt.quantity_sold != completed_sold:
-                        TicketType.objects.filter(pk=tt.pk).update(quantity_sold=completed_sold)
-                        tt.quantity_sold = completed_sold
+                    effective_sold = max(int(completed_sold or 0), int(tt.quantity_sold or 0))
+                    if tt.quantity_sold != effective_sold:
+                        TicketType.objects.filter(pk=tt.pk).update(quantity_sold=effective_sold)
+                        tt.quantity_sold = effective_sold
 
                     # Resolve active ACCEPTED waitlist reservation if present
                     waitlist_token = (data.get('waitlist_token') or request.data.get('waitlist_token') or '').strip()

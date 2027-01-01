@@ -198,7 +198,7 @@ class OrganizerWaitlistListView(APIView):
                 ticket_type=tt,
                 order__status='COMPLETED'
             ).aggregate(total=Sum('quantity'))['total']
-            sold = completed_sold if completed_sold is not None else (tt.quantity_sold or 0)
+            sold = max(int(completed_sold or 0), int(tt.quantity_sold or 0))
             if tt.quantity_sold != sold:
                 TicketType.objects.filter(pk=tt.pk).update(quantity_sold=sold)
                 tt.quantity_sold = sold
@@ -275,7 +275,7 @@ class OrganizerWaitlistAcceptView(APIView):
                     ticket_type=ticket_type,
                     order__status='COMPLETED'
                 ).aggregate(total=Sum('quantity'))['total']
-                sold = completed_sold if completed_sold is not None else (ticket_type.quantity_sold or 0)
+                sold = max(int(completed_sold or 0), int(ticket_type.quantity_sold or 0))
                 if ticket_type.quantity_sold != sold:
                     TicketType.objects.filter(pk=ticket_type.pk).update(quantity_sold=sold)
                     ticket_type.quantity_sold = sold
@@ -443,7 +443,7 @@ class WaitlistClaimView(APIView):
                         ticket_type=entry.ticket_type,
                         order__status='COMPLETED'
                     ).aggregate(total=Sum('quantity'))['total']
-                    sold = completed_sold if completed_sold is not None else 0
+                    sold = max(int(completed_sold or 0), int(entry.ticket_type.quantity_sold or 0))
                     TicketType.objects.filter(pk=entry.ticket_type_id).update(quantity_sold=sold)
 
             return Response({
@@ -471,7 +471,7 @@ class WaitlistClaimView(APIView):
                     ticket_type=tt,
                     order__status='COMPLETED'
                 ).aggregate(total=Sum('quantity'))['total']
-                sold = completed_sold if completed_sold is not None else (tt.quantity_sold or 0)
+                sold = max(int(completed_sold or 0), int(tt.quantity_sold or 0))
                 new_qty = max(tt.quantity, sold + entry.quantity)
                 if tt.quantity_sold != sold or tt.quantity != new_qty:
                     TicketType.objects.filter(pk=tt.pk).update(

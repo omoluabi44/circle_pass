@@ -222,9 +222,9 @@ class TicketTypeSerializer(serializers.ModelSerializer):
             ticket_type=obj,
             order__status='COMPLETED'
         ).aggregate(total=Sum('quantity'))['total']
-        if completed_sold is not None:
-            return completed_sold
-        return obj.quantity_sold or 0
+        # Respect an upward manual inventory adjustment (e.g. tickets sold outside
+        # the platform) while never falling below the real completed orders.
+        return max(int(completed_sold or 0), int(obj.quantity_sold or 0))
 
     def get_quantity_remaining(self, obj):
         sold = self.get_quantity_sold(obj)
@@ -1344,5 +1344,5 @@ class WaitlistEntrySerializer(serializers.ModelSerializer):
             ticket_type=obj.ticket_type,
             order__status='COMPLETED'
         ).aggregate(total=Sum('quantity'))['total']
-        sold = completed_sold if completed_sold is not None else (obj.ticket_type.quantity_sold or 0)
+        sold = max(int(completed_sold or 0), int(obj.ticket_type.quantity_sold or 0))
         return max(0, obj.ticket_type.quantity - sold)

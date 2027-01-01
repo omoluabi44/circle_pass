@@ -191,7 +191,7 @@ class AttendeeDashboardView(APIView):
                         ticket_type=entry.ticket_type,
                         order__status='COMPLETED'
                     ).aggregate(total=Sum('quantity'))['total']
-                    sold = completed_sold if completed_sold is not None else 0
+                    sold = max(int(completed_sold or 0), int(entry.ticket_type.quantity_sold or 0))
                     entry.ticket_type.quantity_sold = sold
                     entry.ticket_type.save(update_fields=['quantity_sold'])
 
