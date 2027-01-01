@@ -15,6 +15,7 @@ from core.utils.paystack import validate_webhook_signature, verify_transaction
 from core.utils.fulfillment import fulfill_order, fail_order
 from api.permissions import IsAdmin
 from api.serializers import OrderSerializer, TicketSerializer
+from api.views_voting import handle_voting_charge, verify_voting_or_nomination
 
 
 class PaystackWebhookView(APIView):
@@ -49,6 +50,9 @@ class PaystackWebhookView(APIView):
         if event_type in ('charge.success', 'charge.failed'):
             reference = data.get('reference')
             if not reference:
+                return Response(status=status.HTTP_200_OK)
+
+            if handle_voting_charge(reference, event_type, payload, data, event_id=data.get('id')):
                 return Response(status=status.HTTP_200_OK)
 
             try:
@@ -407,7 +411,10 @@ class PaymentVerifyView(APIView):
         try:
             payment = Payment.objects.select_related('order').get(reference=reference)
         except Payment.DoesNotExist:
-            return Response({'detail': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+            voting_result = verify_voting_or_nomination(reference)
+            if voting_result is None:
+                return Response({'detail': 'Payment not found.'}, status=status.HTTP_404_NOT_FOUND)
+            return Response(voting_result)
 
         if payment.status == 'SUCCESS':
             return Response({

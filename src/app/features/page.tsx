@@ -129,7 +129,7 @@ const GROUPS: Group[] = [
       label: "Community",
       headline: "Keep them coming back",
       lines: ["Meet people going to the same event", "Rewards for regular attendees", "Photos from everybody after"],
-      href: "/coming-soon",
+      href: "/features#f-community",
       cta: "See what's coming",
     },
     features: [
@@ -167,8 +167,8 @@ const GROUPS: Group[] = [
       label: "Voting",
       headline: "Awards, pageants & polls",
       lines: ["Paid or free voting", "Nominations & nominee pages", "Withdraw while voting is on"],
-      href: "/coming-soon",
-      cta: "Voting is coming",
+      href: "/voting",
+      cta: "Explore voting",
     },
     features: [
       { title: "Paid or free voting", text: "Set the price of a vote, or make it free. Votes count as soon as the payment is confirmed.", icon: ICONS.vote },

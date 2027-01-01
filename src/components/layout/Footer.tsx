@@ -71,7 +71,7 @@ export function Footer() {
           <div className="cp-footer-links">
             <h4>Explore</h4>
             <Link href="/events">Browse events</Link>
-            <Link href="/coming-soon">Voting</Link>
+            <Link href="/voting">Voting</Link>
             <Link href="/find-ticket">Find my ticket</Link>
             <Link href="/dashboard/tickets">My tickets</Link>
             <Link href="/pricing">Pricing</Link>

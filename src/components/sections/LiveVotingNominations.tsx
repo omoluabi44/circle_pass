@@ -21,7 +21,7 @@ export function LiveVotingNominations() {
                   : 'text-white/70 hover:text-white'
               }`}
             >
-              E-Voting
+              Voting
             </button>
             <button
               onClick={() => setActiveTab('nomination')}
@@ -78,7 +78,7 @@ export function LiveVotingNominations() {
               <div className="bg-white rounded-3xl p-4 shadow-2xl border border-white/40 rotate-1 hover:rotate-0 transition-transform duration-300">
                 <img
                   src="/image-folders/why-circlepass/card5-ui.png"
-                  alt="Live E-Voting preview"
+                  alt="Live Voting preview"
                   className="w-full h-auto rounded-2xl object-contain"
                 />
               </div>
@@ -122,7 +122,7 @@ export function LiveVotingNominations() {
               <div className="bg-white rounded-3xl p-4 shadow-2xl border border-white/40 rotate-1 hover:rotate-0 transition-transform duration-300">
                 <img
                   src="/image-folders/why-circlepass/card5-ui.png"
-                  alt="Live E-Voting preview"
+                  alt="Live Voting preview"
                   className="w-full h-auto rounded-2xl object-contain"
                 />
               </div>

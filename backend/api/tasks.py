@@ -1187,3 +1187,27 @@ def check_published_event_checkout():
                 except Exception:
                     pass
     return {'checked': len(events), 'failed': failures}
+
+@shared_task
+def send_voting_reminders():
+    """Send the 24-hours-left email once for contests nearing their end."""
+    from datetime import timedelta
+    from django.utils import timezone
+    from core.models import VotingContest
+    from core.utils.voting import send_voting_reminder
+
+    now = timezone.now()
+    due = VotingContest.objects.select_related('organizer__user').filter(
+        status='VOTING',
+        voting_ends_at__gt=now,
+        voting_ends_at__lte=now + timedelta(hours=24),
+        reminder_sent_at__isnull=True,
+    )
+    sent = 0
+    for contest in due[:100]:
+        try:
+            send_voting_reminder(contest)
+            sent += 1
+        except Exception:
+            continue
+    return sent

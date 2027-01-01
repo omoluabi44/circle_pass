@@ -15,6 +15,19 @@ from .views_payment import (
     PaystackWebhookView, NombaWebhookView, PaymentVerifyView,
     ReconcilePaymentsView, AdminPaymentGatewayView,
 )
+from .views_voting import (
+    VotingConfigView, VotingUploadUrlView, VotingPublicListView,
+    VotingPublicDetailView, VotingPublicNomineeDetailView, VotingPublicVoteView,
+    VotingNominationInfoView, VotingNominateView, VotingSubmissionTokenView,
+    VotingNomineePrivateView, OrganizerVotingContestListView,
+    OrganizerVotingContestDetailView, OrganizerVotingActionView,
+    OrganizerVotingCategoryView, OrganizerVotingCategoryDetailView,
+    OrganizerVotingNomineeView, OrganizerVotingNomineeDetailView,
+    OrganizerVotingPackagesView, OrganizerVotingSubmissionView,
+    OrganizerVotingBulkUploadView, OrganizerVotingResultsCsvView,
+    AdminVotingContestListView, AdminVotingContestDetailView,
+    AdminVotingActionView, AdminVotingExportView, AdminVotingSettingsView,
+)
 from .views_wallet import OrganizerWalletView, WalletTransactionListView
 from .views_payout import (
     OrganizerPayoutListCreateView, OrganizerPayoutDetailView,
@@ -403,6 +416,36 @@ urlpatterns = [
     path('admin/tickets/', AdminTicketListView.as_view(), name='admin_ticket_list'),
     path('admin/tickets/export/', AdminTicketExportView.as_view(), name='admin_ticket_export'),
     path('admin/tickets/<int:pk>/', AdminTicketDetailView.as_view(), name='admin_ticket_detail'),
+
+    # Voting, nominations and polls
+    path('voting/config/', VotingConfigView.as_view(), name='voting_config'),
+    path('voting/upload-url/', VotingUploadUrlView.as_view(), name='voting_upload_url'),
+    path('voting/contests/', VotingPublicListView.as_view(), name='voting_contests'),
+    path('voting/contests/<slug:slug>/', VotingPublicDetailView.as_view(), name='voting_contest_detail'),
+    path('voting/contests/<slug:slug>/vote/', VotingPublicVoteView.as_view(), name='voting_vote'),
+    path('voting/contests/<slug:slug>/nominate/', VotingNominationInfoView.as_view(), name='voting_nominate_info'),
+    path('voting/contests/<slug:slug>/nominate/submit/', VotingNominateView.as_view(), name='voting_nominate'),
+    path('voting/nominees/<int:pk>/', VotingPublicNomineeDetailView.as_view(), name='voting_nominee_detail'),
+    path('voting/submissions/<str:token>/', VotingSubmissionTokenView.as_view(), name='voting_submission_token'),
+    path('voting/private/<str:token>/', VotingNomineePrivateView.as_view(), name='voting_nominee_private'),
+
+    path('organizer/voting/contests/', OrganizerVotingContestListView.as_view(), name='organizer_voting_contests'),
+    path('organizer/voting/contests/<int:pk>/', OrganizerVotingContestDetailView.as_view(), name='organizer_voting_contest_detail'),
+    path('organizer/voting/contests/<int:pk>/action/', OrganizerVotingActionView.as_view(), name='organizer_voting_action'),
+    path('organizer/voting/contests/<int:pk>/categories/', OrganizerVotingCategoryView.as_view(), name='organizer_voting_categories'),
+    path('organizer/voting/categories/<int:pk>/', OrganizerVotingCategoryDetailView.as_view(), name='organizer_voting_category_detail'),
+    path('organizer/voting/contests/<int:pk>/nominees/', OrganizerVotingNomineeView.as_view(), name='organizer_voting_nominees'),
+    path('organizer/voting/nominees/<int:pk>/', OrganizerVotingNomineeDetailView.as_view(), name='organizer_voting_nominee_detail'),
+    path('organizer/voting/contests/<int:pk>/packages/', OrganizerVotingPackagesView.as_view(), name='organizer_voting_packages'),
+    path('organizer/voting/submissions/<int:pk>/', OrganizerVotingSubmissionView.as_view(), name='organizer_voting_submission'),
+    path('organizer/voting/contests/<int:pk>/bulk-upload/', OrganizerVotingBulkUploadView.as_view(), name='organizer_voting_bulk_upload'),
+    path('organizer/voting/contests/<int:pk>/results.csv', OrganizerVotingResultsCsvView.as_view(), name='organizer_voting_results_csv'),
+
+    path('admin/voting/contests/', AdminVotingContestListView.as_view(), name='admin_voting_contests'),
+    path('admin/voting/contests/<int:pk>/', AdminVotingContestDetailView.as_view(), name='admin_voting_contest_detail'),
+    path('admin/voting/contests/<int:pk>/action/', AdminVotingActionView.as_view(), name='admin_voting_action'),
+    path('admin/voting/contests/<int:pk>/export/', AdminVotingExportView.as_view(), name='admin_voting_export'),
+    path('admin/voting/settings/', AdminVotingSettingsView.as_view(), name='admin_voting_settings'),
 
     # Content/Blog (stubs)
     path('blog/', StubView.as_view(), name='blog_list'),

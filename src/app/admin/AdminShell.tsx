@@ -8,7 +8,7 @@ import {
   Mail, Image as ImageIcon, HeartHandshake, Ticket, Banknote, CreditCard,
   TrendingUp, FileText, ScanLine, BarChart3, Settings, ShieldCheck, Bell,
   Menu, X, LogOut, Search, Home, MoreHorizontal, RefreshCw, AlertCircle,
-  ChevronRight,
+  ChevronRight, Vote,
 } from "lucide-react";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -37,6 +37,7 @@ const SECTIONS: NavSection[] = [
     label: "What is on CirclePass",
     items: [
       { name: "Events", href: "/admin/events", icon: CalendarDays, hint: "Review, hide, transfer and edit events" },
+      { name: "Voting", href: "/admin/voting", icon: Vote, hint: "Contests, nominations, votes and the voting switch" },
       { name: "People", href: "/admin/users", icon: Users, match: ["/admin/users", "/admin/organizers", "/admin/verifications"], hint: "Accounts, roles and verification" },
       { name: "Messages", href: "/admin/support", icon: MessageSquare, hint: "Support tickets" },
       { name: "Newsletter", href: "/admin/newsletter", icon: Mail, hint: "Subscribers and campaigns" },

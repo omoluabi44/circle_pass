@@ -241,5 +241,9 @@ CELERY_BEAT_SCHEDULE = {
         'task': 'api.tasks.check_published_event_checkout',
         'schedule': 3600.0,
     },
+    'send-voting-reminders': {
+        'task': 'api.tasks.send_voting_reminders',
+        'schedule': 1800.0,
+    },
 }
 

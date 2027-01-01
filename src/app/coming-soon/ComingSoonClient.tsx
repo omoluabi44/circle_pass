@@ -64,7 +64,7 @@ export function ComingSoonClient() {
               required
             />
             <button type="submit" className="bt" disabled={status === "loading"}>
-              {status === "loading" ? "Sending…" : "Tell me"}
+              {status === "loading" ? "Sending?" : "Tell me"}
             </button>
           </form>
         )}

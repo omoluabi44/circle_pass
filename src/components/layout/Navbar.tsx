@@ -81,12 +81,12 @@ export function Navbar() {
   const navItems: NavItem[] = [
     { href: "/events", label: "Discover" },
     {
-      href: "/coming-soon",
+      href: "/voting",
       label: "Voting",
       dropdown: [
-        { href: "/coming-soon", label: "Vote now", sub: "Awards, pageants & polls", icon: Vote },
-        { href: "/coming-soon", label: "Nominations", sub: "Enter yourself or somebody else", icon: Users },
-        { href: "/coming-soon", label: "Create a vote", sub: "For your own awards or poll", icon: Plus },
+        { href: "/voting", label: "Vote now", sub: "Awards, pageants & polls", icon: Vote },
+        { href: "/voting", label: "Nominations", sub: "Enter yourself or somebody else", icon: Users },
+        { href: "/organizer/voting", label: "Create a vote", sub: "For your own awards or poll", icon: Plus },
       ],
     },
     {
@@ -502,8 +502,8 @@ export function Navbar() {
             <Link href="/events" className={`cp-mm-link ${isActive("/events") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
               Discover
             </Link>
-            <Link href="/coming-soon" className={`cp-mm-link ${isActive("/coming-soon") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
-              Voting <small>Coming soon</small>
+            <Link href="/voting" className={`cp-mm-link ${isActive("/voting") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
+              Voting <small>Vote &amp; nominate</small>
             </Link>
             <Link href="/organizer" className={`cp-mm-link ${isActive("/organizer") ? "is-active" : ""}`} onClick={() => setMobileOpen(false)}>
               Organisers

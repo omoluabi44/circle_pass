@@ -39,7 +39,7 @@ const PLACARDS = [
   { href: "/features", bg: "#5046e5", fg: "#fff", icon: "calendar", title: "Any kind of event", text: "Parties, concerts, conferences & awards" },
   { href: "/pricing", bg: "#e6e4ff", fg: "#100e24", icon: "wallet", title: "Get paid instantly", text: "Withdraw any time" },
   { href: "/events", bg: "#5046e5", fg: "#fff", icon: "ticket", title: "Find your next event", text: "Every event, by date" },
-  { href: "/coming-soon", bg: "#100e24", fg: "#fff", icon: "vote", title: "Vote for your favourite", text: "Awards, contests & polls" },
+  { href: "/voting", bg: "#100e24", fg: "#fff", icon: "vote", title: "Vote for your favourite", text: "Awards, contests & polls" },
   { href: "/features#f-community", bg: "#e6e4ff", fg: "#100e24", icon: "heart", title: "Going alone? Meet people first", text: "With Circle Match" },
   { href: "/how-it-works", bg: "#5046e5", fg: "#fff", icon: "phone", title: "Your ticket, on your phone", text: "Open it. Scan. Walk in" },
   { href: "/features#f-community", bg: "#e6e4ff", fg: "#100e24", icon: "image", title: "Relive every moment", text: "Photos from everybody" },
@@ -89,8 +89,8 @@ const KINDS = [
     title: "Let the audience vote",
     text: "Awards, pageants & contests, with a page for every nominee.",
     points: ["Free or paid voting", "A page & link for every nominee", "Live results on the big screen", "Withdraw while voting is open"],
-    cta: "Voting is coming",
-    href: "/coming-soon",
+    cta: "Explore voting",
+    href: "/voting",
   },
 ];
 
@@ -108,8 +108,8 @@ const WHY = [
     title: "Voting That Pays",
     text: "Run awards, pageants & polls. Withdraw while voting is still open.",
     cta: "Create a vote",
-    href: "/coming-soon",
-    previewTitle: "Voting is coming",
+    href: "/voting",
+    previewTitle: "Voting on CirclePass",
     previewText: "Awards, pageants & polls with a page for every nominee.",
     previewLines: ["Paid or free voting", "Nominee pages & flyers", "Withdraw while voting is on"],
   },
@@ -146,7 +146,7 @@ const FAQS = [
   { q: "What is CirclePass?", a: "An event technology platform for every kind of event: parties, concerts, conferences & awards. Find events, get tickets & vote. Organisers create, sell, run & grow in one place." },
   { q: "How do I get my ticket?", a: "It comes to your email as soon as you pay. Free tickets are issued straight away. You can also open it any time under My tickets or Find my ticket." },
   { q: "How much does CirclePass charge?", a: "Free events are free. Paid tickets carry 5% and paid votes & nominations 7%, with payment processing included. The organiser chooses who pays." },
-  { q: "How do I vote?", a: "Voting, nominations and paid votes are coming in the next release. Leave your email on the Voting is coming page and we will tell you when it opens." },
+  { q: "How do I vote?", a: "Open Voting, pick a contest and choose your favourite. Each person gets one free vote in a category, and paid votes count after Paystack confirms the payment." },
   { q: "Does my event need approval?", a: "No. Events are screened automatically for safety, but you can publish your event and share it straight away." },
 ];
 

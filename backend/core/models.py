@@ -639,6 +639,10 @@ class PlatformSetting(models.Model):
         default='PAYSTACK',
         help_text='Active gateway for new paid checkouts.',
     )
+    voting_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, public Voting pages are open and /coming-soon sends people to Voting.',
+    )
     fee_percent = models.IntegerField(default=5)
     max_tickets_per_order = models.IntegerField(default=10)
     support_email = models.EmailField(default='info@thecirclepass.com')
@@ -1849,3 +1853,252 @@ class AmbassadorApplication(models.Model):
 
     def __str__(self):
         return f'{self.full_name} <{self.email}> ({self.status})'
+
+# ==========================================
+# VOTING, NOMINATIONS & POLLS (Launch 2)
+# ==========================================
+class VotingContest(models.Model):
+    MODE_CHOICES = (
+        ('VOTING', 'Voting'),
+        ('NOMINATIONS_THEN_VOTING', 'Nominations, then voting'),
+        ('NOMINATIONS_ONLY', 'Nominations only'),
+        ('POLL', 'Free poll'),
+    )
+    STATUS_CHOICES = (
+        ('DRAFT', 'Draft'),
+        ('PREPARATION', 'Preparation'),
+        ('NOMINATIONS', 'Nominations open'),
+        ('VOTING', 'Voting open'),
+        ('ENDED', 'Voting ended'),
+        ('PUBLISHED', 'Results published'),
+        ('SUSPENDED', 'Suspended'),
+        ('CANCELLED', 'Cancelled'),
+    )
+    RESULTS_CHOICES = (
+        ('LIVE', 'Always show'),
+        ('AFTER_END', 'When voting ends'),
+        ('WHEN_I_PUBLISH', 'When I publish them'),
+    )
+    FEE_BEARER_CHOICES = (
+        ('ORGANIZER', 'Organiser pays'),
+        ('BUYER', 'Voter pays'),
+    )
+
+    organizer = models.ForeignKey(
+        OrganizerProfile, on_delete=models.CASCADE, related_name='voting_contests'
+    )
+    title = models.CharField(max_length=180)
+    slug = models.SlugField(max_length=210, unique=True, blank=True)
+    description = models.TextField(blank=True, default='')
+    rules = models.TextField(blank=True, default='')
+    contest_type = models.CharField(max_length=60, blank=True, default='Awards')
+    banner_url = models.URLField(max_length=600, blank=True, default='')
+    flyer_url = models.URLField(max_length=600, blank=True, default='')
+    mode = models.CharField(max_length=32, choices=MODE_CHOICES, default='VOTING')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PREPARATION')
+    vote_price_kobo = models.IntegerField(default=0, help_text='Price per single vote in kobo. 0 means free.')
+    nomination_fee_kobo = models.IntegerField(default=0, help_text='Fee per category entry in kobo. 0 means free.')
+    fee_bearer = models.CharField(max_length=12, choices=FEE_BEARER_CHOICES, default='BUYER')
+    results_visibility = models.CharField(max_length=20, choices=RESULTS_CHOICES, default='LIVE')
+    max_categories_per_entry = models.PositiveIntegerField(default=1)
+    allow_self_nominate = models.BooleanField(default=True)
+    allow_other_nominate = models.BooleanField(default=True)
+    question = models.CharField(max_length=255, blank=True, default='')
+    nominee_whatsapp_url = models.URLField(max_length=600, blank=True, default='')
+    starts_at = models.DateTimeField(null=True, blank=True)
+    nominations_close_at = models.DateTimeField(null=True, blank=True)
+    voting_starts_at = models.DateTimeField(null=True, blank=True)
+    voting_ends_at = models.DateTimeField(null=True, blank=True)
+    published_at = models.DateTimeField(null=True, blank=True)
+    cancelled_at = models.DateTimeField(null=True, blank=True)
+    suspended_reason = models.TextField(blank=True, default='')
+    refund_due_kobo = models.IntegerField(default=0)
+    voting_open_notified_at = models.DateTimeField(null=True, blank=True)
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.title} ({self.status})'
+
+
+class VotingCategory(models.Model):
+    contest = models.ForeignKey(VotingContest, on_delete=models.CASCADE, related_name='categories')
+    name = models.CharField(max_length=140)
+    description = models.TextField(blank=True, default='')
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'id']
+        unique_together = [('contest', 'name')]
+
+    def __str__(self):
+        return f'{self.contest.title} - {self.name}'
+
+
+class VotingSubmission(models.Model):
+    MODE_CHOICES = (('SELF', 'Myself'), ('OTHER', 'Someone else'))
+    STATUS_CHOICES = (
+        ('INVITED', 'Waiting for nominee'),
+        ('AWAITING_PAYMENT', 'Awaiting payment'),
+        ('PENDING_REVIEW', 'Waiting for organiser'),
+        ('ACTIVE', 'Active'),
+        ('REJECTED', 'Rejected'),
+        ('WITHDRAWN', 'Withdrawn'),
+    )
+    contest = models.ForeignKey(VotingContest, on_delete=models.CASCADE, related_name='submissions')
+    mode = models.CharField(max_length=10, choices=MODE_CHOICES, default='SELF')
+    name = models.CharField(max_length=180)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True, default='')
+    bio = models.TextField(blank=True, default='')
+    photo_url = models.URLField(max_length=600, blank=True, default='')
+    flyer_url = models.URLField(max_length=600, blank=True, default='')
+    answers = models.JSONField(default=dict, blank=True)
+    category_ids = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING_REVIEW')
+    is_paid = models.BooleanField(default=False)
+    private_token = models.CharField(max_length=64, unique=True)
+    payment_reference = models.CharField(max_length=120, blank=True, default='', db_index=True)
+    payment_access_code = models.CharField(max_length=120, blank=True, default='')
+    payment_authorization_url = models.CharField(max_length=600, blank=True, default='')
+    amount_kobo = models.IntegerField(default=0)
+    fee_kobo = models.IntegerField(default=0)
+    total_kobo = models.IntegerField(default=0)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_voting_submissions'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.name} - {self.contest.title} ({self.status})'
+
+
+class VotingNominee(models.Model):
+    STATUS_CHOICES = (
+        ('ACTIVE', 'Active'),
+        ('HIDDEN', 'Hidden'),
+        ('WITHDRAWN', 'Withdrawn'),
+        ('DISQUALIFIED', 'Disqualified'),
+    )
+    contest = models.ForeignKey(VotingContest, on_delete=models.CASCADE, related_name='nominees')
+    category = models.ForeignKey(VotingCategory, on_delete=models.CASCADE, related_name='nominees')
+    submission = models.ForeignKey(
+        VotingSubmission, null=True, blank=True, on_delete=models.SET_NULL, related_name='nominees'
+    )
+    name = models.CharField(max_length=180)
+    slug = models.SlugField(max_length=200, blank=True, default='')
+    vote_code = models.CharField(max_length=16, blank=True, default='', db_index=True)
+    bio = models.TextField(blank=True, default='')
+    photo_url = models.URLField(max_length=600, blank=True, default='')
+    flyer_url = models.URLField(max_length=600, blank=True, default='')
+    contact_email = models.EmailField(blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
+    votes_count = models.PositiveIntegerField(default=0)
+    private_token = models.CharField(max_length=64, unique=True)
+    display_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-votes_count', 'display_order', 'id']
+        unique_together = [('contest', 'vote_code')]
+
+    def __str__(self):
+        return f'{self.name} - {self.category.name}'
+
+
+class VotingPackage(models.Model):
+    contest = models.ForeignKey(VotingContest, on_delete=models.CASCADE, related_name='packages')
+    name = models.CharField(max_length=80)
+    votes = models.PositiveIntegerField(default=1)
+    price_kobo = models.IntegerField(default=0)
+    is_active = models.BooleanField(default=True)
+    order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['order', 'price_kobo', 'id']
+
+    def __str__(self):
+        return f'{self.name} ({self.votes} votes)'
+
+
+class VotingTransaction(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Pending'),
+        ('SUCCESS', 'Success'),
+        ('FAILED', 'Failed'),
+        ('REFUNDED', 'Refunded'),
+    )
+    PROVIDER_CHOICES = (('PAYSTACK', 'Paystack'), ('FREE', 'Free'))
+    contest = models.ForeignKey(VotingContest, on_delete=models.CASCADE, related_name='transactions')
+    category = models.ForeignKey(VotingCategory, on_delete=models.CASCADE, related_name='transactions')
+    nominee = models.ForeignKey(VotingNominee, on_delete=models.CASCADE, related_name='transactions')
+    package = models.ForeignKey(VotingPackage, null=True, blank=True, on_delete=models.SET_NULL)
+    votes = models.PositiveIntegerField(default=1)
+    amount_kobo = models.IntegerField(default=0, help_text='Base price of the votes in kobo.')
+    fee_kobo = models.IntegerField(default=0, help_text='CirclePass 7% voting fee in kobo.')
+    total_kobo = models.IntegerField(default=0, help_text='Amount charged to the voter in kobo.')
+    organizer_credit_kobo = models.IntegerField(default=0)
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='PENDING')
+    provider = models.CharField(max_length=16, choices=PROVIDER_CHOICES, default='PAYSTACK')
+    reference = models.CharField(max_length=120, unique=True)
+    channel = models.CharField(max_length=50, blank=True, default='')
+    voter_name = models.CharField(max_length=180, blank=True, default='')
+    voter_email = models.EmailField(blank=True, default='')
+    voter_key = models.CharField(max_length=180, blank=True, default='')
+    voter_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='voting_transactions')
+    provider_data = models.JSONField(default=dict, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    paid_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return f'{self.reference} - {self.votes} votes for {self.nominee.name} ({self.status})'
+
+
+class VotingFreeVote(models.Model):
+    contest = models.ForeignKey(VotingContest, on_delete=models.CASCADE, related_name='free_votes')
+    category = models.ForeignKey(VotingCategory, on_delete=models.CASCADE, related_name='free_votes')
+    nominee = models.ForeignKey(VotingNominee, on_delete=models.CASCADE, related_name='free_votes')
+    voter_key = models.CharField(max_length=180)
+    voter_email = models.EmailField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('category', 'voter_key')]
+
+    def __str__(self):
+        return f'{self.voter_key} -> {self.nominee.name} ({self.category.name})'
+
+
+class VotingWebhookEvent(models.Model):
+    event_id = models.CharField(max_length=255, unique=True)
+    event_type = models.CharField(max_length=100)
+    reference = models.CharField(max_length=120, blank=True, default='')
+    raw_body = models.JSONField(default=dict, blank=True)
+    processed = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+
+class VotingVoteAdjustment(models.Model):
+    nominee = models.ForeignKey(VotingNominee, on_delete=models.CASCADE, related_name='adjustments')
+    admin = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='voting_adjustments')
+    votes_delta = models.IntegerField()
+    reason = models.TextField()
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']

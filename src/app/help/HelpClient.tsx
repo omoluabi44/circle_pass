@@ -42,11 +42,11 @@ const GUIDES: Guide[] = [
   {
     title: "Run a vote",
     body: [
-      "Voting, nominations, vote packages and nominee pages are coming in the next release.",
-      "Leave your email on the Voting is coming page and we will tell you the day it opens.",
+      "Open Voting to join a contest, vote for your favourite or nominate someone. Organisers create contests from Voting in the organiser dashboard.",
+      "Each person gets one free vote in a category. Paid votes count only after Paystack payment is confirmed by CirclePass.",
     ],
-    href: "/coming-soon",
-    hrefLabel: "Voting is coming",
+    href: "/voting",
+    hrefLabel: "Open Voting",
   },
   {
     title: "Sell with promoters",

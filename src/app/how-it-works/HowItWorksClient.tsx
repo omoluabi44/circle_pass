@@ -17,8 +17,8 @@ const DO = [
   },
   {
     title: "Run voting & nominations",
-    text: "Awards, pageants, polls & nominations are coming next. Leave your email on the coming page and we will tell you when it opens.",
-    preview: { label: "Voting is coming", lines: ["Awards & pageants", "Polls & nominations", "Nominee pages & flyers"] },
+    text: "Run awards, pageants & polls. Collect nominations, give every nominee a page & flyer, and publish results when voting ends.",
+    preview: { label: "Voting & nominations", lines: ["Awards & pageants", "Polls & nominations", "Nominee pages & flyers"] },
   },
   {
     title: "Get paid the same day",
@@ -80,8 +80,8 @@ const KINDS = [
     title: "Let the audience vote",
     text: "Awards, pageants & contests, with a page for every nominee.",
     points: ["Free or paid voting", "A page & link for every nominee", "Live results on the big screen", "Withdraw while voting is open"],
-    cta: "Voting is coming",
-    href: "/coming-soon",
+    cta: "Explore voting",
+    href: "/organizer/voting",
   },
 ];
 
@@ -103,7 +103,7 @@ export function HowItWorksClient() {
         </p>
         <div className="row wrap mt24" style={{ justifyContent: "center" }}>
           <Link className="bt lg" href="/organizer/events/create">Create an event</Link>
-          <Link className="bt w2 lg" href="/coming-soon">Create a vote</Link>
+          <Link className="bt w2 lg" href="/voting">Create a vote</Link>
         </div>
       </section>
 
@@ -149,8 +149,8 @@ export function HowItWorksClient() {
                     </div>
                   ))}
                 </div>
-                <Link className="bt s mt24" href={openDo === 1 ? "/coming-soon" : "/organizer/events/create"}>
-                  {openDo === 1 ? "Voting is coming" : "Create an event"}
+                <Link className="bt s mt24" href={openDo === 1 ? "/voting" : "/organizer/events/create"}>
+                  {openDo === 1 ? "Open voting" : "Create an event"}
                 </Link>
               </div>
             </div>
