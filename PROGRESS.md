@@ -208,3 +208,7 @@ Still to do in Step 5:
 ### Step 5 follow-up ? Wallet balance cards & Audience table card
 - Reworked Wallet balance cards to design cards (All-time earnings, Available balance, Pending payout) and section headings/tables to design cards; all wallet/payout data and actions preserved.
 - Reworked Audience table container to design card; existing tabs, search, export logic preserved.
+
+
+### Step 5 follow-up ? Promotion create/edit/detail sub-pages
+- Restyled per-event discount create, edit and detail pages, plus referral create and detail pages, to design headers/back links/cards/forms/buttons; all existing discount and referral logic/API calls preserved.

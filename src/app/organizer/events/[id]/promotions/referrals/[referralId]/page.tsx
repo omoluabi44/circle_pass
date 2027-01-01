@@ -47,19 +47,19 @@ export default function ReferralDetailPage() {
   };
 
   if (loading) {
-    return <p className="text-muted-foreground">Loading referral...</p>;
+    return <p className="mu">Loading referral...</p>;
   }
 
   if (notFound || !referral) {
     return (
-      <div className="space-y-4">
+      <div className="col g12">
         <Link
           href={`/organizer/events/${id}/promotions/referrals`}
-          className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
+          className="row g8 sm mu"
         >
-          <ArrowLeft className="w-4 h-4" /> Back to referrals
+          <ArrowLeft className="h-4 w-4" /> Back to referrals
         </Link>
-        <div className="py-10 text-center text-muted-foreground bg-card border border-border rounded-2xl">
+        <div className="bx mu" style={{ textAlign: "center", padding: "40px 20px" }}>
           This referral no longer exists for this event.
         </div>
       </div>
@@ -67,92 +67,93 @@ export default function ReferralDetailPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <Link
-          href={`/organizer/events/${id}/promotions/referrals`}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to referrals"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Referral Details</h1>
-          <p className="text-sm text-muted-foreground">
-            Tracking only - no discounts, commissions or payouts.
-          </p>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link
+            href={`/organizer/events/${id}/promotions/referrals`}
+            className="ib o"
+            title="Back to referrals"
+            aria-label="Back to referrals"
+          >
+            <ArrowLeft className="h-[20px] w-[20px]" />
+          </Link>
+          <div>
+            <h1>Referral details</h1>
+            <p className="mu mt4">
+              Tracking only - no discounts, commissions or payouts.
+            </p>
+          </div>
         </div>
       </div>
 
-      <section className="bg-card border border-border rounded-2xl p-5 sm:p-6">
-        <div className="flex items-center gap-3">
-          <div className="shrink-0 w-11 h-11 rounded-xl bg-primary/15 text-primary flex items-center justify-center">
-            <UserPlus className="w-5 h-5" />
+      <section className="bx">
+        <div className="row g12">
+          <div className="ib">
+            <UserPlus className="h-5 w-5" />
           </div>
-          <div className="min-w-0">
-            <h2 className="text-xl font-bold text-foreground truncate">
-              {referral.name}
-            </h2>
-            <p className="text-sm text-muted-foreground font-mono">{referral.code}</p>
+          <div style={{ minWidth: 0 }}>
+            <h2 className="truncate" style={{ fontSize: 22 }}>{referral.name}</h2>
+            <p className="mu sm" style={{ fontFamily: "monospace" }}>{referral.code}</p>
           </div>
         </div>
 
-        <div className="mt-5">
-          <p className="text-xs font-medium uppercase tracking-wide text-muted-foreground mb-1">
-            Referral Link
-          </p>
-          <div className="flex items-stretch rounded-xl border border-border bg-background overflow-hidden">
+        <div className="mt16">
+          <p className="lbl">Referral link</p>
+          <div className="row g8">
             <input
               readOnly
               value={referral.referral_link}
-              className="w-full bg-transparent px-3 py-2 text-xs text-muted-foreground focus:outline-none"
+              className="ip"
+              style={{ fontSize: 12 }}
             />
             <button
+              type="button"
               onClick={() => copyToClipboard(referral.referral_link, "Referral link copied")}
-              className="px-3 text-muted-foreground hover:text-foreground border-l border-border"
+              className="ib o"
               title="Copy referral link"
+              aria-label="Copy referral link"
             >
-              <Copy className="w-4 h-4" />
+              <Copy className="h-4 w-4" />
             </button>
             <a
               href={referral.referral_link}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 flex items-center text-muted-foreground hover:text-foreground border-l border-border"
+              className="ib o"
               title="Open referral link"
+              aria-label="Open referral link"
             >
-              <ExternalLink className="w-4 h-4" />
+              <ExternalLink className="h-4 w-4" />
             </a>
           </div>
         </div>
 
-        <div className="grid grid-cols-2 gap-3 mt-5 max-w-sm">
-          <div className="rounded-xl bg-secondary/60 px-3 py-2">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              Successful Sales
-            </p>
-            <p className="text-2xl font-bold text-foreground">
+        <div className="g2 mt16" style={{ maxWidth: 360 }}>
+          <div className="bx" style={{ background: "var(--bg2)" }}>
+            <p className="mu sm">Successful sales</p>
+            <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em" }}>
               {referral.sales_count ?? 0}
             </p>
           </div>
-          <div className="rounded-xl bg-secondary/60 px-3 py-2">
-            <p className="text-[11px] uppercase tracking-wide text-muted-foreground">
-              Tickets Sold
-            </p>
-            <p className="text-2xl font-bold text-foreground">
+          <div className="bx" style={{ background: "var(--bg2)" }}>
+            <p className="mu sm">Tickets sold</p>
+            <p className="num" style={{ fontSize: 28, fontWeight: 650, letterSpacing: "-.03em" }}>
               {referral.ticket_count ?? 0}
             </p>
           </div>
         </div>
 
-        <div className="mt-6 pt-5 border-t border-border">
+        <div className="mt24" style={{ paddingTop: 20, borderTop: "1px solid var(--line)" }}>
           <button
+            type="button"
             onClick={remove}
             disabled={busy}
-            className="flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium border border-destructive/40 text-destructive hover:bg-destructive/10 transition-colors disabled:opacity-50"
+            className="bt w2 s"
+            style={{ color: "var(--no)", borderColor: "var(--no)" }}
           >
-            <Trash2 className="w-4 h-4" />
-            Delete Referral
+            <Trash2 className="h-4 w-4" />
+            Delete referral
           </button>
         </div>
       </section>

@@ -110,24 +110,27 @@ export default function DiscountDetailPage() {
     .filter(Boolean);
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <Link
-          href={base}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to discount codes"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Discount Details</h1>
-          <p className="text-sm text-muted-foreground">
-            Manage this code and see who bought with it.
-          </p>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link
+            href={base}
+            className="ib o"
+            title="Back to discount codes"
+            aria-label="Back to discount codes"
+          >
+            <ArrowLeft className="h-[20px] w-[20px]" />
+          </Link>
+          <div>
+            <h1>Discount details</h1>
+            <p className="mu mt4">
+              Manage this code and see who bought with it.
+            </p>
+          </div>
         </div>
       </div>
 
-      <section className="bg-card border border-border rounded-2xl p-5 sm:p-6">
+      <section className="bx">
         <div className="flex items-start justify-between gap-3 flex-wrap">
           <div className="flex items-center gap-3 min-w-0">
             <div className="shrink-0 w-10 h-10 rounded-xl bg-primary/15 text-primary flex items-center justify-center">

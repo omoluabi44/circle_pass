@@ -57,35 +57,35 @@ export default function EditDiscountPage() {
   const backHref = `/organizer/events/${id}/promotions/discounts`;
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <Link
-          href={`${backHref}/${discountId}`}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to discount details"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Edit Discount Code</h1>
-          <p className="text-sm text-muted-foreground">
-            Update this code. Changes apply to new checkouts only.
-          </p>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link
+            href={`${backHref}/${discountId}`}
+            className="ib o"
+            title="Back to discount details"
+            aria-label="Back to discount details"
+          >
+            <ArrowLeft className="h-[20px] w-[20px]" />
+          </Link>
+          <div>
+            <h1>Edit discount code</h1>
+            <p className="mu mt4">
+              Update this code. Changes apply to new checkouts only.
+            </p>
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground">Loading discount...</p>
+        <p className="mu">Loading discount...</p>
       ) : notFound || !discount ? (
-        <div className="space-y-4">
-          <div className="py-10 text-center text-muted-foreground bg-card border border-border rounded-2xl">
+        <div className="col g12">
+          <div className="bx mu" style={{ textAlign: "center", padding: "40px 20px" }}>
             {error || "This discount code no longer exists for this event."}
           </div>
-          <Link
-            href={backHref}
-            className="inline-flex items-center gap-2 text-sm text-muted-foreground hover:text-foreground"
-          >
-            <ArrowLeft className="w-4 h-4" /> Back to discount codes
+          <Link href={backHref} className="row g8 sm mu">
+            <ArrowLeft className="h-4 w-4" /> Back to discount codes
           </Link>
         </div>
       ) : (

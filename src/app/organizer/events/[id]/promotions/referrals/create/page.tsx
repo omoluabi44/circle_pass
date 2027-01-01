@@ -53,106 +53,102 @@ export default function CreateReferralPage() {
   };
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <Link
-          href={`/organizer/events/${id}/promotions/referrals`}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to referrals"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Create Referral</h1>
-          <p className="text-sm text-muted-foreground">
-            Referrals track who generated a sale. They never change the ticket
-            price.
-          </p>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link
+            href={`/organizer/events/${id}/promotions/referrals`}
+            className="ib o"
+            title="Back to referrals"
+            aria-label="Back to referrals"
+          >
+            <ArrowLeft className="h-[20px] w-[20px]" />
+          </Link>
+          <div>
+            <h1>Create referral</h1>
+            <p className="mu mt4">
+              Referrals track who generated a sale. They never change the ticket price.
+            </p>
+          </div>
         </div>
       </div>
 
-      <div className="bg-card border border-border rounded-2xl p-5 sm:p-6 max-w-lg">
-        <div className="space-y-4">
+      <div className="bx" style={{ maxWidth: 520 }}>
+        <div className="col g16">
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-1">
-              Referral Name
-            </label>
+            <label className="lbl">Referral name</label>
             <input
               type="text"
               value={name}
               onChange={(e) => setName(e.target.value)}
-              className="w-full bg-background border border-border rounded-xl px-3 py-2 text-foreground focus:outline-none focus:ring-2 focus:ring-primary/40"
+              className="ip"
               placeholder="e.g. Sarah"
             />
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-1">
-              Referral Code
-            </label>
-            <div className="flex items-stretch rounded-xl border border-border bg-background overflow-hidden focus-within:ring-2 focus-within:ring-primary/40">
-              <span className="flex items-center px-3 bg-secondary border-r border-border">
-                <UserPlus className="w-4 h-4 text-muted-foreground" />
-              </span>
+            <label className="lbl">Referral code</label>
+            <div className="row g8">
+              <UserPlus className="h-4 w-4 mu" />
               <input
                 type="text"
                 value={code}
                 onChange={(e) =>
                   setCode(e.target.value.toUpperCase().replace(/[^A-Z0-9_-]/g, ""))
                 }
-                className="w-full bg-transparent px-3 py-2 text-foreground uppercase focus:outline-none font-mono"
+                className="ip"
+                style={{ fontFamily: "monospace", textTransform: "uppercase" }}
                 placeholder="SARAH25"
               />
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
-              Letters, numbers, dashes and underscores. Leave empty and we will
-              build one from the name.
+            <p className="mu sm mt4">
+              Letters, numbers, dashes and underscores. Leave empty and we will build one from the name.
             </p>
           </div>
 
           <div>
-            <label className="block text-sm font-medium text-muted-foreground mb-1">
-              Referral Link
-            </label>
-            <div className="flex items-stretch rounded-xl border border-border bg-background overflow-hidden">
-              <span className="flex items-center px-3 bg-secondary border-r border-border">
-                <Link2 className="w-4 h-4 text-muted-foreground" />
-              </span>
+            <label className="lbl">Referral link</label>
+            <div className="row g8">
+              <Link2 className="h-4 w-4 mu" />
               <input
                 readOnly
                 value={previewLink || "Loading event link..."}
-                className="w-full bg-transparent px-3 py-2 text-xs text-muted-foreground focus:outline-none"
+                className="ip"
+                style={{ fontSize: 12 }}
               />
               <button
                 type="button"
                 onClick={() => copyToClipboard(previewLink, "Referral link copied")}
                 disabled={!previewLink}
-                className="px-3 text-muted-foreground hover:text-foreground disabled:opacity-40"
+                className="ib o"
                 title="Copy referral link"
+                aria-label="Copy referral link"
               >
-                <Copy className="w-4 h-4" />
+                <Copy className="h-4 w-4" />
               </button>
             </div>
-            <p className="mt-1 text-xs text-muted-foreground">
+            <p className="mu sm mt4">
               Generated automatically once the referral code is created.
             </p>
           </div>
         </div>
 
-        <div className="mt-6 flex justify-end gap-3">
+        <div className="row g8 mt16" style={{ justifyContent: "flex-end" }}>
           <button
+            type="button"
             onClick={() => router.push(`/organizer/events/${id}/promotions/referrals`)}
             disabled={submitting}
-            className="px-4 py-2 text-muted-foreground hover:bg-secondary rounded-xl transition-colors text-sm font-medium"
+            className="bt w2 s"
           >
             Cancel
           </button>
           <button
+            type="button"
             onClick={handleCreate}
             disabled={submitting}
-            className="px-4 py-2 bg-primary text-primary-foreground rounded-xl text-sm font-medium hover:bg-primary/90 transition-colors disabled:opacity-50"
+            className="bt"
           >
-            {submitting ? "Creating..." : "Create"}
+            {submitting ? "Creating..." : "Create referral"}
           </button>
         </div>
       </div>

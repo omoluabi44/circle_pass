@@ -30,27 +30,30 @@ export default function CreateDiscountPage() {
   const isLocked = ["COMPLETED", "CANCELLED", "ARCHIVED"].includes(eventStatus.toUpperCase());
 
   return (
-    <div className="space-y-6">
-      <div className="flex items-start gap-3">
-        <Link
-          href={`/organizer/events/${id}/promotions/discounts`}
-          className="p-2 hover:bg-secondary rounded-lg text-muted-foreground transition-colors"
-          title="Back to discount codes"
-        >
-          <ArrowLeft className="w-5 h-5" />
-        </Link>
-        <div>
-          <h1 className="text-2xl font-bold text-foreground">Create Discount Code</h1>
-          <p className="text-sm text-muted-foreground">
-            Reduced ticket prices for this event only.
-          </p>
+    <div>
+      <div className="row sb wrap" style={{ marginBottom: 20 }}>
+        <div className="row" style={{ alignItems: "flex-start" }}>
+          <Link
+            href={`/organizer/events/${id}/promotions/discounts`}
+            className="ib o"
+            title="Back to discount codes"
+            aria-label="Back to discount codes"
+          >
+            <ArrowLeft className="h-[20px] w-[20px]" />
+          </Link>
+          <div>
+            <h1>Create discount code</h1>
+            <p className="mu mt4">
+              Reduced ticket prices for this event only.
+            </p>
+          </div>
         </div>
       </div>
 
       {loading ? (
-        <p className="text-muted-foreground">Loading ticket classes...</p>
+        <p className="mu">Loading ticket classes...</p>
       ) : isLocked ? (
-        <div className="bg-card border border-border rounded-2xl p-6 text-sm text-muted-foreground">
+        <div className="bx mu">
           This event has ended. Promo codes are locked.
         </div>
       ) : (
