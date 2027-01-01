@@ -213,8 +213,23 @@ class AdminOverviewView(APIView):
         upcoming_events_count = Event.objects.filter(
             status__in=['PUBLISHED', 'LIVE'], start_time__gt=now
         ).count()
-        events_awaiting_review = 0
-        
+        events_awaiting_review = Event.objects.filter(
+            status__in=['SUBMITTED', 'UNDER_REVIEW']
+        ).count()
+
+        # Real admin queues that power the Home action list and Needs a look.
+        from core.models import (
+            AmbassadorApplication, EventGalleryItem, OrganizerVerification, SupportTicket,
+        )
+        pending_verifications_count = OrganizerVerification.objects.exclude(
+            status__in=['Verified', 'Rejected', 'Unverified']
+        ).count()
+        pending_ambassadors_count = AmbassadorApplication.objects.filter(status='PENDING').count()
+        reported_gallery_count = EventGalleryItem.objects.filter(is_reported=True).count()
+        open_support_tickets_count = SupportTicket.objects.filter(
+            status__in=['OPEN', 'IN_PROGRESS']
+        ).count()
+
         pending_payouts_count = Payout.objects.filter(status__in=['Pending', 'PROCESSING']).count()
         failed_payouts_count = Payout.objects.filter(
             status__in=['Failed', 'FAILED'], admin_resolved=False
@@ -282,6 +297,10 @@ class AdminOverviewView(APIView):
             'live_events_count': live_events_count,
             'upcoming_events_count': upcoming_events_count,
             'events_awaiting_review': events_awaiting_review,
+            'pending_verifications_count': pending_verifications_count,
+            'pending_ambassadors_count': pending_ambassadors_count,
+            'reported_gallery_count': reported_gallery_count,
+            'open_support_tickets_count': open_support_tickets_count,
             'pending_payouts_count': pending_payouts_count,
             'failed_payouts_count': failed_payouts_count,
             'total_tickets_sold': total_tickets_sold,

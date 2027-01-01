@@ -223,3 +223,16 @@ Still to do in Step 5:
 - Added AmbassadorApplication model + migration `0076_ambassador_application`, public apply endpoint, authenticated ambassador dashboard endpoint, admin list/action endpoints, and audit logging.
 - Public `/ambassadors` form now submits to the backend (no longer mailto); new `/ambassador` page shows waiting/declined/approved states with link, copy, share, QR and honest empty organisers/history/withdrawals state; attendee dashboard shows an ambassador link when the account has a status.
 - Added `/admin/ambassadors` review page (Waiting/Approved/Declined tabs, approve/decline actions) and Admin sidebar links.
+
+### Step 6 ? Admin redesign (launch-1 admin areas)
+- Rebuilt the admin shell (`src/app/admin/AdminShell.tsx`) in the design: `.dash` / `.side.s6` sidebar with real grouped links, logo, role switcher, account, theme toggle and sign-out; phone top bar, drawer and bottom navigation; admin page search (`Ctrl/Cmd+K`); real notification badge from `/api/admin/overview/`. Removed the old dead `Admin Team` link and hardcoded Events badge.
+- Enforced server-side admin access in `src/app/admin/layout.tsx`.
+- Rebuilt Admin Home in the design using only real overview data: metric strip (event page visits, registered people, published/live events, tickets, checked in, check-in rate), real ?Action needed? links, Today metrics, last withdrawals and event visits/sales. Removed `PlatformRevenueCard` and all CirclePass fees/earnings from Home; fees now remain only in Reports.
+- Added `/admin/needs-a-look` with real queues only: organiser verification/badge requests, pending ambassador applications, reported gallery photos, failed/pending/processing withdrawal issues and open support tickets, with filter pills, counts, honest empty states and links to the management pages.
+- Added `/admin/admin-team` backed by `/api/admin/admins/` and `/api/admin/admins/<pk>/`: list admins with roles, change role, suspend/reactivate, remove access, add a person; handles Super-admin-only 403 honestly.
+- Extended `/api/admin/overview/` with real queue counts (`pending_verifications_count`, `pending_ambassadors_count`, `reported_gallery_count`, `open_support_tickets_count`) and made `events_awaiting_review` count real `SUBMITTED`/`UNDER_REVIEW` events instead of a hardcoded 0.
+- Reskinned existing admin pages in place through design-scoped `.adm-main` table/card/form/button styles (users/organisers, events, orders, tickets, payouts, transactions, reports, promoters, support, gallery, newsletter, analytics, audit, passcontrol, settings, event/organiser/verification detail) while preserving their existing API logic and routes.
+- Updated `/admin/settings` gateway card to Paystack only, removing Nomba copy and the inactive gateway switch; Settings keeps real fees/limits/contacts, categories and admin management.
+- Did not fake later-step or missing-backend admin features (payment disputes, flagged votes, held money, refund disputes, voting/conferences/communities/Circle Match/Circle Score/Circle AI, feature switches) ? they remain absent/honest.
+- Verified `npx tsc --noEmit`, `npm run build` and backend `manage.py check` (0 issues).
+
