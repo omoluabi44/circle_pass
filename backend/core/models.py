@@ -643,6 +643,18 @@ class PlatformSetting(models.Model):
         default=False,
         help_text='When on, public Voting pages are open and /coming-soon sends people to Voting.',
     )
+    conferences_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, public conference programme, attendee and live features are open.',
+    )
+    communities_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, public community pages and joining are open.',
+    )
+    recurring_events_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, public recurring series pages are open.',
+    )
     fee_percent = models.IntegerField(default=5)
     max_tickets_per_order = models.IntegerField(default=10)
     support_email = models.EmailField(default='info@thecirclepass.com')
@@ -2102,3 +2114,327 @@ class VotingVoteAdjustment(models.Model):
 
     class Meta:
         ordering = ['-created_at']
+
+# ==========================================
+# CONFERENCES, COMMUNITIES & RECURRING EVENTS (Step 8)
+# ==========================================
+class EventSeries(models.Model):
+    STATUS_CHOICES = (('ACTIVE', 'Active'), ('ARCHIVED', 'Archived'))
+    organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='event_series')
+    title = models.CharField(max_length=180)
+    slug = models.SlugField(max_length=210, unique=True, blank=True)
+    description = models.TextField(blank=True, default='')
+    cover_image = models.URLField(max_length=600, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.title
+
+
+class EventSeriesItem(models.Model):
+    series = models.ForeignKey(EventSeries, on_delete=models.CASCADE, related_name='items')
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='series_item')
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', 'event__start_time', 'id']
+
+
+class Community(models.Model):
+    STATUS_CHOICES = (
+        ('ACTIVE', 'Open'),
+        ('REPORTED', 'Reported'),
+        ('HIDDEN', 'Hidden'),
+        ('CLOSED', 'Closed'),
+    )
+    organizer = models.ForeignKey(OrganizerProfile, on_delete=models.CASCADE, related_name='communities')
+    name = models.CharField(max_length=180)
+    slug = models.SlugField(max_length=210, unique=True, blank=True)
+    description = models.TextField(blank=True, default='')
+    cover_image = models.URLField(max_length=600, blank=True, default='')
+    city = models.CharField(max_length=100, blank=True, default='')
+    state = models.CharField(max_length=100, blank=True, default='')
+    venue_name = models.CharField(max_length=255, blank=True, default='')
+    status = models.CharField(max_length=20, choices=STATUS_CHOICES, default='ACTIVE')
+    report_reason = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def __str__(self):
+        return self.name
+
+
+class CommunityEvent(models.Model):
+    community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name='events')
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='community_link')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['event__start_time', 'id']
+
+
+class CommunityMember(models.Model):
+    STATUS_CHOICES = (('ACTIVE', 'Active'), ('LEFT', 'Left'))
+    community = models.ForeignKey(Community, on_delete=models.CASCADE, related_name='members')
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='community_memberships')
+    name = models.CharField(max_length=180, blank=True, default='')
+    email = models.EmailField()
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='ACTIVE')
+    joined_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('community', 'email')]
+        ordering = ['-joined_at']
+
+    def __str__(self):
+        return f'{self.email} - {self.community.name}'
+
+
+class ConferenceProfile(models.Model):
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='conference')
+    programme_published = models.BooleanField(default=False)
+    student_application_enabled = models.BooleanField(default=False)
+    student_ticket_type = models.ForeignKey(
+        TicketType, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+    about_extra = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Conference - {self.event.title}'
+
+
+class ConferenceDay(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='conference_days')
+    date = models.DateField()
+    label = models.CharField(max_length=120, blank=True, default='')
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['date', 'sort_order', 'id']
+
+    def __str__(self):
+        return f'{self.event.title} - {self.date}'
+
+
+class ConferenceRoom(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='conference_rooms')
+    name = models.CharField(max_length=120)
+    capacity = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'name', 'id']
+
+    def __str__(self):
+        return f'{self.event.title} - {self.name}'
+
+
+class ConferenceSpeaker(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='conference_speakers')
+    name = models.CharField(max_length=180)
+    role = models.CharField(max_length=180, blank=True, default='')
+    company = models.CharField(max_length=180, blank=True, default='')
+    bio = models.TextField(blank=True, default='')
+    photo_url = models.URLField(max_length=600, blank=True, default='')
+    slides_url = models.URLField(max_length=600, blank=True, default='')
+    slides_public = models.BooleanField(default=True)
+    email = models.EmailField(blank=True, default='')
+    private_token = models.CharField(max_length=64, unique=True)
+    sort_order = models.PositiveIntegerField(default=0)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['sort_order', 'name', 'id']
+
+    def __str__(self):
+        return f'{self.name} - {self.event.title}'
+
+
+class ConferenceSession(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='conference_sessions')
+    day = models.ForeignKey(ConferenceDay, null=True, blank=True, on_delete=models.SET_NULL, related_name='sessions')
+    title = models.CharField(max_length=220)
+    description = models.TextField(blank=True, default='')
+    start_time = models.DateTimeField()
+    end_time = models.DateTimeField()
+    room = models.ForeignKey(ConferenceRoom, null=True, blank=True, on_delete=models.SET_NULL, related_name='sessions')
+    capacity = models.PositiveIntegerField(default=0)
+    is_workshop = models.BooleanField(default=False)
+    sort_order = models.PositiveIntegerField(default=0)
+    speakers = models.ManyToManyField(ConferenceSpeaker, blank=True, related_name='sessions')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['start_time', 'sort_order', 'id']
+
+    def __str__(self):
+        return f'{self.title} - {self.event.title}'
+
+
+class ConferenceSponsor(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='conference_sponsors')
+    name = models.CharField(max_length=180)
+    logo_url = models.URLField(max_length=600, blank=True, default='')
+    level = models.CharField(max_length=60, blank=True, default='Partner')
+    tagline = models.CharField(max_length=255, blank=True, default='')
+    link_url = models.URLField(max_length=600, blank=True, default='')
+    sort_order = models.PositiveIntegerField(default=0)
+    views_count = models.PositiveIntegerField(default=0)
+    leads_count = models.PositiveIntegerField(default=0)
+    is_visible = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+
+    def __str__(self):
+        return f'{self.name} - {self.event.title}'
+
+
+class ConferenceSponsorLead(models.Model):
+    sponsor = models.ForeignKey(ConferenceSponsor, on_delete=models.CASCADE, related_name='leads')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='sponsor_leads')
+    name = models.CharField(max_length=180)
+    email = models.EmailField()
+    phone = models.CharField(max_length=40, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ConferenceTicketApplication(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Waiting'),
+        ('APPROVED', 'Approved'),
+        ('REJECTED', 'Declined'),
+    )
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='conference_applications')
+    ticket_type = models.ForeignKey(TicketType, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    name = models.CharField(max_length=180)
+    email = models.EmailField()
+    student_id = models.CharField(max_length=120, blank=True, default='')
+    note = models.TextField(blank=True, default='')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='PENDING')
+    private_token = models.CharField(max_length=64, unique=True)
+    invitation = models.ForeignKey(
+        PrivateInvitation, null=True, blank=True, on_delete=models.SET_NULL, related_name='+'
+    )
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+    reviewed_by = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.SET_NULL, related_name='reviewed_conference_applications'
+    )
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ConferenceSessionPlan(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='session_plans')
+    session = models.ForeignKey(ConferenceSession, on_delete=models.CASCADE, related_name='plans')
+    attendee_key = models.CharField(max_length=80)
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='conference_plans')
+    name = models.CharField(max_length=180, blank=True, default='')
+    email = models.EmailField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('session', 'attendee_key')]
+        ordering = ['session__start_time', 'id']
+
+
+class ConferenceSessionQuestion(models.Model):
+    STATUS_CHOICES = (('OPEN', 'Open'), ('ANSWERED', 'Answered'), ('HIDDEN', 'Hidden'))
+    session = models.ForeignKey(ConferenceSession, on_delete=models.CASCADE, related_name='questions')
+    user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='conference_questions')
+    attendee_key = models.CharField(max_length=80)
+    name = models.CharField(max_length=120, blank=True, default='')
+    body = models.CharField(max_length=400)
+    votes_count = models.PositiveIntegerField(default=0)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='OPEN')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['-votes_count', '-created_at', 'id']
+
+
+class ConferenceQuestionVote(models.Model):
+    question = models.ForeignKey(ConferenceSessionQuestion, on_delete=models.CASCADE, related_name='votes')
+    voter_key = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('question', 'voter_key')]
+
+
+class ConferencePoll(models.Model):
+    session = models.ForeignKey(ConferenceSession, on_delete=models.CASCADE, related_name='polls')
+    question = models.CharField(max_length=255)
+    is_active = models.BooleanField(default=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    closed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class ConferencePollOption(models.Model):
+    poll = models.ForeignKey(ConferencePoll, on_delete=models.CASCADE, related_name='options')
+    text = models.CharField(max_length=180)
+    votes_count = models.PositiveIntegerField(default=0)
+    sort_order = models.PositiveIntegerField(default=0)
+
+    class Meta:
+        ordering = ['sort_order', 'id']
+
+
+class ConferencePollVote(models.Model):
+    poll = models.ForeignKey(ConferencePoll, on_delete=models.CASCADE, related_name='votes')
+    option = models.ForeignKey(ConferencePollOption, null=True, blank=True, on_delete=models.SET_NULL, related_name='votes')
+    voter_key = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('poll', 'voter_key')]
+
+
+class ConferenceSessionRating(models.Model):
+    session = models.ForeignKey(ConferenceSession, on_delete=models.CASCADE, related_name='ratings')
+    attendee_key = models.CharField(max_length=80)
+    rating = models.PositiveSmallIntegerField(default=0)
+    comment = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('session', 'attendee_key')]
+
+
+class ConferenceLiveState(models.Model):
+    MODE_CHOICES = (
+        ('NOW_NEXT', 'Now & next'),
+        ('QUESTION', 'Question'),
+        ('POLL', 'Poll'),
+        ('MESSAGE', 'Message'),
+        ('NAME', 'Name only'),
+    )
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='conference_live')
+    mode = models.CharField(max_length=20, choices=MODE_CHOICES, default='NOW_NEXT')
+    session = models.ForeignKey(ConferenceSession, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    question = models.ForeignKey(ConferenceSessionQuestion, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    poll = models.ForeignKey(ConferencePoll, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    message_text = models.CharField(max_length=400, blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)

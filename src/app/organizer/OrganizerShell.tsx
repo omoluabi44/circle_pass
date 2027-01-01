@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, CalendarDays, Wallet, ScanLine, Users, Inbox,
-  BarChart3, Settings, LifeBuoy, Menu, X, LogOut, Megaphone, Plus, UserCircle, Vote,
+  BarChart3, Settings, LifeBuoy, Menu, X, LogOut, Megaphone, Plus, UserCircle, Vote, Repeat,
 } from "lucide-react";
 import { signOut, useSession } from "@/context/AuthContext";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
@@ -53,6 +53,7 @@ export default function OrganizerLayout({ children }: { children: React.ReactNod
         { name: "Home", href: "/organizer", icon: LayoutDashboard },
         { name: "Events", href: "/organizer/events", icon: CalendarDays },
         { name: "Voting", href: "/organizer/voting", icon: Vote },
+        { name: "Communities", href: "/organizer/communities", icon: Repeat },
         { name: "Marketing", href: "/organizer/marketing", icon: Megaphone },
         { name: "Wallet", href: "/organizer/wallet", icon: Wallet },
       ];

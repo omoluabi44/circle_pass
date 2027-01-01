@@ -8,7 +8,7 @@ import {
   Mail, Image as ImageIcon, HeartHandshake, Ticket, Banknote, CreditCard,
   TrendingUp, FileText, ScanLine, BarChart3, Settings, ShieldCheck, Bell,
   Menu, X, LogOut, Search, Home, MoreHorizontal, RefreshCw, AlertCircle,
-  ChevronRight, Vote,
+  ChevronRight, Vote, SlidersHorizontal,
 } from "lucide-react";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -38,6 +38,8 @@ const SECTIONS: NavSection[] = [
     items: [
       { name: "Events", href: "/admin/events", icon: CalendarDays, hint: "Review, hide, transfer and edit events" },
       { name: "Voting", href: "/admin/voting", icon: Vote, hint: "Contests, nominations, votes and the voting switch" },
+      { name: "Conferences", href: "/admin/conferences", icon: CalendarDays, hint: "Conference programmes, speakers, sponsors and the day" },
+      { name: "Communities", href: "/admin/communities", icon: Users, hint: "Clubs and groups that meet again and again" },
       { name: "People", href: "/admin/users", icon: Users, match: ["/admin/users", "/admin/organizers", "/admin/verifications"], hint: "Accounts, roles and verification" },
       { name: "Messages", href: "/admin/support", icon: MessageSquare, hint: "Support tickets" },
       { name: "Newsletter", href: "/admin/newsletter", icon: Mail, hint: "Subscribers and campaigns" },
@@ -62,6 +64,7 @@ const SECTIONS: NavSection[] = [
       { name: "Scanner", href: "/admin/passcontrol", icon: ScanLine, hint: "PassControl for any event" },
       { name: "Analytics", href: "/admin/analytics", icon: BarChart3, hint: "Visits, tickets and sales" },
       { name: "Activity log", href: "/admin/audit", icon: Activity, hint: "Every admin and organiser action" },
+      { name: "What is switched on", href: "/admin/switched-on", icon: SlidersHorizontal, hint: "Turn new parts on or off for the live site" },
       { name: "Settings", href: "/admin/settings", icon: Settings, hint: "Fees, limits, contacts, categories and gateway" },
       { name: "Admin team", href: "/admin/admin-team", icon: ShieldCheck, hint: "Who can do what" },
     ],
