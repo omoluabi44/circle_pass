@@ -11,6 +11,7 @@ const SWITCHES = [
   { key: "recurring_events_enabled", title: "Recurring events", text: "Public one-link series pages that list every date for a recurring event." },
   { key: "circle_match_enabled", title: "Circle Match", text: "Ticket holders meeting each other at events: join, connect, chat, agree a meeting and find each other on the day. Organisers also need it switched on for their event." },
   { key: "circle_score_enabled", title: "Circle Score", text: "Loyalty points and levels for attending events, rating, gallery, votes and meeting people, shown in My Circle." },
+  { key: "circle_ai_enabled", title: "Circle AI", text: "Public Circle AI and organiser Circle AI: ask about events, tickets, sales and prepare changes with approval before anything is sent or published." },
 ];
 
 export default function AdminSwitchedOnPage() {
@@ -85,6 +86,11 @@ export default function AdminSwitchedOnPage() {
                       <span className={`v7-tag ${on ? "ok" : ""}`}>{on ? "On" : "Off"}</span>
                     </div>
                     <p className="v7-small v7-mu" style={{ marginTop: 4 }}>{s.text}</p>
+                    {s.key === "circle_ai_enabled" && !flags.circle_ai_key_ready && (
+                      <div className="v7-err" style={{ marginTop: 8 }} role="status">
+                        The AI model key is not set up on the server yet. Circle AI stays hidden from people until the key is added, even if this switch is on.
+                      </div>
+                    )}
                   </div>
                   <button type="button" className={`bt ${on ? "w2 v7-danger" : ""}`} disabled={busy === s.key} onClick={() => toggle(s.key)}>
                     {busy === s.key ? "Saving…" : on ? "Switch off" : "Switch on"}

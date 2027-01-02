@@ -2029,6 +2029,8 @@ class AdminFeaturesView(APIView):
             'recurring_events_enabled': bool(setting.recurring_events_enabled),
             'circle_match_enabled': bool(setting.circle_match_enabled),
             'circle_score_enabled': bool(setting.circle_score_enabled),
+            'circle_ai_enabled': bool(setting.circle_ai_enabled),
+            'circle_ai_key_ready': bool(__import__('core.utils.circle_ai', fromlist=['ai_available']).ai_available()),
             'updated_at': setting.updated_at,
         })
 
@@ -2037,7 +2039,7 @@ class AdminFeaturesView(APIView):
             return Response({'detail': 'Only Super admins can change feature switches.'}, status=403)
         from core.models import PlatformSetting
         setting = PlatformSetting.get_solo()
-        fields = ('voting_enabled', 'conferences_enabled', 'communities_enabled', 'recurring_events_enabled', 'circle_match_enabled', 'circle_score_enabled')
+        fields = ('voting_enabled', 'conferences_enabled', 'communities_enabled', 'recurring_events_enabled', 'circle_match_enabled', 'circle_score_enabled', 'circle_ai_enabled')
         before = {f: bool(getattr(setting, f)) for f in fields}
         if not any(f in request.data for f in fields):
             return Response({'detail': 'Send at least one feature switch.'}, status=400)
@@ -2050,7 +2052,11 @@ class AdminFeaturesView(APIView):
         log_audit(request.user, action='settings.features', entity_type='PlatformSetting',
                   entity_id=setting.pk, summary='Updated feature switches', before=before,
                   after=after, request=request)
-        return Response({**after, 'updated_at': setting.updated_at})
+        return Response({
+            **after,
+            'circle_ai_key_ready': bool(__import__('core.utils.circle_ai', fromlist=['ai_available']).ai_available()),
+            'updated_at': setting.updated_at,
+        })
 
 
 class AdminConferenceListView(APIView):

@@ -663,6 +663,10 @@ class PlatformSetting(models.Model):
         default=False,
         help_text='When on, Circle Score points, levels and rewards are shown.',
     )
+    circle_ai_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, Circle AI is available to attendees and organisers.',
+    )
     fee_percent = models.IntegerField(default=5)
     max_tickets_per_order = models.IntegerField(default=10)
     support_email = models.EmailField(default='info@thecirclepass.com')
@@ -2695,4 +2699,94 @@ class CircleScoreEventRating(models.Model):
     class Meta:
         unique_together = [('event', 'user')]
         ordering = ['-created_at']
+
+
+# ==========================================
+# CIRCLE AI (Step 10)
+# ==========================================
+class CircleAIConversation(models.Model):
+    CONTEXT_CHOICES = (
+        ('PUBLIC', 'Public'),
+        ('ORGANISER', 'Organiser'),
+    )
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.CASCADE,
+        related_name='circle_ai_conversations',
+    )
+    session_key = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    context = models.CharField(max_length=16, choices=CONTEXT_CHOICES, default='PUBLIC')
+    event = models.ForeignKey(
+        Event, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='circle_ai_conversations',
+    )
+    title = models.CharField(max_length=180, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['-updated_at', '-id']
+
+    def __str__(self):
+        return f'Circle AI chat #{self.pk} ({self.context})'
+
+
+class CircleAIMessage(models.Model):
+    ROLE_CHOICES = (
+        ('USER', 'User'),
+        ('ASSISTANT', 'Assistant'),
+    )
+    conversation = models.ForeignKey(
+        CircleAIConversation, on_delete=models.CASCADE, related_name='messages'
+    )
+    role = models.CharField(max_length=10, choices=ROLE_CHOICES)
+    content = models.TextField(blank=True, default='')
+    cards = models.JSONField(default=list, blank=True)
+    attachment_name = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.role} message #{self.pk}'
+
+
+class CircleAIAction(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Waiting for approval'),
+        ('APPROVED', 'Done'),
+        ('REJECTED', 'Cancelled'),
+        ('FAILED', 'Failed'),
+    )
+    conversation = models.ForeignKey(
+        CircleAIConversation, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='actions',
+    )
+    user = models.ForeignKey(
+        User, null=True, blank=True, on_delete=models.CASCADE,
+        related_name='circle_ai_actions',
+    )
+    session_key = models.CharField(max_length=64, blank=True, default='', db_index=True)
+    context = models.CharField(max_length=16, default='PUBLIC')
+    event = models.ForeignKey(
+        Event, null=True, blank=True, on_delete=models.SET_NULL,
+        related_name='circle_ai_actions',
+    )
+    tool = models.CharField(max_length=80)
+    group = models.CharField(max_length=20, blank=True, default='')
+    title = models.CharField(max_length=255)
+    summary = models.TextField(blank=True, default='')
+    payload = models.JSONField(default=dict, blank=True)
+    editable = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='PENDING')
+    result = models.JSONField(default=dict, blank=True)
+    error = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+    def __str__(self):
+        return f'{self.tool} ({self.status})'
 

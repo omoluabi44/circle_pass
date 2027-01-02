@@ -29,6 +29,10 @@ from .views_voting import (
     AdminVotingActionView, AdminVotingExportView, AdminVotingSettingsView,
 )
 from .views_wallet import OrganizerWalletView, WalletTransactionListView
+from .views_ai import (
+    AIConfigView, AIChatListView, AIChatDetailView, AIChatMessageView,
+    AIActionApproveView, AIActionRejectView, AIActionListView, AIAdminConfigView,
+)
 from .views_match import (
     AdminMatchEventToggleView, AdminMatchReportActionView, AdminMatchView,
     AdminScoreEntryActionView, AdminScoreView, MatchConfigView,
@@ -571,6 +575,16 @@ urlpatterns = [
     path('admin/match/events/<int:event_id>/toggle/', AdminMatchEventToggleView.as_view(), name='admin_match_event_toggle'),
     path('admin/score/', AdminScoreView.as_view(), name='admin_score'),
     path('admin/score/entries/<int:pk>/action/', AdminScoreEntryActionView.as_view(), name='admin_score_entry_action'),
+
+    # Circle AI (Step 10)
+    path('ai/config/', AIConfigView.as_view(), name='ai_config'),
+    path('ai/chats/', AIChatListView.as_view(), name='ai_chats'),
+    path('ai/chats/<int:pk>/', AIChatDetailView.as_view(), name='ai_chat_detail'),
+    path('ai/chats/<int:pk>/messages/', AIChatMessageView.as_view(), name='ai_chat_messages'),
+    path('ai/actions/', AIActionListView.as_view(), name='ai_actions'),
+    path('ai/actions/<int:pk>/approve/', AIActionApproveView.as_view(), name='ai_action_approve'),
+    path('ai/actions/<int:pk>/reject/', AIActionRejectView.as_view(), name='ai_action_reject'),
+    path('ai/admin/config/', AIAdminConfigView.as_view(), name='ai_admin_config'),
 
     # Content/Blog (stubs)
     path('blog/', StubView.as_view(), name='blog_list'),

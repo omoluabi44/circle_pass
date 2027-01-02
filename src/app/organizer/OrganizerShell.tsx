@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   LayoutDashboard, CalendarDays, Wallet, ScanLine, Users, Inbox,
-  BarChart3, Settings, LifeBuoy, Menu, X, LogOut, Megaphone, Plus, UserCircle, Vote, Repeat,
+  BarChart3, Settings, LifeBuoy, Menu, X, LogOut, Megaphone, Plus, UserCircle, Vote, Repeat, Sparkles,
 } from "lucide-react";
 import { signOut, useSession } from "@/context/AuthContext";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
@@ -13,6 +13,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { Logo } from "@/components/ui/Logo";
 import OrganizerOnboardingGate from "./OrganizerOnboardingGate";
 import { API_URL } from "@/lib/api/config";
+import { aiApi } from "@/lib/ai";
 
 export default function OrganizerLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -20,7 +21,19 @@ export default function OrganizerLayout({ children }: { children: React.ReactNod
   const { data: session } = useSession();
   const [hasStaffAccess, setHasStaffAccess] = useState(false);
   const [scannerOnly, setScannerOnly] = useState(false);
+  const [aiReady, setAiReady] = useState(false);
   const router = useRouter();
+
+  useEffect(() => {
+    const token = (session as any)?.accessToken as string | undefined;
+    if (!token) { setAiReady(false); return; }
+    let cancelled = false;
+    aiApi("/ai/config/", {}, token).then((res) => {
+      if (cancelled) return;
+      setAiReady(Boolean(res.ok && res.data?.ready && res.data?.can_organiser));
+    });
+    return () => { cancelled = true; };
+  }, [session?.accessToken]);
 
   useEffect(() => {
     if (session) {
@@ -56,6 +69,7 @@ export default function OrganizerLayout({ children }: { children: React.ReactNod
         { name: "Communities", href: "/organizer/communities", icon: Repeat },
         { name: "Marketing", href: "/organizer/marketing", icon: Megaphone },
         { name: "Wallet", href: "/organizer/wallet", icon: Wallet },
+        ...(aiReady ? [{ name: "Circle AI", href: "/organizer/ai", icon: Sparkles }] : []),
       ];
   const toolNav = scannerOnly
     ? []
