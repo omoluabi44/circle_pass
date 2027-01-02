@@ -21,7 +21,7 @@ export function VotingClient() {
   useEffect(() => {
     let on = true;
     (async () => {
-      const res = await votingApi("/voting/config/");
+      const res = await votingApi("/voting/config/", { cache: "no-store" });
       if (!on) return;
       setEnabled(Boolean(res.ok && res.data?.enabled));
       setConfigLoading(false);

@@ -18,7 +18,7 @@ export function NomineeClient({ id }: { id: string }) {
   useEffect(() => {
     setOrigin(window.location.origin);
     (async () => {
-      const res = await votingApi("/voting/config/");
+      const res = await votingApi("/voting/config/", { cache: "no-store" });
       setEnabled(Boolean(res.ok && res.data?.enabled));
       setConfigLoading(false);
     })();

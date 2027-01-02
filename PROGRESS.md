@@ -271,3 +271,6 @@ Still to do in Step 5:
 - Added scoped styles in `src/app/match.css` under `.cp-public` with dark-mode overrides.
 - Honest limits: meeting reminder emails and external push/WhatsApp notifications are not faked; both find-each-other phones must be online with location allowed; Circle Match and Circle Score stay closed to the public until a Super admin switches them on (and Circle Match also needs the organiser to switch it on for their event).
 - Verified `npx tsc --noEmit`, `npm run build` (all match/score/admin/organizer routes compile) and backend `manage.py check` (0 issues).
+
+### Step 7 follow-up ? Voting config cache fix
+- Voting public pages now request `/api/voting/config/` with `cache: "no-store"` so a browser does not keep showing the old coming-soon page after Voting is switched on in admin.

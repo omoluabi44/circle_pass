@@ -33,7 +33,7 @@ export function NominateClient({ slug }: { slug: string }) {
 
   useEffect(() => {
     (async () => {
-      const res = await votingApi("/voting/config/");
+      const res = await votingApi("/voting/config/", { cache: "no-store" });
       setEnabled(Boolean(res.ok && res.data?.enabled));
       setConfigLoading(false);
     })();
