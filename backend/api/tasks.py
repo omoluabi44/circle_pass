@@ -1211,3 +1211,40 @@ def send_voting_reminders():
         except Exception:
             continue
     return sent
+
+
+@shared_task
+def send_match_meeting_reminders():
+    """Send a 15-minute reminder once for agreed Circle Match meetings."""
+    from datetime import timedelta
+    from django.utils import timezone
+    from core.models import CircleMatchMeeting
+    from core.utils.notifications import _send_and_log_email
+
+    now = timezone.now()
+    due = CircleMatchMeeting.objects.select_related(
+        'event', 'connection__requester', 'connection__recipient'
+    ).filter(
+        status='ACCEPTED',
+        reminder_sent_at__isnull=True,
+        start_time__gt=now,
+        start_time__lte=now + timedelta(minutes=16),
+    )
+    sent = 0
+    for meeting in due[:100]:
+        conn = meeting.connection
+        recipients = [u.email for u in (conn.requester, conn.recipient) if u and u.email]
+        if not recipients:
+            continue
+        try:
+            _send_and_log_email(
+                f'Meet in 15 minutes at {meeting.event.title}',
+                f'Your Circle Match meeting is at {meeting.place}. Open Circle Match to find each other.',
+                recipients,
+            )
+            meeting.reminder_sent_at = timezone.now()
+            meeting.save(update_fields=['reminder_sent_at'])
+            sent += 1
+        except Exception:
+            continue
+    return sent

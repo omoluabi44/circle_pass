@@ -36,10 +36,10 @@ from .views_match import (
     MatchEventStatusView, MatchFindMetView, MatchFindPingView,
     MatchFindRingView, MatchFindStartView, MatchFindStateView, MatchFindStopView,
     MatchJoinView, MatchMeetingActionView, MatchMeetingListCreateView,
-    MatchMessagesView, MatchMetCodeView, MatchMetView, MatchPeopleView,
-    MatchProfileView, MatchReportBlockView, MatchRequestsView,
-    MatchWhatsAppShareView, OrganizerEventMatchView, ScoreEventRateView,
-    ScoreMeView, ScoreReferralView,
+    MatchMessagesView, MatchMetCodeView, MatchMetView, MatchMyPeopleView,
+    MatchPeopleView, MatchProfileView, MatchReportBlockView, MatchRequestsView,
+    MatchSkipView, MatchWhatsAppShareView, OrganizerEventMatchView,
+    OrganizerEventRewardsView, ScoreEventRateView, ScoreMeView, ScoreReferralView,
 )
 from .views_conference import (
     AdminCommunityActionView, AdminCommunityExportView, AdminCommunityListView,
@@ -538,7 +538,9 @@ urlpatterns = [
     path('match/events/<str:slug>/status/', MatchEventStatusView.as_view(), name='match_event_status'),
     path('match/events/<str:slug>/join/', MatchJoinView.as_view(), name='match_join'),
     path('match/events/<str:slug>/profile/', MatchProfileView.as_view(), name='match_profile'),
+    path('match/people/', MatchMyPeopleView.as_view(), name='match_my_people'),
     path('match/events/<str:slug>/people/', MatchPeopleView.as_view(), name='match_people'),
+    path('match/events/<str:slug>/skip/', MatchSkipView.as_view(), name='match_skip'),
     path('match/events/<str:slug>/requests/', MatchRequestsView.as_view(), name='match_requests'),
     path('match/events/<str:slug>/connect/', MatchConnectView.as_view(), name='match_connect'),
     path('match/events/<str:slug>/connected/', MatchConnectedView.as_view(), name='match_connected'),
@@ -562,6 +564,7 @@ urlpatterns = [
     path('score/referrals/', ScoreReferralView.as_view(), name='score_referrals'),
 
     path('organizer/events/<int:event_id>/match/', OrganizerEventMatchView.as_view(), name='organizer_event_match'),
+    path('organizer/events/<int:event_id>/score-rewards/', OrganizerEventRewardsView.as_view(), name='organizer_event_rewards'),
 
     path('admin/match/', AdminMatchView.as_view(), name='admin_match'),
     path('admin/match/reports/<int:pk>/action/', AdminMatchReportActionView.as_view(), name='admin_match_report_action'),

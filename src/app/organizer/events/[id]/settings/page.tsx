@@ -145,6 +145,11 @@ export default function SettingsPage() {
   const [customFields, setCustomFields] = useState<CustomField[]>([]);
   const [fieldsLoading, setFieldsLoading] = useState(true);
 
+  // Circle Score rewards
+  const [rewards, setRewards] = useState({ regular_reward: "", insider_reward: "", icon_reward: "" });
+  const [rewardsLoading, setRewardsLoading] = useState(true);
+  const [rewardsSaving, setRewardsSaving] = useState(false);
+
   // ── Fetch ──────────────────────────────────────────────────────────────────
 
   useEffect(() => {
@@ -187,6 +192,54 @@ export default function SettingsPage() {
   useEffect(() => {
     fetchCustomFields();
   }, [fetchCustomFields]);
+
+  useEffect(() => {
+    async function loadRewards() {
+      if (!session?.accessToken || !id || id === 'undefined') { setRewardsLoading(false); return; }
+      try {
+        const res = await fetch(`${API_URL}/organizer/events/${id}/score-rewards/`, {
+          headers: { Authorization: `Bearer ${session.accessToken}` },
+        });
+        if (res.ok) {
+          const data = await res.json();
+          setRewards({
+            regular_reward: data.regular_reward || "",
+            insider_reward: data.insider_reward || "",
+            icon_reward: data.icon_reward || "",
+          });
+        }
+      } catch {
+        // keep empty rewards form; save still works
+      } finally {
+        setRewardsLoading(false);
+      }
+    }
+    loadRewards();
+  }, [id, session?.accessToken]);
+
+  const saveRewards = async () => {
+    if (!session?.accessToken) return;
+    setRewardsSaving(true);
+    try {
+      const res = await fetch(`${API_URL}/organizer/events/${id}/score-rewards/`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json", Authorization: `Bearer ${session.accessToken}` },
+        body: JSON.stringify(rewards),
+      });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(data.detail || "Could not save Circle Score rewards.");
+      setRewards({
+        regular_reward: data.regular_reward || "",
+        insider_reward: data.insider_reward || "",
+        icon_reward: data.icon_reward || "",
+      });
+      toast.success("Circle Score rewards saved.");
+    } catch (err: any) {
+      toast.error(err.message || "Could not save Circle Score rewards.");
+    } finally {
+      setRewardsSaving(false);
+    }
+  };
 
   // ── Handlers ───────────────────────────────────────────────────────────────
 
@@ -461,6 +514,54 @@ export default function SettingsPage() {
               <option value="CANCELLED">Cancelled</option>
             </select>
           </div>
+        </div>
+
+        {/* Circle Score rewards */}
+        <div id="circle-score-rewards" className="bg-card border border-border rounded-2xl p-6 shadow-sm">
+          <h2 className="text-lg font-semibold text-foreground mb-1">Circle Score rewards</h2>
+          <p className="text-sm text-muted-foreground mb-4">
+            What loyal attendees get at this event. Attendees at each level see this on their ticket &amp; Circle Score.
+          </p>
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Regular</label>
+              <textarea
+                value={rewards.regular_reward}
+                onChange={(e) => setRewards({ ...rewards, regular_reward: e.target.value })}
+                placeholder="e.g. A welcome badge at the door"
+                disabled={rewardsLoading || rewardsSaving}
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-foreground min-h-[80px]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Insider</label>
+              <textarea
+                value={rewards.insider_reward}
+                onChange={(e) => setRewards({ ...rewards, insider_reward: e.target.value })}
+                placeholder="e.g. Early entry & a free drink"
+                disabled={rewardsLoading || rewardsSaving}
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-foreground min-h-[80px]"
+              />
+            </div>
+            <div>
+              <label className="block text-sm font-medium text-muted-foreground mb-1">Icon</label>
+              <textarea
+                value={rewards.icon_reward}
+                onChange={(e) => setRewards({ ...rewards, icon_reward: e.target.value })}
+                placeholder="e.g. Front row seat & a gift bag"
+                disabled={rewardsLoading || rewardsSaving}
+                className="w-full bg-background border border-border rounded-xl px-4 py-3 text-foreground min-h-[80px]"
+              />
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={saveRewards}
+            disabled={rewardsLoading || rewardsSaving}
+            className="bt mt16"
+          >
+            {rewardsSaving ? "Saving…" : "Save rewards"}
+          </button>
         </div>
 
         {/* Danger Zone */}

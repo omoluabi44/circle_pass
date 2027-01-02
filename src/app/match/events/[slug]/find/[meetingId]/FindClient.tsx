@@ -37,6 +37,7 @@ export function FindClient({ slug, meetingId }: { slug: string; meetingId: strin
   const lastRef = useRef<any>(null);
   const timersRef = useRef<any[]>([]);
   const startedRef = useRef(false);
+  const turnHandlerRef = useRef<((e: any) => void) | null>(null);
 
   const ping = useCallback(async (loc: any) => {
     if (!token) return null;
@@ -64,6 +65,11 @@ export function FindClient({ slug, meetingId }: { slug: string; meetingId: strin
     watchRef.current = null;
     timersRef.current.forEach((t) => clearInterval(t));
     timersRef.current = [];
+    if (turnHandlerRef.current) {
+      window.removeEventListener("deviceorientationabsolute" as any, turnHandlerRef.current);
+      window.removeEventListener("deviceorientation" as any, turnHandlerRef.current);
+      turnHandlerRef.current = null;
+    }
     if (!token) return;
     if (why === "met") {
       const res = await conferenceApi(`/match/meetings/${meetingId}/find/met/`, { method: "POST" }, token);
@@ -97,10 +103,15 @@ export function FindClient({ slug, meetingId }: { slug: string; meetingId: strin
       const res = await conferenceApi(`/match/meetings/${meetingId}/find/start/`, { method: "POST" }, token);
       if (!res.ok) { setError(errorMessage(res.data, "Could not start finding.")); return; }
       try { await (window as any).DeviceOrientationEvent?.requestPermission?.(); } catch {}
+      if (turnHandlerRef.current) {
+        window.removeEventListener("deviceorientationabsolute" as any, turnHandlerRef.current);
+        window.removeEventListener("deviceorientation" as any, turnHandlerRef.current);
+      }
       const onTurn = (e: any) => {
         const h = e.webkitCompassHeading ?? (e.absolute && e.alpha != null ? 360 - e.alpha : null);
         if (h != null) setCompass((prev) => (prev == null ? h : (prev + (((h - prev + 540) % 360 - 180)) * 0.25 + 360) % 360));
       };
+      turnHandlerRef.current = onTurn;
       window.addEventListener("deviceorientationabsolute" as any, onTurn);
       window.addEventListener("deviceorientation" as any, onTurn);
       startedRef.current = true;
@@ -122,6 +133,11 @@ export function FindClient({ slug, meetingId }: { slug: string; meetingId: strin
     return () => {
       if (watchRef.current !== null && navigator.geolocation) navigator.geolocation.clearWatch(watchRef.current);
       timersRef.current.forEach((t) => clearInterval(t));
+      if (turnHandlerRef.current) {
+        window.removeEventListener("deviceorientationabsolute" as any, turnHandlerRef.current);
+        window.removeEventListener("deviceorientation" as any, turnHandlerRef.current);
+        turnHandlerRef.current = null;
+      }
     };
   }, [authStatus, token, pollState]);
 

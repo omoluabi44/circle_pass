@@ -223,6 +223,74 @@ def award_rating_points(rating):
     )
 
 
+def score_badge_for(user, respect_hide=True):
+    """Return a small level badge for a user, or None when Circle Score is off.
+
+    ``respect_hide`` is False for the person's own screens and for organiser
+    attendee lists (a hidden score still works for rewards).
+    """
+    if not user or not getattr(user, 'is_authenticated', False):
+        return None
+    if not circle_score_enabled():
+        return None
+    account = CircleScoreAccount.objects.filter(user=user).first()
+    hidden = bool(account and account.hide_score)
+    if respect_hide and hidden:
+        return {'level': '', 'points': None, 'hidden': True}
+    points = int(account.points) if account else 0
+    level = level_for_points(points)
+    return {'level': level['level'], 'points': points, 'hidden': hidden}
+
+
+def score_badge_for_email(email):
+    if not email:
+        return None
+    user = User.objects.filter(email__iexact=email).first()
+    return score_badge_for(user, respect_hide=False) if user else None
+
+
+def backfill_user_checkin_points(user, limit=200):
+    """Award Circle Score for past used tickets that were never scored.
+
+    Idempotent because every check-in entry uses ``checkin:<ticket_id>`` as a
+    unique reference. Only runs for the current user and a bounded number of
+    tickets so opening the Circle Score box stays fast.
+    """
+    if not user or not circle_score_enabled():
+        return 0
+    from django.db.models import Q
+    from core.models import Ticket
+    email = (user.email or '').strip()
+    lookup = Q(order__attendee__user=user)
+    if email:
+        lookup |= Q(attendee_email__iexact=email) | Q(order__guest_email__iexact=email)
+    tickets = (
+        Ticket.objects.filter(lookup, order__status='COMPLETED', status='USED')
+        .select_related('order', 'order__event', 'ticket_type')
+        .order_by('-id')[:limit]
+    )
+    cfg = score_config()
+    awarded = 0
+    for ticket in tickets:
+        try:
+            if CircleScoreEntry.objects.filter(reference=f'checkin:{ticket.id}').exists():
+                continue
+            event = ticket.order.event
+            if getattr(ticket, 'ticket_type_id', None) and ticket.ticket_type is not None:
+                is_free = int(ticket.ticket_type.price or 0) == 0
+            else:
+                is_free = not event.ticket_types.exclude(price__gt=0).exists()
+            points = int(cfg.free_event_points if is_free else cfg.paid_event_points)
+            entry = add_positive_points(
+                user, 'checkin', points, f'checkin:{ticket.id}', f'Attended {event.title}',
+            )
+            if entry:
+                awarded += 1
+        except Exception:
+            continue
+    return awarded
+
+
 def effective_sold_count(ticket_type):
     from core.models import OrderItem
     completed = OrderItem.objects.filter(ticket_type=ticket_type, order__status='COMPLETED').aggregate(s=Sum('quantity'))['s'] or 0

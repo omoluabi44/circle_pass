@@ -4,7 +4,8 @@ from rest_framework.response import Response
 from rest_framework.views import APIView
 
 from api.permissions import IsOrganizerOrAdmin, is_admin_user
-from core.models import Event, EventCustomField, FollowedOrganizer, Order, Ticket, TicketType, Venue
+from core.models import Event, EventCustomField, FollowedOrganizer, Order, Ticket, TicketType, User, Venue
+from core.utils.score import score_badge_for
 
 
 def organizer_events_for(user, all_events=False):
@@ -193,6 +194,8 @@ class OrganizerContactsView(generics.ListAPIView):
             ).strip()
 
             payment = getattr(order, 'payment', None)
+            badge_user = attendee_user or (User.objects.filter(email__iexact=email).first() if email else None)
+            badge = score_badge_for(badge_user, respect_hide=False) if badge_user else None
 
             return {
                 "id": t.id,
@@ -210,6 +213,9 @@ class OrganizerContactsView(generics.ListAPIView):
                 "status": t.status,
                 "checked_in_at": getattr(t, 'checked_in_at', None),
                 "custom_field_responses": resolve_custom_fields(order),
+                "circle_level": (badge or {}).get('level') or '',
+                "circle_points": (badge or {}).get('points'),
+                "circle_hidden": bool(badge and badge.get('hidden')),
             }
 
         if page is not None:

@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { ImagePlus, Loader2, Play, X, Upload, Flag, Download, Share2, Link2, ExternalLink } from "lucide-react";
 import { useSession } from "@/context/AuthContext";
 import { API_URL } from "@/lib/api/config";
@@ -301,12 +302,18 @@ export function EventGallery({ eventId, eventTitle, eventSlug }: { eventId: numb
               Download all
             </button>
           )}
+          <Link
+            href="/dashboard?score=1"
+            className="inline-flex items-center gap-1.5 px-3 py-2 rounded-lg border border-border text-sm font-bold hover:bg-secondary"
+          >
+            Circle Score · earn 10 points
+          </Link>
           <button
             type="button"
             onClick={() => { setUploadOpen(true); setUploadError(""); }}
             className="inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary text-primary-foreground text-sm font-bold hover:bg-primary/90"
           >
-            <ImagePlus className="w-4 h-4" /> Add to gallery
+            <ImagePlus className="w-4 h-4" /> Add yours
           </button>
         </div>
       </div>
@@ -407,7 +414,7 @@ export function EventGallery({ eventId, eventTitle, eventSlug }: { eventId: numb
               <X className="w-4 h-4" />
             </button>
             <h3 className="text-lg font-bold text-foreground mb-1">Add to the gallery</h3>
-            <p className="text-xs text-muted-foreground mb-4">Photos or short videos up to 60 seconds. Your upload will be reviewed by the organiser before it shows.</p>
+            <p className="text-xs text-muted-foreground mb-4">Photos or short videos up to 60 seconds. Your upload will be reviewed by the organiser before it shows. Add yours &amp; earn 10 points — <Link className="text-primary underline" href="/dashboard?score=1">see Circle Score</Link>.</p>
             <form onSubmit={submitUpload} className="space-y-3">
               <div>
                 <label className="block text-xs font-bold uppercase tracking-wider text-muted-foreground mb-1">Your name</label>

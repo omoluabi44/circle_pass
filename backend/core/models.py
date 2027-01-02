@@ -2507,6 +2507,7 @@ class CircleMatchConnection(models.Model):
     recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_requests_received')
     status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='PENDING')
     met_at = models.DateTimeField(null=True, blank=True)
+    did_not_meet = models.BooleanField(default=False)
     source = models.CharField(max_length=20, default='REQUEST')
     requester_whatsapp_shared = models.BooleanField(default=False)
     recipient_whatsapp_shared = models.BooleanField(default=False)
@@ -2598,6 +2599,25 @@ class CircleMatchMetCode(models.Model):
     created_at = models.DateTimeField(auto_now_add=True)
     used_at = models.DateTimeField(null=True, blank=True)
     used_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+
+class CircleMatchSkip(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='match_skips')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_skips_made')
+    skipped = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_skips_received')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('event', 'user', 'skipped')]
+        ordering = ['-created_at']
+
+
+class CircleScoreReward(models.Model):
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='circle_score_reward')
+    regular_reward = models.TextField(blank=True, default='')
+    insider_reward = models.TextField(blank=True, default='')
+    icon_reward = models.TextField(blank=True, default='')
+    updated_at = models.DateTimeField(auto_now=True)
 
 
 class CircleScoreConfig(models.Model):

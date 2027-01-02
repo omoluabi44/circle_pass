@@ -4,6 +4,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { Search, Download } from 'lucide-react';
 import { getEventAttendees } from '@/lib/api/events';
 import { useParams } from 'next/navigation';
+import Link from 'next/link';
 import { useSession } from "@/context/AuthContext";
 import { toast } from 'react-hot-toast';
 import { API_URL } from '@/lib/api/config';
@@ -18,9 +19,13 @@ interface Attendee {
   purchase_date: string;
   status: string;
   custom_field_responses: Record<string, any>;
+  circle_level?: string;
+  circle_points?: number | null;
+  circle_hidden?: boolean;
 }
 
-const BASE_HEADERS = ["Name", "Email", "Phone", "Ticket Type", "Purchase Date", "Status"];
+const BASE_HEADERS = ["Name", "Email", "Phone", "Ticket Type", "Purchase Date", "Status", "Circle Score"];
+const LEVELS = ["Everybody", "Icon", "Insider", "Regular", "New"];
 
 // Removed checkout box; filtered out so legacy answers never resurface.
 const LEGACY_ADDITIONAL_INFO = "Additional Information";
@@ -34,6 +39,7 @@ export default function AttendeesPage() {
   const [customFields, setCustomFields] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [levelFilter, setLevelFilter] = useState("Everybody");
 
   useEffect(() => {
     async function fetchData() {
@@ -69,11 +75,14 @@ export default function AttendeesPage() {
     fetchData();
   }, [id, session?.accessToken, status]);
 
-  const filteredAttendees = attendees.filter((a) =>
-    (a.name || "").toLowerCase().includes(search.toLowerCase()) ||
-    (a.email || "").toLowerCase().includes(search.toLowerCase()) ||
-    (a.phone || "").toLowerCase().includes(search.toLowerCase())
-  );
+  const filteredAttendees = attendees.filter((a) => {
+    const matchesSearch =
+      (a.name || "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.email || "").toLowerCase().includes(search.toLowerCase()) ||
+      (a.phone || "").toLowerCase().includes(search.toLowerCase());
+    const matchesLevel = levelFilter === "Everybody" || (a.circle_level || "New") === levelFilter;
+    return matchesSearch && matchesLevel;
+  });
 
   /**
    * Custom columns: every question configured for the event (in order), then
@@ -111,6 +120,7 @@ export default function AttendeesPage() {
       a.ticket_type || "Unknown",
       a.purchase_date ? formatLagosDateTime(a.purchase_date) : "-",
       displayStatus(a.status),
+      a.circle_level || "New",
       ...customColumns.map((column) => cellValue(a, column)),
     ]);
 
@@ -154,6 +164,15 @@ export default function AttendeesPage() {
 
   const totalColumns = BASE_HEADERS.length + customColumns.length;
 
+  const emailLevel = () => {
+    const target = levelFilter === "Everybody" ? "Insider" : levelFilter;
+    const emails = attendees
+      .filter((a) => (a.circle_level || "New") === target && a.email)
+      .map((a) => a.email);
+    if (!emails.length) { toast.error("No emails for that level yet."); return; }
+    window.location.href = `mailto:?bcc=${encodeURIComponent(emails.join(","))}&subject=${encodeURIComponent("A thank you from CirclePass")}`;
+  };
+
   return (
     <div>
       <div className="row sb wrap" style={{ marginBottom: 20, gap: 16 }}>
@@ -179,6 +198,29 @@ export default function AttendeesPage() {
           </button>
           <button onClick={exportPDF} className="bt w2 s">
             <Download className="w-4 h-4" /> PDF
+          </button>
+        </div>
+      </div>
+
+      <div className="row sb wrap" style={{ gap: 12, marginBottom: 14 }}>
+        <div className="row wrap" style={{ gap: 8 }}>
+          {LEVELS.map((level) => (
+            <button
+              key={level}
+              type="button"
+              className={`ch ${levelFilter === level ? "on" : ""}`}
+              onClick={() => setLevelFilter(level)}
+            >
+              {level}
+            </button>
+          ))}
+        </div>
+        <div className="row wrap" style={{ gap: 8 }}>
+          <Link href={`/organizer/events/${id}/settings#circle-score-rewards`} className="bt w2 s">
+            Give rewards
+          </Link>
+          <button type="button" onClick={emailLevel} className="bt w2 s">
+            Email {levelFilter === "Everybody" ? "Insiders" : levelFilter}
           </button>
         </div>
       </div>
@@ -223,6 +265,12 @@ export default function AttendeesPage() {
                       }`}>
                         {displayStatus(attendee.status)}
                       </span>
+                    </td>
+                    <td className="p-4 text-sm text-foreground whitespace-nowrap">
+                      <span className="tag grey">{attendee.circle_level || "New"}</span>
+                      {typeof attendee.circle_points === "number" && (
+                        <span className="text-xs text-muted-foreground" style={{ marginLeft: 6 }}>{attendee.circle_points} pts</span>
+                      )}
                     </td>
                     {customColumns.map((column) => (
                       <td key={column} className="p-4 text-sm text-foreground">

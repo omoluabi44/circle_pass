@@ -10,6 +10,7 @@ export default function AttendeeDashboardLayout({ children }: { children: React.
   const tabs = [
     { label: "My Circle", href: "/dashboard" },
     { label: "Tickets", href: "/dashboard/tickets" },
+    { label: "People", href: "/dashboard/people" },
     { label: "Profile", href: "/dashboard/profile" },
   ];
   const isOn = (href: string) => (
@@ -43,6 +44,10 @@ export default function AttendeeDashboardLayout({ children }: { children: React.
         <Link href="/dashboard" className={pathname === "/dashboard" ? "on" : ""}>
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="9" r="3.500" /><path d="M3 19c.6-3.500 3-5 6-5s5.400 1.500 6 5M15.500 5.800a3.500 3.500 0 0 1 0 6.400M17.500 14.500c2 .6 3.200 2 3.500 4.500" /></svg>
           My Circle
+        </Link>
+        <Link href="/dashboard/people" className={isOn("/dashboard/people") ? "on" : ""}>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="8" cy="9" r="3" /><circle cx="16" cy="9" r="3" /><path d="M2.500 19c.5-3 2.500-4.500 5.500-4.500S13 16 13.500 19M13 14.500c1.600-.500 3.300-.300 4.800.700 1.200.800 1.800 2 2.200 3.800" /></svg>
+          People
         </Link>
         <Link href="/dashboard/profile" className={isOn("/dashboard/profile") ? "on" : ""}>
           <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.500" r="4" /><path d="M4.500 20c1-4 4-5.500 7.500-5.500s6.500 1.500 7.500 5.500" /></svg>

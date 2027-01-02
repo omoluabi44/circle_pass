@@ -989,6 +989,21 @@ class TicketSerializer(serializers.ModelSerializer):
     event_meeting_platform = serializers.SerializerMethodField()
     event_meeting_passcode = serializers.SerializerMethodField()
     event_meeting_notes = serializers.SerializerMethodField()
+    circle_level = serializers.SerializerMethodField()
+
+    def get_circle_level(self, obj):
+        try:
+            from core.utils.score import score_badge_for
+            order = obj.order
+            user = order.attendee.user if order.attendee_id and order.attendee.user_id else None
+            if not user:
+                email = obj.attendee_email or order.guest_email
+                if email:
+                    user = User.objects.filter(email__iexact=email).first()
+            badge = score_badge_for(user, respect_hide=True) if user else None
+            return (badge or {}).get('level') or ''
+        except Exception:
+            return ''
 
     def get_ticket_type_design(self, obj):
         try:
@@ -1043,6 +1058,7 @@ class TicketSerializer(serializers.ModelSerializer):
             'checked_in_at', 'checked_in_by',
             'issued_at', 'created_at',
             'event_meeting_link', 'event_meeting_platform', 'event_meeting_passcode', 'event_meeting_notes',
+            'circle_level',
         )
 
     def _valid_checkin(self, obj):

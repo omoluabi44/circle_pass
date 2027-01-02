@@ -180,9 +180,34 @@ export default function ProfilePage() {
         </span>
         <h1 className="mt16">{fullName}</h1>
         <p className="mu mt4">{profile.email}</p>
+        {profile.circle_level && (
+          <p className="mt8">
+            <span className="tag grey">{profile.circle_level}</span>
+            {typeof profile.circle_points === "number" && (
+              <span className="mu sm" style={{ marginLeft: 8 }}>{profile.circle_points} Circle Score points</span>
+            )}
+          </p>
+        )}
       </div>
 
       <div className="ls mt32">
+        {profile.circle_level ? (
+          <Link href="/dashboard?score=1">
+            <span className="gr">
+              <h4>Circle Score</h4>
+              <p className="mu sm">Your points, level and what each level opens</p>
+            </span>
+            <span className="mu">{profile.circle_points ?? 0}</span>
+            <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+          </Link>
+        ) : null}
+        <Link href="/dashboard/people">
+          <span className="gr">
+            <h4>Your people</h4>
+            <p className="mu sm">People you met through Circle Match</p>
+          </span>
+          <svg className="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6" /></svg>
+        </Link>
         <button type="button" onClick={() => setModal("details")}>
           <span className="gr">
             <h4>Your details</h4>

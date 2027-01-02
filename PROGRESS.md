@@ -274,3 +274,12 @@ Still to do in Step 5:
 
 ### Step 7 follow-up ? Voting config cache fix
 - Voting public pages now request `/api/voting/config/` with `cache: "no-store"` so a browser does not keep showing the old coming-soon page after Voting is switched on in admin.
+
+### Step 9 follow-up ? Circle Match & Circle Score gap fixes
+- Added additive migration `0080_match_polish`: `CircleMatchConnection.did_not_meet`, `CircleMatchSkip` (persisted per-event "Not for me"), and `CircleScoreReward` (organiser rewards per level per event). No existing table or column was renamed or removed.
+- Circle Match: request emails throttled to once per hour per connection; "Not for me" now saves server-side and persists across reload; searched people use token matching with stopwords; already-connected people are rejected when using a met code; removal by an admin now blocks joining Circle Match at any event; request-accepted, meeting-proposed/answered and meeting-agreement emails added; 15-minute meeting reminder email task added to Celery beat (`send_match_meeting_reminders`); after-event Yes/No flow (`did_not_meet`) added. Find-each-other now removes orientation listeners on exit.
+- Added `/dashboard/people` ("Your people"), grouped by event, showing Circle Score level, a Message link that opens the right chat and a My code link for that event; added People to the attendee tabs/bottom nav and account menu. Circle Match hub reads `?chat=` and `?code=1` links and opens the chat/met-code modal; after-event connected cards ask "Did you meet?".
+- Circle Score: opens from account menu, profile and gallery (as well as My Circle), with level shown on ticket (dashboard tickets + public `/t/` pass), profile, My Circle card, Circle Match profiles/cards and Your people; past used tickets are backfilled once on opening Circle Score (idempotent references).
+- Organiser: event Attendees now has circle level filter pills (Everybody, Icon, Insider, Regular, New), level column in table/CSV/PDF, "Give rewards" link and "Email Insiders" mailto action; event Settings has Circle Score rewards (Regular, Insider, Icon) saved through `/api/organizer/events/<id>/score-rewards/`; `/api/organizer/contacts/` returns circle level/points even when a user hides their score.
+- Admin: Circle Match events list now shows on/off state and can switch events on as well as off. `/admin/match` stays Super-admin gated and audited.
+- Verified `npx tsc --noEmit`, `npm run build` (86 pages) and backend `manage.py check` (0 issues).

@@ -207,7 +207,10 @@ export default function PublicTicketView() {
                   </div>
                 )}
               </div>
-              <p className="b c" style={{ fontSize: 20 }}>{ticket.attendee_name || "Guest"}</p>
+              <p className="b c" style={{ fontSize: 20 }}>
+                {ticket.attendee_name || "Guest"}
+                {ticket.circle_level ? <span className="tag grey" style={{ marginLeft: 8 }}>{ticket.circle_level}</span> : null}
+              </p>
               <span className="lt18 c" style={{ marginInline: "auto" }}>{tierLabel}</span>
               <p className="mu sm c mt4">{ticket.qr_token}</p>
               <div className="v13">

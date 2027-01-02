@@ -4,6 +4,7 @@ from rest_framework.response import Response
 from django.utils import timezone
 from django.db.models import Q
 from core.models import AttendeeProfile, User, Ticket, SavedEvent, FollowedOrganizer, Event, WaitlistEntry, OrderItem
+from core.utils.score import score_badge_for
 
 class AttendeeProfileSerializer(serializers.ModelSerializer):
     first_name = serializers.CharField(source='user.first_name', required=False)
@@ -11,11 +12,29 @@ class AttendeeProfileSerializer(serializers.ModelSerializer):
     email = serializers.EmailField(source='user.email', read_only=True)
 
     whatsapp_opt_in = serializers.BooleanField(required=False)
+    circle_level = serializers.SerializerMethodField()
+    circle_points = serializers.SerializerMethodField()
+    circle_hidden = serializers.SerializerMethodField()
 
     class Meta:
         model = AttendeeProfile
-        fields = ('first_name', 'last_name', 'email', 'phone_number', 'whatsapp_number', 'whatsapp_opt_in', 'whatsapp_opt_in_at')
-        read_only_fields = ('whatsapp_opt_in_at',)
+        fields = ('first_name', 'last_name', 'email', 'phone_number', 'whatsapp_number', 'whatsapp_opt_in', 'whatsapp_opt_in_at',
+                  'circle_level', 'circle_points', 'circle_hidden')
+        read_only_fields = ('whatsapp_opt_in_at', 'circle_level', 'circle_points', 'circle_hidden')
+
+    def _badge(self, obj):
+        return score_badge_for(obj.user, respect_hide=False)
+
+    def get_circle_level(self, obj):
+        return (self._badge(obj) or {}).get('level') or ''
+
+    def get_circle_points(self, obj):
+        badge = self._badge(obj)
+        return badge.get('points') if badge else None
+
+    def get_circle_hidden(self, obj):
+        badge = self._badge(obj)
+        return bool(badge and badge.get('hidden'))
 
     def update(self, instance, validated_data):
         user_data = validated_data.pop('user', {})
@@ -134,8 +153,12 @@ class AttendeeDashboardView(APIView):
             or ''
         )
 
+        badge = score_badge_for(user, respect_hide=False)
         return Response({
             "first_name": first_name,
+            "circle_level": (badge or {}).get('level') or '',
+            "circle_points": (badge or {}).get('points'),
+            "circle_hidden": bool(badge and badge.get('hidden')),
             "upcoming_tickets": upcoming_count,
             "saved_events": saved_count,
             "following": following_count,

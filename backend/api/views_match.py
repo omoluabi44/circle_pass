@@ -15,16 +15,16 @@ from api.permissions import IsAdmin, is_admin_user, user_can_manage_event
 from core.models import (
     CircleMatchBlock, CircleMatchConnection, CircleMatchGlobalConfig,
     CircleMatchMeeting, CircleMatchMessage, CircleMatchMetCode,
-    CircleMatchProfile, CircleMatchReport, CircleMatchSetting, CircleScoreAccount,
-    CircleScoreConfig, CircleScoreEntry, CircleScoreEventRating,
-    CircleScoreReferral, Event, Order, PlatformSetting, Ticket, User,
+    CircleMatchProfile, CircleMatchReport, CircleMatchSetting, CircleMatchSkip,
+    CircleScoreAccount, CircleScoreConfig, CircleScoreEntry, CircleScoreEventRating,
+    CircleScoreReferral, CircleScoreReward, Event, Order, PlatformSetting, Ticket, User,
 )
 from core.utils.audit import log_audit
 from core.utils.notifications import _send_and_log_email
 from core.utils.score import (
     add_positive_points, award_match_points, award_rating_points,
-    circle_match_enabled, circle_score_enabled, level_for_points,
-    post_entry_points, remove_entry_points, score_config,
+    backfill_user_checkin_points, circle_match_enabled, circle_score_enabled,
+    level_for_points, post_entry_points, remove_entry_points, score_badge_for, score_config,
 )
 
 
@@ -122,8 +122,22 @@ def _connection_state(conn, me_id):
     return 'none'
 
 
+def _send_match_email(subject, message, users):
+    emails = []
+    for user in users:
+        if user and user.email and user.email not in emails:
+            emails.append(user.email)
+    if not emails:
+        return
+    try:
+        _send_and_log_email(subject, message, emails)
+    except Exception:
+        pass
+
+
 def _profile_dict(profile, include_private=False):
     user = profile.user
+    badge = score_badge_for(user, respect_hide=True)
     return {
         'id': profile.id,
         'user_id': user.id,
@@ -135,6 +149,8 @@ def _profile_dict(profile, include_private=False):
         'is_hidden': profile.is_hidden,
         'is_active': profile.is_active,
         'is_removed': profile.is_removed,
+        'level': (badge or {}).get('level') or '',
+        'score_hidden': bool(badge and badge.get('hidden')),
     }
 
 
@@ -160,15 +176,19 @@ def _connection_dict(conn, me):
     other_phone = conn.recipient_whatsapp_phone if conn.requester_id == me.id else conn.requester_whatsapp_phone
     if not conn.recipient_id:
         other_phone = conn.requester_whatsapp_phone
+    badge = score_badge_for(other, respect_hide=True)
     return {
         'id': conn.id,
         'user_id': other.id,
         'name': _display_name(other, event, connected=conn.status == 'ACCEPTED'),
         'full_name': (other.get_full_name() or other.email.split('@')[0]),
+        'level': (badge or {}).get('level') or '',
+        'score_hidden': bool(badge and badge.get('hidden')),
         'status': conn.status,
         'state': _connection_state(conn, me.id),
         'source': conn.source,
         'met_at': conn.met_at,
+        'did_not_meet': conn.did_not_meet,
         'accepted_at': conn.accepted_at,
         'chat_close_at': _chat_close_at(event, cfg),
         'chat_open': _chat_open(event, cfg),
@@ -230,7 +250,7 @@ def _admin_match_payload():
             'reported_before': prior,
             'messages': snap,
         })
-    settings_qs = CircleMatchSetting.objects.select_related('event').filter(is_enabled=True).order_by('-updated_at')
+    settings_qs = CircleMatchSetting.objects.select_related('event').order_by('-is_enabled', '-updated_at')
     event_rows = []
     for st in settings_qs[:100]:
         joined = CircleMatchProfile.objects.filter(event=st.event, is_active=True, is_removed=False).count()
@@ -310,12 +330,16 @@ class MatchEventStatusView(APIView):
         cfg, setting, enabled = _match_context(event)
         user = request.user if request.user.is_authenticated else None
         profile = _profile_for(event, user) if user else None
+        removed_anywhere = bool(user and CircleMatchProfile.objects.filter(user=user, is_removed=True).exists())
+        my_badge = score_badge_for(user, respect_hide=False) if user else None
         return Response({
             'enabled': enabled,
             'global_enabled': circle_match_enabled(),
             'has_ticket': _has_ticket(event, user) if user else False,
-            'joined': bool(profile and profile.is_active and not profile.is_hidden and not profile.is_removed),
-            'is_removed': bool(profile and profile.is_removed),
+            'joined': bool(profile and profile.is_active and not profile.is_hidden and not profile.is_removed and not removed_anywhere),
+            'is_removed': removed_anywhere,
+            'my_level': (my_badge or {}).get('level') or '',
+            'my_score_hidden': bool(my_badge and my_badge.get('hidden')),
             'profile': _profile_dict(profile, True) if profile else None,
             'participant_count': CircleMatchProfile.objects.filter(
                 event=event, is_active=True, is_hidden=False, is_removed=False
@@ -342,9 +366,9 @@ class MatchJoinView(APIView):
             return Response({'detail': 'Circle Match is not on for this event.'}, status=400)
         if not _has_ticket(event, request.user):
             return Response({'detail': 'Only people with a ticket can join Circle Match.'}, status=403)
-        existing = _profile_for(event, request.user)
-        if existing and existing.is_removed:
+        if CircleMatchProfile.objects.filter(user=request.user, is_removed=True).exists():
             return Response({'detail': 'You were removed from Circle Match. Contact CirclePass support.'}, status=403)
+        existing = _profile_for(event, request.user)
         line = ' '.join(str(request.data.get('line') or '').split()).strip()
         if not line or len(line) > 60:
             return Response({'detail': 'Write one line about you, 60 letters at most.'}, status=400)
@@ -408,16 +432,22 @@ class MatchPeopleView(APIView):
         if not me:
             return Response({'detail': 'Join Circle Match to see people.'}, status=403)
         q = (request.query_params.get('q') or '').strip().lower()
+        stopwords = {'a', 'an', 'the', 'in', 'at', 'near', 'who', 'is', 'are', 'to', 'for', 'me', 'my', 'i', 'want', 'find', 'someone', 'people', 'of', 'and', 'or', 'with', 'on'}
+        q_tokens = [t for t in q.replace(',', ' ').split() if t and t not in stopwords]
+        skipped_ids = set(
+            CircleMatchSkip.objects.filter(event=event, user=request.user).values_list('skipped_id', flat=True)
+        )
         queryset = CircleMatchProfile.objects.select_related('user', 'event', 'event__category').filter(
             event=event, is_active=True, is_hidden=False, is_removed=False
-        ).exclude(user=request.user)
+        ).exclude(user=request.user).exclude(user_id__in=skipped_ids)
         people = []
         for p in queryset[:300]:
             if _blocked(request.user.id, p.user_id):
                 continue
             full = (p.user.get_full_name() or p.user.email.split('@')[0])
             line = (p.line or '').lower()
-            if q and q not in line and q not in full.lower() and q not in ' '.join(p.looking_for or []).lower():
+            haystack = ' '.join([line, full.lower(), ' '.join(p.looking_for or []).lower()])
+            if q_tokens and not all(tok in haystack for tok in q_tokens):
                 continue
             conn = _connection_for(event, request.user.id, p.user_id)
             state = _connection_state(conn, request.user.id)
@@ -443,6 +473,25 @@ class MatchPeopleView(APIView):
             'count': len(people),
             'participant_count': CircleMatchProfile.objects.filter(event=event, is_active=True, is_hidden=False, is_removed=False).count(),
         })
+
+
+class MatchSkipView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def post(self, request, slug):
+        event = _event(slug)
+        if not event or not _public_event(event):
+            return Response({'detail': 'Event not found.'}, status=404)
+        cfg, setting, enabled = _match_context(event)
+        if not enabled:
+            return Response({'detail': 'Circle Match is not on for this event.'}, status=400)
+        if not _active_profile(event, request.user):
+            return Response({'detail': 'Join Circle Match first.'}, status=403)
+        target = User.objects.filter(pk=_int(request.data.get('user_id'), 0)).first()
+        if not target or target.id == request.user.id or not _active_profile(event, target):
+            return Response({'detail': 'Choose somebody in Circle Match.'}, status=404)
+        CircleMatchSkip.objects.get_or_create(event=event, user=request.user, skipped=target)
+        return Response({'message': 'Noted. You will not see this person again for this event.'})
 
 
 class MatchRequestsView(APIView):
@@ -499,6 +548,11 @@ class MatchConnectView(APIView):
                 existing.status = 'ACCEPTED'
                 existing.accepted_at = timezone.now()
                 existing.save(update_fields=['status', 'accepted_at', 'updated_at'])
+                _send_match_email(
+                    f'You & {_display_name(request.user, event, connected=True)} both said yes',
+                    f'You and {_display_name(request.user, event, connected=True)} both said yes for {event.title}. Say hello before the event.',
+                    [target.user],
+                )
                 return Response({'state': 'connected', 'connection': _connection_dict(existing, request.user), 'message': 'You are connected.'})
             existing.status = 'PENDING'
             existing.requester = request.user
@@ -515,14 +569,14 @@ class MatchConnectView(APIView):
             conn = CircleMatchConnection.objects.create(
                 event=event, requester=request.user, recipient=target.user, status='PENDING'
             )
-            try:
-                _send_and_log_email(
-                    f'{_display_name(request.user, event)} wants to connect at {event.title}',
-                    f'Someone in Circle Match wants to connect with you for {event.title}. Open Circle Match to accept or decline.',
-                    [target.user.email],
-                )
-            except Exception:
-                pass
+        mail_key = f'match_request_email:{conn.id}'
+        if not cache.get(mail_key):
+            cache.set(mail_key, True, 3600)
+            _send_match_email(
+                f'{_display_name(request.user, event)} wants to connect at {event.title}',
+                f'Someone in Circle Match wants to connect with you for {event.title}. Open Circle Match to accept or decline.',
+                [target.user],
+            )
         return Response({'state': 'pending_sent', 'connection': _connection_dict(conn, request.user), 'message': 'Request sent.'}, status=201)
 
 
@@ -545,6 +599,11 @@ class MatchConnectionActionView(APIView):
             conn.status = 'ACCEPTED'
             conn.accepted_at = timezone.now()
             conn.save(update_fields=['status', 'accepted_at', 'updated_at'])
+            _send_match_email(
+                f'You & {_display_name(request.user, conn.event, connected=True)} both said yes',
+                f'You and {_display_name(request.user, conn.event, connected=True)} both said yes for {conn.event.title}. Say hello before the event.',
+                [conn.requester],
+            )
             return Response({'state': 'connected', 'connection': _connection_dict(conn, request.user), 'message': 'You are connected.'})
         if action == 'decline':
             if conn.recipient_id != request.user.id:
@@ -580,6 +639,44 @@ class MatchConnectedView(APIView):
                 continue
             connected.append(_connection_dict(c, request.user))
         return Response({'connected': connected})
+
+
+class MatchMyPeopleView(APIView):
+    """GET /api/match/people/ - everyone this attendee connected with or met."""
+    permission_classes = [IsAuthenticated]
+
+    def get(self, request):
+        conns = CircleMatchConnection.objects.select_related(
+            'event', 'event__category', 'requester', 'recipient'
+        ).filter(status='ACCEPTED', met_at__isnull=False).filter(
+            Q(requester=request.user) | Q(recipient=request.user)
+        ).order_by('-met_at', '-accepted_at', '-updated_at')
+        rows = []
+        for conn in conns:
+            other = conn.recipient if conn.requester_id == request.user.id else conn.requester
+            other_id = other.id
+            if _blocked(request.user.id, other_id):
+                continue
+            badge = score_badge_for(other, respect_hide=True)
+            rows.append({
+                'connection_id': conn.id,
+                'user_id': other.id,
+                'name': _display_name(other, conn.event, connected=True),
+                'full_name': (other.get_full_name() or other.email.split('@')[0]),
+                'level': (badge or {}).get('level') or '',
+                'score_hidden': bool(badge and badge.get('hidden')),
+                'event_id': conn.event_id,
+                'event_title': conn.event.title,
+                'event_slug': conn.event.slug,
+                'met_at': conn.met_at,
+                'accepted_at': conn.accepted_at,
+                'source': conn.source,
+            })
+        return Response({
+            'people': rows,
+            'count': len(rows),
+            'met_count': sum(1 for r in rows if r['met_at']),
+        })
 
 
 class MatchMessagesView(APIView):
@@ -717,6 +814,12 @@ class MatchMeetingListCreateView(APIView):
             connection=conn, event=event, proposed_by=request.user, place=place, start_time=start,
             note=str(request.data.get('note') or '').strip()[:255], status='PROPOSED',
         )
+        other = conn.recipient if conn.requester_id == request.user.id else conn.requester
+        _send_match_email(
+            f'{_display_name(request.user, event, connected=True)} wants to meet at {event.title}',
+            f'{_display_name(request.user, event, connected=True)} proposed to meet at {place}. Open Circle Match to accept, decline or suggest another time.',
+            [other],
+        )
         return Response({'meeting': _meeting_dict(meeting, request.user), 'message': 'Meeting request sent.'}, status=201)
 
 
@@ -732,15 +835,26 @@ class MatchMeetingActionView(APIView):
         action = str(request.data.get('action') or '').lower()
         if meeting.proposed_by_id == request.user.id and action in ('accept', 'decline', 'alternative'):
             return Response({'detail': 'Wait for the other person to answer.'}, status=400)
+        other = meeting.connection.recipient if meeting.connection.requester_id == request.user.id else meeting.connection.requester
         if action == 'accept':
             meeting.status = 'ACCEPTED'
             meeting.responded_at = timezone.now()
             meeting.save(update_fields=['status', 'responded_at'])
+            _send_match_email(
+                f'Meeting agreed for {meeting.event.title}',
+                f'You and {_display_name(request.user, meeting.event, connected=True)} agreed to meet at {meeting.place}. Open Circle Match for the details.',
+                [other],
+            )
             return Response({'meeting': _meeting_dict(meeting, request.user), 'message': 'Meeting agreed.'})
         if action == 'decline':
             meeting.status = 'DECLINED'
             meeting.responded_at = timezone.now()
             meeting.save(update_fields=['status', 'responded_at'])
+            _send_match_email(
+                f'Meeting declined for {meeting.event.title}',
+                f'{_display_name(request.user, meeting.event, connected=True)} cannot make that meeting. Open Circle Match to suggest another time.',
+                [other],
+            )
             return Response({'meeting': _meeting_dict(meeting, request.user), 'message': 'Meeting declined.'})
         if action == 'alternative':
             alt_time = _parse_dt(request.data.get('start_time'))
@@ -753,6 +867,11 @@ class MatchMeetingActionView(APIView):
             meeting.place = alt_place
             meeting.responded_at = timezone.now()
             meeting.save(update_fields=['status', 'proposed_by', 'start_time', 'place', 'responded_at'])
+            _send_match_email(
+                f'{_display_name(request.user, meeting.event, connected=True)} suggested another time',
+                f'They suggested {alt_place}. Open Circle Match to accept or suggest another time.',
+                [other],
+            )
             return Response({'meeting': _meeting_dict(meeting, request.user), 'message': 'Another time sent.'})
         return Response({'detail': 'Choose accept, decline or alternative.'}, status=400)
 
@@ -769,15 +888,21 @@ class MatchMetView(APIView):
         other_id = conn.recipient_id if conn.requester_id == request.user.id else conn.requester_id
         if _blocked(request.user.id, other_id):
             return Response({'detail': 'This connection is closed.'}, status=403)
+        met_value = request.data.get('met', True)
+        if met_value is False or str(met_value).strip().lower() in ('false', 'no', '0'):
+            conn.did_not_meet = True
+            conn.save(update_fields=['did_not_meet', 'updated_at'])
+            return Response({'met': False, 'did_not_meet': True, 'message': 'Thanks. We will not ask again.', 'connection': _connection_dict(conn, request.user)})
         if not conn.met_at:
             conn.met_at = timezone.now()
-            conn.save(update_fields=['met_at', 'updated_at'])
-            try:
-                award_match_points(conn)
-            except Exception:
-                pass
-            CircleMatchMeeting.objects.filter(connection=conn, status='ACCEPTED').update(status='COMPLETED')
-        return Response({'met': True, 'message': 'Saved. They are now in your people.', 'connection': _connection_dict(conn, request.user)})
+        conn.did_not_meet = False
+        conn.save(update_fields=['met_at', 'did_not_meet', 'updated_at'])
+        try:
+            award_match_points(conn)
+        except Exception:
+            pass
+        CircleMatchMeeting.objects.filter(connection=conn, status='ACCEPTED').update(status='COMPLETED')
+        return Response({'met': True, 'did_not_meet': False, 'message': 'Saved. They are now in your people.', 'connection': _connection_dict(conn, request.user)})
 
 
 class MatchMetCodeView(APIView):
@@ -818,12 +943,14 @@ class MatchMetCodeView(APIView):
         if other.event_id != event.id:
             return Response({'detail': 'That code is for another event.'}, status=400)
         conn = _connection_for(event, request.user.id, other.user_id)
+        if conn and conn.status == 'ACCEPTED':
+            return Response({'detail': 'You are already connected with this person. You do not need to scan again.'}, status=400)
         if conn:
-            if conn.status != 'ACCEPTED':
-                conn.status = 'ACCEPTED'
-                conn.accepted_at = conn.accepted_at or timezone.now()
+            conn.status = 'ACCEPTED'
+            conn.accepted_at = conn.accepted_at or timezone.now()
             if not conn.met_at:
                 conn.met_at = timezone.now()
+            conn.did_not_meet = False
             conn.source = conn.source or 'SCAN'
             conn.save()
         else:
@@ -993,7 +1120,12 @@ class ScoreMeView(APIView):
 
     def get(self, request):
         cfg = score_config()
+        try:
+            backfill_user_checkin_points(request.user)
+        except Exception:
+            pass
         account, _ = CircleScoreAccount.objects.get_or_create(user=request.user)
+        account.refresh_from_db(fields=['points', 'hide_score'])
         level = level_for_points(account.points, cfg)
         entries = list(CircleScoreEntry.objects.filter(user=request.user).order_by('-created_at')[:100])
         attended = Event.objects.filter(
@@ -1153,6 +1285,44 @@ def _admin_features_payload():
         'circle_score_enabled': bool(s.circle_score_enabled),
         'updated_at': s.updated_at,
     }
+
+
+class OrganizerEventRewardsView(APIView):
+    permission_classes = [IsAuthenticated]
+
+    def _event(self, request, event_id):
+        event = Event.objects.filter(pk=event_id).first()
+        if not event:
+            return None, Response({'detail': 'Event not found.'}, status=404)
+        if not user_can_manage_event(request.user, event):
+            return Response({'detail': 'You do not have permission for this event.'}, status=403)
+        return event, None
+
+    def _payload(self, reward):
+        return {
+            'regular_reward': reward.regular_reward,
+            'insider_reward': reward.insider_reward,
+            'icon_reward': reward.icon_reward,
+            'updated_at': reward.updated_at,
+        }
+
+    def get(self, request, event_id):
+        event, err = self._event(request, event_id)
+        if err:
+            return err
+        reward, _ = CircleScoreReward.objects.get_or_create(event=event)
+        return Response(self._payload(reward))
+
+    def patch(self, request, event_id):
+        event, err = self._event(request, event_id)
+        if err:
+            return err
+        reward, _ = CircleScoreReward.objects.get_or_create(event=event)
+        for field in ('regular_reward', 'insider_reward', 'icon_reward'):
+            if field in request.data:
+                setattr(reward, field, str(request.data.get(field) or '').strip()[:2000])
+        reward.save()
+        return Response({**self._payload(reward), 'message': 'Circle Score rewards saved.'})
 
 
 class AdminMatchView(APIView):

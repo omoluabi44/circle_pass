@@ -36,6 +36,7 @@ export default function MyTicketsPage() {
       time: `${formatLagosTime(startDate)} WAT`,
       venue: t.event_venue || "Online",
       type: formatTicketTypeLabel(t.ticket_type_tier, t.ticket_type_name),
+      circleLevel: t.circle_level || "",
       attendeeName: t.attendee_name || "",
       attendeeEmail: (t.attendee_email || "").toLowerCase(),
       status: t.status,
@@ -218,7 +219,10 @@ export default function MyTicketsPage() {
                       </div>
                     )}
                   </div>
-                  <p className="b c" style={{ fontSize: 19 }}>{ticket.attendeeName || "Guest"}</p>
+                  <p className="b c" style={{ fontSize: 19 }}>
+                    {ticket.attendeeName || "Guest"}
+                    {ticket.circleLevel && <span className="tag grey" style={{ marginLeft: 8 }}>{ticket.circleLevel}</span>}
+                  </p>
                   <span className="lt18 c" style={{ marginInline: "auto" }}>{ticket.type}</span>
                   {ticket.isLive && <span className="tag ok c" style={{ margin: "8px auto 0", display: "table" }}>Happening now</span>}
                   <div className="v13">

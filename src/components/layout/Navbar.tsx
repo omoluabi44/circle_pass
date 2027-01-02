@@ -23,6 +23,7 @@ import { Logo } from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { useSession, signOut } from "@/context/AuthContext";
 import { WHATSAPP_URL } from "@/lib/constants";
+import { ScoreNavLink } from "@/components/score/ScoreNavLink";
 
 function initialsFor(name?: string | null, email?: string | null) {
   const source = (name || email || "").trim();
@@ -248,6 +249,10 @@ export function Navbar() {
           <Link href="/dashboard/tickets" role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
             <Ticket className="h-4 w-4" /> My tickets
           </Link>
+          <Link href="/dashboard/people" role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
+            <Users className="h-4 w-4" /> People
+          </Link>
+          <ScoreNavLink className="cp-account-item" role="menuitem" onClick={() => setAccountOpen(false)} />
           <Link href={settingsHref} role="menuitem" className="cp-account-item" onClick={() => setAccountOpen(false)}>
             <Settings className="h-4 w-4" /> Settings
           </Link>

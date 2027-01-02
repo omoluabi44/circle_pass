@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { QRCodeSVG } from "qrcode.react";
@@ -203,9 +203,33 @@ export function MatchHubClient({ slug }: { slug: string }) {
   const markMet = async (conn: any) => {
     setBusy(`met-${conn.id}`); setActionError(""); setNotice("");
     try {
-      const res = await conferenceApi(`/match/connections/${conn.id}/met/`, { method: "POST" }, token);
+      const res = await conferenceApi(`/match/connections/${conn.id}/met/`, { method: "POST", body: JSON.stringify({ met: true }) }, token);
       if (!res.ok) { flash(errorMessage(res.data, "Could not save."), "err"); return; }
       flash(res.data?.message || "Saved in your people.");
+      await loadTab();
+    } finally { setBusy(""); }
+  };
+
+  const markNotMet = async (conn: any) => {
+    setBusy(`met-${conn.id}`); setActionError(""); setNotice("");
+    try {
+      const res = await conferenceApi(`/match/connections/${conn.id}/met/`, { method: "POST", body: JSON.stringify({ met: false }) }, token);
+      if (!res.ok) { flash(errorMessage(res.data, "Could not save."), "err"); return; }
+      flash(res.data?.message || "Thanks. We will not ask again.");
+      await loadTab();
+    } finally { setBusy(""); }
+  };
+
+  const notForMe = async (person: any) => {
+    setBusy(`skip-${person.id}`); setActionError(""); setNotice("");
+    try {
+      const res = await conferenceApi(`/match/events/${encodeURIComponent(slug)}/skip/`, {
+        method: "POST", body: JSON.stringify({ user_id: person.user_id }),
+      }, token);
+      if (!res.ok) { flash(errorMessage(res.data, "Could not hide that person."), "err"); return; }
+      setHiddenIds((prev) => prev.includes(person.id) ? prev : [...prev, person.id]);
+      setProfileOpen(null);
+      flash(res.data?.message || "Noted.");
       await loadTab();
     } finally { setBusy(""); }
   };
@@ -257,6 +281,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
     setMetOpen(true); setMetCode(""); setMetInput(""); setActionError("");
     const res = await conferenceApi(`/match/events/${encodeURIComponent(slug)}/met-code/`, {}, token);
     if (res.ok) setMetCode(res.data.code || "");
+    else { setMetOpen(false); flash(errorMessage(res.data, "Could not load your code."), "err"); }
   };
 
   const scanMetCode = async () => {
@@ -316,6 +341,26 @@ export function MatchHubClient({ slug }: { slug: string }) {
       await loadStatus();
     } finally { setBusy(""); }
   };
+
+  const paramHandledRef = useRef(false);
+  useEffect(() => {
+    if (paramHandledRef.current || !token || !status?.joined) return;
+    const sp = new URLSearchParams(window.location.search);
+    const code = sp.get("code");
+    const chatId = sp.get("chat");
+    if (!code && !chatId) return;
+    paramHandledRef.current = true;
+    (async () => {
+      if (code === "1") { await openMetCode(); return; }
+      if (chatId) {
+        const res = await conferenceApi(`/match/events/${encodeURIComponent(slug)}/connected/`, {}, token);
+        if (res.ok) {
+          const conn = (res.data.connected || []).find((c: any) => String(c.id) === String(chatId));
+          if (conn) { setTab("connected"); await openChat(conn); }
+        }
+      }
+    })();
+  }, [status?.joined, token, slug]);
 
   if (authStatus === "loading" || loading) {
     return <main className="v7"><div className="v7-empty">Loading Circle Match…</div></main>;
@@ -414,6 +459,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
   }
 
   const incomingCount = requests.incoming?.length || 0;
+  const eventEnded = Boolean(event.end_time && new Date(event.end_time).getTime() < Date.now());
   const visiblePeople = people.filter((p) => !hiddenIds.includes(p.id));
   const picked = visiblePeople.filter((p) => p.is_picked && p.state === "none").slice(0, 3);
   const rest = visiblePeople.filter((p) => !(p.is_picked && p.state === "none"));
@@ -424,6 +470,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
         <div style={{ minWidth: 0 }}>
           <div className="v7-row" style={{ gap: 6 }}>
             <strong>{p.name}</strong>
+            {p.level && <span className="v7-tag">{p.level}</span>}
             {pickedCard && p.is_picked && <span className="v7-tag ok">Best match</span>}
           </div>
           <p className="v7-small v7-mu">{p.line}</p>
@@ -441,7 +488,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
         {p.state === "connected" && <span className="v7-tag ok">Connected</span>}
         {p.state === "declined" && <span className="v7-tag">Not now</span>}
         {pickedCard && p.state === "none" && (
-          <button type="button" className="lk v7-small" onClick={() => setHiddenIds((prev) => [...prev, p.id])}>Not for me</button>
+          <button type="button" className="lk v7-small" disabled={busy === `skip-${p.id}`} onClick={() => notForMe(p)}>Not for me</button>
         )}
       </div>
     </article>
@@ -457,6 +504,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
           <p className="v7-mu">{status.participant_count} {status.participant_count === 1 ? "person wants" : "people want"} to meet others at this event.</p>
         </div>
         <div className="v7-actions">
+          <Link className="bt w2" href="/dashboard/people">Your people</Link>
           <button type="button" className="bt w2" onClick={openMetCode}>Add someone I met</button>
           <button type="button" className="bt" onClick={() => setTab("people")}>People</button>
         </div>
@@ -516,7 +564,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
                   <div key={r.id} className="v7-between" style={{ border: "1px solid var(--ln)", borderRadius: 16, padding: 12, gap: 10 }}>
                     <div className="v7-row">
                       <div className="v7-avatar">{initials(r.name)}</div>
-                      <div><strong>{r.name}</strong><p className="v7-small v7-mu">Wants to connect</p></div>
+                      <div><strong>{r.name} {r.level && <span className="v7-tag">{r.level}</span>}</strong><p className="v7-small v7-mu">Wants to connect</p></div>
                     </div>
                     <div className="v7-actions">
                       <button type="button" className="bt w2" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} disabled={busy === `conn-${r.id}`} onClick={() => connAction(r, "decline")}>Not now</button>
@@ -536,7 +584,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
                   <div key={r.id} className="v7-between" style={{ border: "1px solid var(--ln)", borderRadius: 16, padding: 12, gap: 10 }}>
                     <div className="v7-row">
                       <div className="v7-avatar">{initials(r.name)}</div>
-                      <div><strong>{r.name}</strong><p className="v7-small v7-mu">Waiting for an answer</p></div>
+                      <div><strong>{r.name} {r.level && <span className="v7-tag">{r.level}</span>}</strong><p className="v7-small v7-mu">Waiting for an answer</p></div>
                     </div>
                     <button type="button" className="bt w2" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} disabled={busy === `conn-${r.id}`} onClick={() => connAction(r, "withdraw")}>Take back</button>
                   </div>
@@ -561,14 +609,23 @@ export function MatchHubClient({ slug }: { slug: string }) {
                   <div className="v7-row">
                     <div className="v7-avatar">{initials(c.name)}</div>
                     <div>
-                      <strong>{c.name}</strong>
-                      <p className="v7-small v7-mu">{c.met_at ? "You met. Saved in People" : "Connected"}</p>
+                      <strong>{c.name} {c.level && <span className="v7-tag">{c.level}</span>}</strong>
+                      <p className="v7-small v7-mu">{c.met_at ? "You met. Saved in People" : c.did_not_meet ? "You said you did not meet" : "Connected"}</p>
                     </div>
                   </div>
                   {c.last_message && <p className="v7-small v7-mu">“{c.last_message.body}”</p>}
+                  {eventEnded && !c.met_at && !c.did_not_meet && (
+                    <div className="v7-card tight" style={{ background: "var(--t1)", border: 0 }}>
+                      <span className="v7-eyebrow">Did you meet?</span>
+                      <div className="v7-actions v7-mt sm">
+                        <button type="button" className="bt" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} disabled={busy === `met-${c.id}`} onClick={() => markMet(c)}>Yes, we met</button>
+                        <button type="button" className="bt w2" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} disabled={busy === `met-${c.id}`} onClick={() => markNotMet(c)}>No</button>
+                      </div>
+                    </div>
+                  )}
                   <div className="v7-actions" style={{ marginTop: "auto" }}>
                     <button type="button" className="bt" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} onClick={() => openChat(c)}>Message</button>
-                    {!c.met_at && <button type="button" className="bt w2" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} disabled={busy === `met-${c.id}`} onClick={() => markMet(c)}>We have met</button>}
+                    {!c.met_at && !c.did_not_meet && !eventEnded && <button type="button" className="bt w2" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} disabled={busy === `met-${c.id}`} onClick={() => markMet(c)}>We have met</button>}
                     {c.can_open_whatsapp && <a className="bt w2" style={{ minHeight: 38, padding: "0 12px", fontSize: 13 }} href={c.whatsapp_link} target="_blank" rel="noreferrer">Open WhatsApp</a>}
                   </div>
                 </article>
@@ -628,6 +685,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
           <span className="v7-eyebrow">Circle Match settings</span>
           <h2 style={{ fontSize: 22, margin: "4px 0 10px" }}>Edit your line, hide for a while or leave</h2>
           <form className="v7-col" onSubmit={saveSettings}>
+            {status.my_level && <p className="v7-small v7-mu">Circle Score level: <span className="v7-tag">{status.my_level}</span></p>}
             <label className="v7-label">Your line ({settingsForm.line.length}/60)
               <input className="in" value={settingsForm.line} onChange={(e) => setSettingsForm({ ...settingsForm, line: e.target.value.slice(0, 60) })} maxLength={60} />
             </label>
@@ -658,7 +716,7 @@ export function MatchHubClient({ slug }: { slug: string }) {
                 <div className="v7-avatar" style={{ width: 58, height: 58 }}>{initials(profileOpen.name)}</div>
                 <div>
                   <span className="v7-eyebrow">Circle Match profile</span>
-                  <h3 style={{ margin: 0 }}>{profileOpen.name}</h3>
+                  <h3 style={{ margin: 0 }}>{profileOpen.name} {profileOpen.level && <span className="v7-tag">{profileOpen.level}</span>}</h3>
                 </div>
               </div>
               <button type="button" className="ib o" aria-label="Close" onClick={() => setProfileOpen(null)}>✕</button>

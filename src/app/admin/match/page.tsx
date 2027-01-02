@@ -158,10 +158,13 @@ export default function AdminMatchPage() {
                 <div key={ev.event_id} className="v7-between" style={{ borderBottom: "1px solid var(--ln)", padding: "8px 0", gap: 10 }}>
                   <div>
                     <Link className="lk" href={`/e/${ev.slug}`}><strong>{ev.title}</strong></Link>
-                    <p className="v7-small v7-mu">{ev.joined} joined · {ev.connected} connected</p>
+                    <p className="v7-small v7-mu">
+                      <span className="v7-tag" style={{ marginRight: 6 }}>{ev.is_enabled ? "On" : "Off"}</span>
+                      {ev.joined} joined · {ev.connected} connected
+                    </p>
                   </div>
-                  <button type="button" className="bt w2 v7-danger" style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }} disabled={busy === `event-${ev.event_id}`} onClick={() => eventToggle(ev)}>
-                    Switch off
+                  <button type="button" className={`bt w2 ${ev.is_enabled ? "v7-danger" : ""}`} style={{ minHeight: 36, padding: "0 12px", fontSize: 13 }} disabled={busy === `event-${ev.event_id}`} onClick={() => eventToggle(ev)}>
+                    {ev.is_enabled ? "Switch off" : "Switch on"}
                   </button>
                 </div>
               ))}
