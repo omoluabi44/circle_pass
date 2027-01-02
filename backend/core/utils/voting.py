@@ -317,6 +317,12 @@ def fulfill_voting_transaction(tx, verification_data=None):
         )
     if fresh.contest.status != 'CANCELLED':
         try:
+            if fresh.voter_user_id:
+                from core.utils.score import award_vote_points
+                award_vote_points(fresh.voter_user, fresh.contest)
+        except Exception:
+            logger.exception('Could not award Circle Score for vote %s', fresh.reference)
+        try:
             send_vote_receipt(fresh)
         except Exception:
             logger.exception('Could not send voting receipt for %s', fresh.reference)
@@ -526,6 +532,12 @@ def record_free_vote(contest, category, nominee, voter_key, voter_email='', vote
             paid_at=timezone.now(),
         )
         VotingNominee.objects.filter(pk=nominee.pk).update(votes_count=F('votes_count') + 1)
+    try:
+        if tx.voter_user_id:
+            from core.utils.score import award_vote_points
+            award_vote_points(tx.voter_user, contest)
+    except Exception:
+        pass
     try:
         send_vote_receipt(tx)
     except Exception:

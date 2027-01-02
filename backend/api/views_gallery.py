@@ -157,6 +157,11 @@ class EventGalleryView(APIView):
         )
         if is_admin:
             try:
+                from core.utils.score import award_gallery_points
+                award_gallery_points(item)
+            except Exception:
+                pass
+            try:
                 if event.organizer_id and event.organizer.user_id:
                     Notification.objects.create(
                         user=event.organizer.user,
@@ -261,6 +266,11 @@ class EventGalleryModerateView(APIView):
             item.status = 'APPROVED'
             item.approved_at = timezone.now()
             item.save(update_fields=['status', 'approved_at'])
+            try:
+                from core.utils.score import award_gallery_points
+                award_gallery_points(item)
+            except Exception:
+                pass
             return Response({'detail': 'Upload approved.', 'item': _serialize(item, True)})
         if action == 'reject':
             item.status = 'REJECTED'

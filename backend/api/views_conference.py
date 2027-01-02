@@ -2027,6 +2027,8 @@ class AdminFeaturesView(APIView):
             'conferences_enabled': bool(setting.conferences_enabled),
             'communities_enabled': bool(setting.communities_enabled),
             'recurring_events_enabled': bool(setting.recurring_events_enabled),
+            'circle_match_enabled': bool(setting.circle_match_enabled),
+            'circle_score_enabled': bool(setting.circle_score_enabled),
             'updated_at': setting.updated_at,
         })
 
@@ -2035,7 +2037,7 @@ class AdminFeaturesView(APIView):
             return Response({'detail': 'Only Super admins can change feature switches.'}, status=403)
         from core.models import PlatformSetting
         setting = PlatformSetting.get_solo()
-        fields = ('voting_enabled', 'conferences_enabled', 'communities_enabled', 'recurring_events_enabled')
+        fields = ('voting_enabled', 'conferences_enabled', 'communities_enabled', 'recurring_events_enabled', 'circle_match_enabled', 'circle_score_enabled')
         before = {f: bool(getattr(setting, f)) for f in fields}
         if not any(f in request.data for f in fields):
             return Response({'detail': 'Send at least one feature switch.'}, status=400)

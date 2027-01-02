@@ -7,6 +7,7 @@ import { API_URL } from "@/lib/api/config";
 import { EventImage } from "@/components/ui/EventImage";
 import { toggleSaveEvent } from "@/lib/api/engagement";
 import AmbassadorLink from "./AmbassadorLink";
+import { CircleScoreBox } from "@/components/score/CircleScoreBox";
 import toast from "react-hot-toast";
 
 function mediaUrl(raw?: string | null) {
@@ -97,6 +98,8 @@ export default function AttendeeDashboard() {
   return (
     <>
       <h1>Welcome back, {firstName}</h1>
+
+      <CircleScoreBox />
 
       {nextEvent ? (
         <Link href={`/t/${nextEvent.ticket_id}`} className="bx ind row mt32" style={{ borderRadius: 28, gap: 24, position: "relative", overflow: "hidden" }}>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
+import { ScoreNavLink } from "@/components/score/ScoreNavLink";
 
 export default function AttendeeDashboardLayout({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
@@ -25,6 +26,7 @@ export default function AttendeeDashboardLayout({ children }: { children: React.
           {tabs.map((tab) => (
             <Link key={tab.href} href={tab.href} className={isOn(tab.href) ? "on" : ""}>{tab.label}</Link>
           ))}
+          <ScoreNavLink />
         </div>
         {children}
       </div>

@@ -138,6 +138,11 @@ class CheckInScanView(APIView):
                     send_checkin_confirmation(ticket, checkin)
                 except Exception:
                     pass
+                try:
+                    from core.utils.score import award_checkin_points
+                    award_checkin_points(ticket)
+                except Exception:
+                    pass
 
             payload = {
                 "status": scan_status,
@@ -521,6 +526,11 @@ class SelfCheckInPublicView(APIView):
             ticket.status = 'USED'
             ticket.save(update_fields=['status'])
             checkin = CheckIn.objects.create(ticket=ticket, status='Valid', method='SELF', scanned_by=None)
+            try:
+                from core.utils.score import award_checkin_points
+                award_checkin_points(ticket)
+            except Exception:
+                pass
             return Response({
                 'status': 'Valid',
                 'already_checked_in': False,

@@ -10,6 +10,7 @@ import { AddToCalendarButton } from "@/components/events/AddToCalendarButton";
 import { EventLineup } from "@/components/events/EventLineup";
 import { EventGallery } from "@/components/events/EventGallery";
 import { EventExtrasSections } from "@/components/conference/EventExtrasSections";
+import { EventMatchEntry } from "@/components/match/EventMatchEntry";
 import Link from "next/link";
 import { useSession } from "@/context/AuthContext";
 import { toggleSaveEvent, toggleFollowOrganizer } from "@/lib/api/engagement";
@@ -925,6 +926,8 @@ export default function EventDetailsPage({ initialSlug }: { initialSlug?: string
                   )}
                 </div>
               )}
+
+              <EventMatchEntry slug={slug} />
 
               <EventExtrasSections slug={slug} />
 

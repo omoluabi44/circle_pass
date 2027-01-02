@@ -29,6 +29,18 @@ from .views_voting import (
     AdminVotingActionView, AdminVotingExportView, AdminVotingSettingsView,
 )
 from .views_wallet import OrganizerWalletView, WalletTransactionListView
+from .views_match import (
+    AdminMatchEventToggleView, AdminMatchReportActionView, AdminMatchView,
+    AdminScoreEntryActionView, AdminScoreView, MatchConfigView,
+    MatchConnectView, MatchConnectedView, MatchConnectionActionView,
+    MatchEventStatusView, MatchFindMetView, MatchFindPingView,
+    MatchFindRingView, MatchFindStartView, MatchFindStateView, MatchFindStopView,
+    MatchJoinView, MatchMeetingActionView, MatchMeetingListCreateView,
+    MatchMessagesView, MatchMetCodeView, MatchMetView, MatchPeopleView,
+    MatchProfileView, MatchReportBlockView, MatchRequestsView,
+    MatchWhatsAppShareView, OrganizerEventMatchView, ScoreEventRateView,
+    ScoreMeView, ScoreReferralView,
+)
 from .views_conference import (
     AdminCommunityActionView, AdminCommunityExportView, AdminCommunityListView,
     AdminConferenceActionView, AdminConferenceExportView, AdminConferenceListView,
@@ -520,6 +532,42 @@ urlpatterns = [
     path('admin/communities/', AdminCommunityListView.as_view(), name='admin_communities'),
     path('admin/communities/export/', AdminCommunityExportView.as_view(), name='admin_communities_export'),
     path('admin/communities/<int:pk>/action/', AdminCommunityActionView.as_view(), name='admin_community_action'),
+
+    # Circle Match & Circle Score
+    path('match/config/', MatchConfigView.as_view(), name='match_config'),
+    path('match/events/<str:slug>/status/', MatchEventStatusView.as_view(), name='match_event_status'),
+    path('match/events/<str:slug>/join/', MatchJoinView.as_view(), name='match_join'),
+    path('match/events/<str:slug>/profile/', MatchProfileView.as_view(), name='match_profile'),
+    path('match/events/<str:slug>/people/', MatchPeopleView.as_view(), name='match_people'),
+    path('match/events/<str:slug>/requests/', MatchRequestsView.as_view(), name='match_requests'),
+    path('match/events/<str:slug>/connect/', MatchConnectView.as_view(), name='match_connect'),
+    path('match/events/<str:slug>/connected/', MatchConnectedView.as_view(), name='match_connected'),
+    path('match/events/<str:slug>/meetings/', MatchMeetingListCreateView.as_view(), name='match_meetings'),
+    path('match/events/<str:slug>/met-code/', MatchMetCodeView.as_view(), name='match_met_code'),
+    path('match/connections/<int:pk>/action/', MatchConnectionActionView.as_view(), name='match_connection_action'),
+    path('match/connections/<int:pk>/messages/', MatchMessagesView.as_view(), name='match_messages'),
+    path('match/connections/<int:pk>/whatsapp/', MatchWhatsAppShareView.as_view(), name='match_whatsapp'),
+    path('match/connections/<int:pk>/report/', MatchReportBlockView.as_view(), name='match_report'),
+    path('match/connections/<int:pk>/met/', MatchMetView.as_view(), name='match_met'),
+    path('match/meetings/<int:pk>/action/', MatchMeetingActionView.as_view(), name='match_meeting_action'),
+    path('match/meetings/<int:meeting_id>/find/start/', MatchFindStartView.as_view(), name='match_find_start'),
+    path('match/meetings/<int:meeting_id>/find/stop/', MatchFindStopView.as_view(), name='match_find_stop'),
+    path('match/meetings/<int:meeting_id>/find/state/', MatchFindStateView.as_view(), name='match_find_state'),
+    path('match/meetings/<int:meeting_id>/find/ping/', MatchFindPingView.as_view(), name='match_find_ping'),
+    path('match/meetings/<int:meeting_id>/find/ring/', MatchFindRingView.as_view(), name='match_find_ring'),
+    path('match/meetings/<int:meeting_id>/find/met/', MatchFindMetView.as_view(), name='match_find_met'),
+
+    path('score/me/', ScoreMeView.as_view(), name='score_me'),
+    path('score/events/<str:slug>/rate/', ScoreEventRateView.as_view(), name='score_event_rate'),
+    path('score/referrals/', ScoreReferralView.as_view(), name='score_referrals'),
+
+    path('organizer/events/<int:event_id>/match/', OrganizerEventMatchView.as_view(), name='organizer_event_match'),
+
+    path('admin/match/', AdminMatchView.as_view(), name='admin_match'),
+    path('admin/match/reports/<int:pk>/action/', AdminMatchReportActionView.as_view(), name='admin_match_report_action'),
+    path('admin/match/events/<int:event_id>/toggle/', AdminMatchEventToggleView.as_view(), name='admin_match_event_toggle'),
+    path('admin/score/', AdminScoreView.as_view(), name='admin_score'),
+    path('admin/score/entries/<int:pk>/action/', AdminScoreEntryActionView.as_view(), name='admin_score_entry_action'),
 
     # Content/Blog (stubs)
     path('blog/', StubView.as_view(), name='blog_list'),

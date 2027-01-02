@@ -4,7 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import {
   LayoutDashboard, Ticket, Users, BarChart, ScanLine, Megaphone, Percent,
-  Settings, Edit, Clock, Image as ImageIcon, Lock, CalendarDays,
+  Settings, Edit, Clock, Image as ImageIcon, Lock, CalendarDays, Heart,
 } from "lucide-react";
 
 export default function EventManageNav({ eventId }: { eventId: string }) {
@@ -14,6 +14,7 @@ export default function EventManageNav({ eventId }: { eventId: string }) {
     { name: "Edit", href: `/organizer/events/${eventId}/edit`, icon: Edit },
     { name: "Tickets", href: `/organizer/events/${eventId}/tickets`, icon: Ticket },
     { name: "Programme", href: `/organizer/events/${eventId}/programme`, icon: CalendarDays },
+    { name: "Circle Match", href: `/organizer/events/${eventId}/match`, icon: Heart },
     { name: "Sold out list", href: `/organizer/events/${eventId}/waitlist`, icon: Clock },
     { name: "Interest list", href: `/organizer/events/${eventId}/interest-list`, icon: Users },
     { name: "Attendees", href: `/organizer/events/${eventId}/attendees`, icon: Users },

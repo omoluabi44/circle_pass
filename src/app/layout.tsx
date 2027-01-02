@@ -3,6 +3,7 @@ import "./globals.css";
 import "./design-scope.css";
 import "./voting.css";
 import "./conference.css";
+import "./match.css";
 import StyledComponentsRegistry from "@/lib/registry";
 
 export const metadata: Metadata = {

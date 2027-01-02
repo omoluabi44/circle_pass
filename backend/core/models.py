@@ -655,6 +655,14 @@ class PlatformSetting(models.Model):
         default=False,
         help_text='When on, public recurring series pages are open.',
     )
+    circle_match_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, Circle Match is available for events that switch it on.',
+    )
+    circle_score_enabled = models.BooleanField(
+        default=False,
+        help_text='When on, Circle Score points, levels and rewards are shown.',
+    )
     fee_percent = models.IntegerField(default=5)
     max_tickets_per_order = models.IntegerField(default=10)
     support_email = models.EmailField(default='info@thecirclepass.com')
@@ -2438,3 +2446,233 @@ class ConferenceLiveState(models.Model):
     poll = models.ForeignKey(ConferencePoll, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
     message_text = models.CharField(max_length=400, blank=True, default='')
     updated_at = models.DateTimeField(auto_now=True)
+
+# ==========================================
+# CIRCLE MATCH & CIRCLE SCORE (Step 9)
+# ==========================================
+class CircleMatchGlobalConfig(models.Model):
+    lowest_age = models.PositiveIntegerField(default=18)
+    chat_close_days = models.PositiveIntegerField(default=7)
+    daily_request_limit = models.PositiveIntegerField(default=20)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class CircleMatchSetting(models.Model):
+    event = models.OneToOneField(Event, on_delete=models.CASCADE, related_name='circle_match_setting')
+    is_enabled = models.BooleanField(default=False)
+    lowest_age = models.PositiveIntegerField(default=18)
+    chat_close_days = models.PositiveIntegerField(default=7)
+    daily_request_limit = models.PositiveIntegerField(default=20)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'Circle Match - {self.event.title} ({"on" if self.is_enabled else "off"})'
+
+
+class CircleMatchProfile(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='match_profiles')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_profiles')
+    line = models.CharField(max_length=60)
+    looking_for = models.JSONField(default=list, blank=True)
+    is_hidden = models.BooleanField(default=False)
+    is_active = models.BooleanField(default=True)
+    is_removed = models.BooleanField(default=False)
+    age_confirmed = models.BooleanField(default=False)
+    joined_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        unique_together = [('event', 'user')]
+        ordering = ['joined_at']
+
+    def __str__(self):
+        return f'{self.user.email} - {self.event.title}'
+
+
+class CircleMatchConnection(models.Model):
+    STATUS_CHOICES = (
+        ('PENDING', 'Waiting'),
+        ('ACCEPTED', 'Connected'),
+        ('DECLINED', 'Declined'),
+        ('WITHDRAWN', 'Withdrawn'),
+    )
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='match_connections')
+    requester = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_requests_sent')
+    recipient = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_requests_received')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='PENDING')
+    met_at = models.DateTimeField(null=True, blank=True)
+    source = models.CharField(max_length=20, default='REQUEST')
+    requester_whatsapp_shared = models.BooleanField(default=False)
+    recipient_whatsapp_shared = models.BooleanField(default=False)
+    requester_whatsapp_phone = models.CharField(max_length=40, blank=True, default='')
+    recipient_whatsapp_phone = models.CharField(max_length=40, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+    accepted_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        unique_together = [('event', 'requester', 'recipient')]
+        ordering = ['-updated_at']
+
+    def __str__(self):
+        return f'{self.requester_id} -> {self.recipient_id} ({self.status})'
+
+
+class CircleMatchMessage(models.Model):
+    connection = models.ForeignKey(CircleMatchConnection, on_delete=models.CASCADE, related_name='messages')
+    sender = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_messages')
+    body = models.TextField(max_length=1000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ['created_at', 'id']
+
+
+class CircleMatchBlock(models.Model):
+    blocker = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_blocks_made')
+    blocked = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_blocks_received')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('blocker', 'blocked')]
+
+
+class CircleMatchReport(models.Model):
+    STATUS_CHOICES = (
+        ('NEW', 'New'),
+        ('WARNED', 'Warned'),
+        ('REMOVED', 'Removed'),
+        ('DISMISSED', 'Nothing wrong'),
+    )
+    reporter = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_reports_made')
+    reported = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_reports_received')
+    event = models.ForeignKey(Event, null=True, blank=True, on_delete=models.SET_NULL, related_name='match_reports')
+    reason = models.CharField(max_length=120)
+    detail = models.TextField(blank=True, default='')
+    chat_snapshot = models.JSONField(default=list, blank=True)
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='NEW')
+    created_at = models.DateTimeField(auto_now_add=True)
+    action_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    action_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class CircleMatchMeeting(models.Model):
+    STATUS_CHOICES = (
+        ('PROPOSED', 'Waiting for answer'),
+        ('ACCEPTED', 'Accepted'),
+        ('ALTERNATIVE', 'Another time asked'),
+        ('DECLINED', 'Declined'),
+        ('COMPLETED', 'Met'),
+        ('CANCELLED', 'Cancelled'),
+    )
+    connection = models.ForeignKey(CircleMatchConnection, on_delete=models.CASCADE, related_name='meetings')
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='match_meetings')
+    proposed_by = models.ForeignKey(User, on_delete=models.CASCADE, related_name='match_meetings_proposed')
+    place = models.CharField(max_length=200)
+    start_time = models.DateTimeField()
+    status = models.CharField(max_length=16, choices=STATUS_CHOICES, default='PROPOSED')
+    note = models.CharField(max_length=255, blank=True, default='')
+    reminder_sent_at = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    responded_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+    def other_user_id(self, user_id):
+        return self.connection.recipient_id if self.connection.requester_id == user_id else self.connection.requester_id
+
+
+class CircleMatchMetCode(models.Model):
+    profile = models.OneToOneField(CircleMatchProfile, on_delete=models.CASCADE, related_name='met_code')
+    token = models.CharField(max_length=64, unique=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    used_at = models.DateTimeField(null=True, blank=True)
+    used_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+
+
+class CircleScoreConfig(models.Model):
+    paid_event_points = models.PositiveIntegerField(default=20)
+    free_event_points = models.PositiveIntegerField(default=10)
+    friend_came_points = models.PositiveIntegerField(default=50)
+    match_met_points = models.PositiveIntegerField(default=30)
+    rating_points = models.PositiveIntegerField(default=10)
+    gallery_points = models.PositiveIntegerField(default=10)
+    vote_points = models.PositiveIntegerField(default=10)
+    regular_min = models.PositiveIntegerField(default=10)
+    insider_min = models.PositiveIntegerField(default=100)
+    icon_min = models.PositiveIntegerField(default=300)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    @classmethod
+    def get_solo(cls):
+        obj, _ = cls.objects.get_or_create(pk=1)
+        return obj
+
+
+class CircleScoreAccount(models.Model):
+    user = models.OneToOneField(User, on_delete=models.CASCADE, related_name='circle_score')
+    points = models.IntegerField(default=0)
+    hide_score = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    def __str__(self):
+        return f'{self.user.email} - {self.points} pts'
+
+
+class CircleScoreEntry(models.Model):
+    STATUS_CHOICES = (
+        ('POSTED', 'Posted'),
+        ('HELD', 'Waiting for review'),
+        ('REMOVED', 'Removed'),
+    )
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='score_entries')
+    action = models.CharField(max_length=40)
+    points = models.PositiveIntegerField(default=0)
+    reference = models.CharField(max_length=120, unique=True)
+    description = models.CharField(max_length=255, blank=True, default='')
+    status = models.CharField(max_length=12, choices=STATUS_CHOICES, default='POSTED')
+    suspicious_reason = models.CharField(max_length=255, blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+    reviewed_by = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    reviewed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at', '-id']
+
+
+class CircleScoreReferral(models.Model):
+    inviter = models.ForeignKey(User, on_delete=models.CASCADE, related_name='score_referrals')
+    invited_email = models.EmailField()
+    event = models.ForeignKey(Event, null=True, blank=True, on_delete=models.SET_NULL, related_name='score_referrals')
+    invited_user = models.ForeignKey(User, null=True, blank=True, on_delete=models.SET_NULL, related_name='+')
+    status = models.CharField(max_length=12, default='PENDING')
+    awarded = models.BooleanField(default=False)
+    created_at = models.DateTimeField(auto_now_add=True)
+    attended_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        ordering = ['-created_at']
+
+
+class CircleScoreEventRating(models.Model):
+    event = models.ForeignKey(Event, on_delete=models.CASCADE, related_name='score_ratings')
+    user = models.ForeignKey(User, on_delete=models.CASCADE, related_name='score_event_ratings')
+    rating = models.PositiveSmallIntegerField(default=0)
+    comment = models.TextField(blank=True, default='')
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        unique_together = [('event', 'user')]
+        ordering = ['-created_at']
+

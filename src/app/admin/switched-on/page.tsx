@@ -9,6 +9,8 @@ const SWITCHES = [
   { key: "conferences_enabled", title: "Conferences", text: "Conference programme, speakers, sponsors, attendee hub, live questions, polls, big screen and certificates on event pages." },
   { key: "communities_enabled", title: "Communities", text: "Public community pages and joining a club or group." },
   { key: "recurring_events_enabled", title: "Recurring events", text: "Public one-link series pages that list every date for a recurring event." },
+  { key: "circle_match_enabled", title: "Circle Match", text: "Ticket holders meeting each other at events: join, connect, chat, agree a meeting and find each other on the day. Organisers also need it switched on for their event." },
+  { key: "circle_score_enabled", title: "Circle Score", text: "Loyalty points and levels for attending events, rating, gallery, votes and meeting people, shown in My Circle." },
 ];
 
 export default function AdminSwitchedOnPage() {
@@ -93,7 +95,7 @@ export default function AdminSwitchedOnPage() {
           })}
           <div className="v7-card" style={{ background: "var(--t1)", border: 0 }}>
             <p className="v7-small v7-mu">
-              Organisers can still set up contests, conference programmes, communities and recurring series while a switch is off. Only the public pages and public actions stay closed until you switch them on. Every change is saved in the activity log.
+              Organisers can still set up contests, conference programmes, communities, recurring series and Circle Match events while a switch is off. Only the public pages and public actions stay closed until you switch them on. Every change is saved in the activity log.
             </p>
           </div>
         </div>

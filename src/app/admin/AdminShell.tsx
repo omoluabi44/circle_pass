@@ -8,7 +8,7 @@ import {
   Mail, Image as ImageIcon, HeartHandshake, Ticket, Banknote, CreditCard,
   TrendingUp, FileText, ScanLine, BarChart3, Settings, ShieldCheck, Bell,
   Menu, X, LogOut, Search, Home, MoreHorizontal, RefreshCw, AlertCircle,
-  ChevronRight, Vote, SlidersHorizontal,
+  ChevronRight, Vote, SlidersHorizontal, Heart, Award,
 } from "lucide-react";
 import { RoleSwitcher } from "@/components/ui/RoleSwitcher";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
@@ -40,6 +40,8 @@ const SECTIONS: NavSection[] = [
       { name: "Voting", href: "/admin/voting", icon: Vote, hint: "Contests, nominations, votes and the voting switch" },
       { name: "Conferences", href: "/admin/conferences", icon: CalendarDays, hint: "Conference programmes, speakers, sponsors and the day" },
       { name: "Communities", href: "/admin/communities", icon: Users, hint: "Clubs and groups that meet again and again" },
+      { name: "Circle Match", href: "/admin/match", icon: Heart, hint: "Safety reports, rules and events with Circle Match on" },
+      { name: "Circle Score", href: "/admin/score", icon: Award, hint: "Loyalty points, levels and held points" },
       { name: "People", href: "/admin/users", icon: Users, match: ["/admin/users", "/admin/organizers", "/admin/verifications"], hint: "Accounts, roles and verification" },
       { name: "Messages", href: "/admin/support", icon: MessageSquare, hint: "Support tickets" },
       { name: "Newsletter", href: "/admin/newsletter", icon: Mail, hint: "Subscribers and campaigns" },
