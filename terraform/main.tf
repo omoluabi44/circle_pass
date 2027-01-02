@@ -69,12 +69,13 @@ resource "aws_db_instance" "circlepass_db" {
   allocated_storage    = 20
   storage_type         = "gp2"
   engine               = "mysql"
-  engine_version       = "8.0"
+  engine_version       = "8.4.9"
+  allow_major_version_upgrade = true
   instance_class       = "db.t3.micro"
   db_name              = "circlepass"
   username             = "circlepass_admin"
   password             = "ChangeMe123!Secure"
-  parameter_group_name = "default.mysql8.0"
+  parameter_group_name = "default.mysql8.4"
   skip_final_snapshot  = true
   publicly_accessible  = false
   vpc_security_group_ids = [aws_security_group.allow_rds.id]
